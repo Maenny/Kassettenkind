@@ -9,7 +9,8 @@ A fun radioplay and podcast player with a retro UI: a 3D cassette player that li
 - **Rotate:** right-drag (in the browser, left-drag works too)
 - **Move the player:** left-drag (desktop app)
 - **Reset the view:** double-click
-- **Quit, always on top:** icon in the system tray (desktop app)
+- **Quit:** red OFF button on the player, or the system tray icon (desktop app)
+- **Always on top:** system tray icon (desktop app)
 
 The Windows app is portable: one `.exe`, no installation. It keeps its data in `Kassettenkind-Data` next to it. To remove it, delete both.
 

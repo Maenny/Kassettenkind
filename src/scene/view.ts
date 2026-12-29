@@ -6,6 +6,7 @@ export interface ViewOptions {
   /** Set on the desktop: left-dragging the body moves the window. Otherwise it rotates. */
   onMoveWindow?: () => void;
   onPlay: () => void;
+  onOff: () => void;
   /** Fires with a new silhouette whenever the outline changed. */
   onMask?: (width: number, height: number, solid: Uint8Array) => void;
   /** True while a drag needs every mouse event. */
@@ -27,7 +28,7 @@ export class DeviceView {
   private frame: { host: Window; id: number } | null = null;
   private last = 0;
   private goingHome = false;
-  private drag: { id: number; x: number; y: number; mode: 'pending' | 'rotate' | 'button' } | null = null;
+  private drag: { id: number; x: number; y: number; mode: 'pending' | 'rotate' | 'play' | 'off' } | null = null;
   private observer: ResizeObserver | null = null;
 
   constructor(private canvas: HTMLCanvasElement, private device: Device, private opts: ViewOptions) {
@@ -122,12 +123,14 @@ export class DeviceView {
     this.opts.onMask(MASK, MASK, solid);
   }
 
-  private hit(e: PointerEvent): 'button' | 'body' | null {
+  private hit(e: PointerEvent): 'play' | 'off' | 'body' | null {
     const r = this.canvas.getBoundingClientRect();
     const p = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2);
     this.ray.setFromCamera(p, this.camera);
     const first = this.ray.intersectObject(this.device.root, true)[0];
-    return first ? (first.object === this.device.playButton ? 'button' : 'body') : null;
+    if (!first) return null;
+    if (first.object === this.device.playButton) return 'play';
+    return first.object === this.device.offButton ? 'off' : 'body';
   }
 
   private down = (e: PointerEvent) => {
@@ -135,21 +138,22 @@ export class DeviceView {
     const target = this.hit(e);
     if (!target) return;
     this.goingHome = false;
-    const mode = e.button === 2 ? 'rotate' : target === 'button' ? 'button' : 'pending';
+    const mode = e.button === 2 ? 'rotate' : target === 'body' ? 'pending' : target;
     this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, mode };
     this.canvas.setPointerCapture(e.pointerId);
     this.opts.onCapture?.(true);
-    if (mode === 'button') this.opts.onPlay();
+    if (mode === 'play') this.opts.onPlay();
+    if (mode === 'off') this.pressOff(true);
   };
 
   private move = (e: PointerEvent) => {
     const d = this.drag;
     if (!d) {
       const t = this.hit(e);
-      this.canvas.style.cursor = t === 'button' ? 'pointer' : t ? 'grab' : 'default';
+      this.canvas.style.cursor = t === 'body' ? 'grab' : t ? 'pointer' : 'default';
       return;
     }
-    if (e.pointerId !== d.id || d.mode === 'button') return;
+    if (e.pointerId !== d.id || d.mode === 'play' || d.mode === 'off') return;
     const dx = e.clientX - d.x, dy = e.clientY - d.y;
     if (d.mode === 'pending') {
       if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
@@ -169,7 +173,20 @@ export class DeviceView {
     this.invalidate();
   };
 
-  private up = (e: PointerEvent) => { if (this.drag?.id === e.pointerId) this.end(); };
+  private up = (e: PointerEvent) => {
+    if (this.drag?.id !== e.pointerId) return;
+    const { mode } = this.drag;
+    this.end();
+    if (mode !== 'off') return;
+    this.pressOff(false);
+    // Acts on release, so an accidental press can be undone by sliding off the button.
+    if (e.type === 'pointerup' && this.hit(e) === 'off') this.opts.onOff();
+  };
+
+  private pressOff(down: boolean) {
+    this.device.setOffPressed(down);
+    this.invalidate();
+  }
 
   private end() {
     const d = this.drag;

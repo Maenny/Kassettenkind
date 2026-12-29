@@ -10,12 +10,18 @@ use tauri::{
     WebviewWindowBuilder,
 };
 
+#[tauri::command]
+fn quit(app: tauri::AppHandle) {
+    app.exit(0);
+}
+
 fn main() {
     tauri::Builder::default()
         .manage(HitTest::default())
         .invoke_handler(tauri::generate_handler![
             hit_test::set_hit_mask,
-            hit_test::set_capture
+            hit_test::set_capture,
+            quit
         ])
         .setup(|app| {
             // Built here instead of from the config, because the data folder depends on

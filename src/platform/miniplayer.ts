@@ -14,6 +14,8 @@ export class MiniPlayer {
     window.addEventListener('pagehide', () => this.win?.close());
   }
 
+  close() { this.win?.close(); }
+
   async toggle() {
     if (this.win) { this.win.close(); return; }
     const pip = (window as { documentPictureInPicture?: DocumentPip }).documentPictureInPicture;

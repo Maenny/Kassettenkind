@@ -9,9 +9,11 @@ import { HAND_FONT, LOGO_FONT } from '../fonts';
 export interface Device {
   root: THREE.Group;
   playButton: THREE.Object3D;
+  offButton: THREE.Object3D;
   /** Advances animations. Returns true while something is still moving. */
   update(dt: number): boolean;
   setPlaying(on: boolean): void;
+  setOffPressed(on: boolean): void;
 }
 
 function textPlane(
@@ -108,19 +110,34 @@ export function createDevice(title: string): Device {
   }), 1.1, -2.9, 1.67);
 
   const playButton = add(new THREE.Mesh(new RoundedBoxGeometry(2.4, 0.9, 1.2, 4, 0.12), orange), -3.6, 4.65, 0);
-  add(new THREE.Mesh(new RoundedBoxGeometry(1.3, 0.3, 1.3, 3, 0.1), silver), 4.6, 4.5, 0);
+  const red = new THREE.MeshStandardMaterial({ color: 0xb3261e, roughness: 0.5 });
+  const offButton = add(new THREE.Mesh(new RoundedBoxGeometry(1.3, 0.7, 1.1, 4, 0.12), red), 4.8, 4.6, 0);
+  add(textPlane(1.6, 0.6, (c, w, h) => {
+    c.fillStyle = '#2b2c30';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    fitText(c, 'OFF', 'sans-serif', h * 0.8, w, w / 2, h / 2);
+  }), 4.8, 3.75, 1.53);
 
   const UP = 4.65, DOWN = 4.35;
-  let playing = false, speed = 0;
+  const OFF_UP = 4.6, OFF_DOWN = 4.35;
+  let playing = false, offPressed = false, speed = 0;
   return {
     root,
     playButton,
+    offButton,
     setPlaying(on) { playing = on; },
+    setOffPressed(on) { offPressed = on; },
     update(dt) {
-      const targetY = playing ? DOWN : UP;
-      playButton.position.y += (targetY - playButton.position.y) * Math.min(1, dt * 28);
-      const settled = Math.abs(targetY - playButton.position.y) < 0.002;
-      if (settled) playButton.position.y = targetY;
+      const press = (button: THREE.Object3D, y: number) => {
+        button.position.y += (y - button.position.y) * Math.min(1, dt * 28);
+        const done = Math.abs(y - button.position.y) < 0.002;
+        if (done) button.position.y = y;
+        return done;
+      };
+      const playDone = press(playButton, playing ? DOWN : UP);
+      const offDone = press(offButton, offPressed ? OFF_DOWN : OFF_UP);
+      const settled = playDone && offDone;
       const target = playing ? 1 : 0;
       speed += (target - speed) * Math.min(1, dt * 5);
       if (Math.abs(target - speed) < 0.004) speed = target;

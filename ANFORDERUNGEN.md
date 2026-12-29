@@ -134,6 +134,7 @@ Ein einfacher Audio-Player für lokale Hörspiele, Podcasts und Musik, dessen Ob
 | FEN-5 | Gerät verschieben und drehen, ohne dass sich beides stört (F-2) | M | in Arbeit |
 | FEN-6 | Größe einstellbar, Position wird gemerkt | M | offen |
 | FEN-7 | Symbol im Infobereich: Anzeigen, Sammlung, Einstellungen, Beenden | S | in Arbeit |
+| FEN-8 | Off-Taste am Gerät beendet das Programm: Band läuft aus, dann schließt es. Löst erst beim Loslassen aus. Auf der Webseite stoppt sie die Wiedergabe und schließt den Mini-Player | M | in Arbeit |
 
 ### REG – Kassettensammlung in 3D
 
@@ -356,3 +357,4 @@ kassettenkind/
 | 29.12.2026 | Webseite als fester Bestandteil: WEB-6 bis WEB-12 neu, WEB-4 jetzt Muss, F-5 entschieden, E-9, E-10, R-8, R-9 ergänzt, M1 und M5 erweitert |
 | 29.12.2026 | Stimmungsbilder eingearbeitet: fünf Modelle (MOD-6, MOD-7, MOD-9 bis MOD-12), Filzstift-Etiketten (REG-16), E-11, E-12, F-7, F-8. M1 begonnen, Transparenz und Durchklicken unter Linux (X11) erfolgreich getestet |
 | 29.12.2026 | Schwerpunkt Hörspiele und Podcasts (HSP neu), portables Programm (DST neu), E-13 bis E-17, F-9, F-10 und R-10 ergänzt, E-3 ersetzt, F-1 und F-8 entschieden, Logo in Righteous |
+| 29.12.2026 | Off-Taste ergänzt (FEN-8) |

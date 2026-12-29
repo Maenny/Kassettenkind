@@ -24,12 +24,23 @@ const device = createDevice("Best of '88");
 const motor = new Motor();
 let playing = false;
 
+let mini: MiniPlayer | null = null;
+
+function setPlaying(on: boolean) {
+  playing = on;
+  device.setPlaying(on);
+  motor.setRunning(on);
+  view.invalidate();
+}
+
 const view = new DeviceView(canvas, device, {
-  onPlay() {
-    playing = !playing;
-    device.setPlaying(playing);
-    motor.setRunning(playing);
-    view.invalidate();
+  onPlay: () => setPlaying(!playing),
+  onOff() {
+    const wasPlaying = playing;
+    setPlaying(false);
+    // Let the motor wind down first. A website cannot close itself, so there it
+    // only stops and puts the mini player away.
+    setTimeout(() => (isDesktop ? desktop.quit() : mini?.close()), wasPlaying ? 600 : 150);
   },
   ...(isDesktop && { onMoveWindow: desktop.moveWindow, onMask: desktop.setMask, onCapture: desktop.setCapture }),
 });
@@ -43,8 +54,8 @@ if (!isDesktop) {
     button.textContent = open ? text.back : text.out;
     hint.textContent = open ? text.open : text.hint;
   };
-  const mini = new MiniPlayer(canvas, (open) => { label(open); view.attach(); });
-  button.addEventListener('click', () => mini.toggle().catch(() => { hint.textContent = text.blocked; }));
+  const player = (mini = new MiniPlayer(canvas, (open) => { label(open); view.attach(); }));
+  button.addEventListener('click', () => player.toggle().catch(() => { hint.textContent = text.blocked; }));
   label(false);
   bar.hidden = false;
 }
