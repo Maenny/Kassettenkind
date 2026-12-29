@@ -4,3 +4,4 @@ src-tauri/target/
 src-tauri/gen/
 .DS_Store
 version-tauri.json
+__pycache__/

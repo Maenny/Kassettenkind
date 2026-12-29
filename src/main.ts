@@ -26,8 +26,7 @@ async function runPlayer() {
   const message = Object.assign(document.createElement('p'), { id: 'message', hidden: true });
   message.setAttribute('role', 'alert');
 
-  const device = createDevice();
-  device.setCassette(null);
+  const device = await createDevice();
   device.setVolume(settings.volume);
   device.setPressed('tone', settings.retro);
 
@@ -39,6 +38,7 @@ async function runPlayer() {
   let mini: MiniPlayer | null = null;
   let popped = false;
   let label = '';
+  let changing = 0; // milliseconds the last change of cassettes takes
   let state: PlayerState | null = null;
 
   const player = new Player((s) => { state = s; show(s); }, notify);
@@ -105,7 +105,7 @@ async function runPlayer() {
     const next = s.album ? `${side}|${s.album.title}` : '';
     if (next !== label) {
       label = next;
-      device.setCassette(s.album ? { title: s.album.title, side } : null);
+      changing = device.setCassette(s.album ? { id: s.album.id, title: s.album.title, side } : null);
       if (s.album) collection.setCurrent(s.album.id);
     }
     device.setTape({ rate: s.rate, progress: s.progress, sideB: s.side === 1 });
@@ -181,8 +181,11 @@ async function runPlayer() {
     if (player.current?.id === album.id) { player.play(); return; }
     if (!(await player.load(album))) return;
     player.sound('door');
-    // Wait for the door to close before the button goes down.
-    await new Promise((r) => setTimeout(r, 450));
+    await new Promise((r) => setTimeout(r, changing));
+    if (player.current?.id !== album.id) return;
+    player.sound('door');
+    // The door is closed, now the button goes down by itself.
+    await new Promise((r) => setTimeout(r, 220));
     if (player.current?.id === album.id) { player.sound('down'); player.play(); }
   }
 

@@ -85,7 +85,7 @@ export class Player {
     const ok = results.flatMap((r, i) => (r.status === 'fulfilled' ? [{ i, t: r.value }] : []));
     if (token !== this.loading) { ok.forEach(({ t }) => t.close()); return false; }
     if (!ok.length) { this.onError(`"${album.title}" has no tracks that can be played here`); return false; }
-    this.unload();
+    this.clear();
     if (ok.length < results.length) this.onError(`${results.length - ok.length} track(s) cannot be played here and were skipped`);
     this.album = album;
     this.playable = ok.map((o) => o.i);
@@ -96,7 +96,7 @@ export class Player {
     return true;
   }
 
-  unload() {
+  private clear() {
     this.save();
     this.setTransport('stop');
     this.opened.forEach((t) => t.close());
@@ -104,7 +104,6 @@ export class Player {
     this.album = null;
     this.sides = [];
     this.deck?.load([], 0);
-    this.changed();
   }
 
   play() {

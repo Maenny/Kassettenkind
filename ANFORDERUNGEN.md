@@ -3,8 +3,8 @@
 Lebendes Arbeitsdokument. Es gilt immer der Stand in dieser Datei.
 
 - **Stand:** 29.12.2026
-- **Phase:** M2, Ton und lokale Dateien
-- **Nächster Schritt:** Erkennung, Tape-Browser und CrO₂-Klang mit echter Sammlung testen, danach erstes Gerätemodell (M3)
+- **Phase:** M3, erstes Gerätemodell
+- **Nächster Schritt:** Rückmeldung zu Blau-Silber, danach Modell 2 bis 5
 - **Repository:** https://github.com/Maenny/Kassettenkind
 
 **Status:** `offen` · `in Arbeit` · `fertig` · `später`
@@ -59,6 +59,8 @@ Ein einfacher Audio-Player für lokale Hörspiele, Podcasts und Musik, dessen Ob
 | ABS-4 | Richtungstaste wechselt zwischen Seite A und B | S | in Arbeit |
 | ABS-5 | Tastatur- und Medientasten | S | in Arbeit |
 | ABS-6 | Letztes Album und letzte Position beim Start wiederherstellen | S | in Arbeit |
+| ABS-7 | EJECT öffnet die Sammlung, die aktuelle Kassette spielt weiter, bis eine neue ausgewählt ist | M | in Arbeit |
+| ABS-8 | Eine neu ausgewählte Kassette startet von selbst, PLAY rastet dabei sichtbar ein | M | in Arbeit |
 
 ### HSP – Hörspiele und Podcasts
 
@@ -101,28 +103,28 @@ Ein einfacher Audio-Player für lokale Hörspiele, Podcasts und Musik, dessen Ob
 
 | ID | Anforderung | Prio | Status |
 |---|---|---|---|
-| MOD-1 | Echtes 3D-Modell, per Maus frei drehbar | M | offen |
-| MOD-2 | Tasten bewegen sich sichtbar und sind direkt am Modell anklickbar | M | offen |
+| MOD-1 | Echtes 3D-Modell, per Maus frei drehbar | M | in Arbeit |
+| MOD-2 | Tasten bewegen sich sichtbar und sind direkt am Modell anklickbar | M | in Arbeit |
 | MOD-3 | Kassette ist durchs Fenster sichtbar, die Spulen drehen sich passend zu Tempo und Richtung | M | in Arbeit |
 | MOD-4 | Bandwickel wachsen und schrumpfen passend zur Position | M | in Arbeit |
-| MOD-5 | Animation: Klappe auf, Kassette heraus, neue hinein, Klappe zu | M | offen |
-| MOD-6 | Fünf Gerätemodelle nach den Stimmungsbildern, siehe Tabelle unten | M | offen |
+| MOD-5 | Animation: Klappe auf, Kassette heraus, neue hinein, Klappe zu | M | in Arbeit |
+| MOD-6 | Fünf Gerätemodelle nach den Stimmungsbildern, siehe Tabelle unten | M | in Arbeit |
 | MOD-7 | Je Modell zunächst eine Farbvariante, weitere sollen später ohne neues Modell möglich sein | M | offen |
 | MOD-8 | Doppelklick dreht das Gerät in die Grundstellung | S | in Arbeit |
-| MOD-9 | Gebrauchte Oberflächen: abgeriebener Lack an den Kanten, Kratzer, leichte Verfärbungen, stumpfe Tasten | M | offen |
-| MOD-10 | Aufschrift nur „KASSETTENKIND“ in der Schrift Righteous. Farbe, Verlauf und Streifen unterscheiden sich je Modell. Keine fremden Marken wie „WALKMAN“ oder „SONY“ | M | offen |
+| MOD-9 | Gebrauchte Oberflächen: abgeriebener Lack an den Kanten, Kratzer, leichte Verfärbungen, stumpfe Tasten | M | in Arbeit |
+| MOD-10 | Aufschrift nur „KASSETTENKIND“ in der Schrift Righteous. Farbe, Verlauf und Streifen unterscheiden sich je Modell. Keine fremden Marken wie „WALKMAN“ oder „SONY“ | M | in Arbeit |
 | MOD-11 | Pfeil auf dem Gerät zeigt die Laufrichtung (Seite A oder B) | S | in Arbeit |
-| MOD-12 | Tasten sind schlüssig beschriftet, jede Funktion kommt genau einmal vor. Die Stimmungsbilder sind hier fehlerhaft | M | offen |
+| MOD-12 | Tasten sind schlüssig beschriftet, jede Funktion kommt genau einmal vor. Die Stimmungsbilder sind hier fehlerhaft | M | in Arbeit |
 
 **Die fünf Modelle**
 
-| Nr. | Arbeitsname | Merkmale |
-|---|---|---|
-| 1 | Blau-Silber | Metallicblau mit silberner Oberleiste, kleines Fenster, rot-weiße Streifen, orange Akzenttaste |
-| 2 | Blau-Schwarz | Blauer Metallrahmen, schwarze genarbte Klappe, schwarze Tasten, gelb-orangefarbenes Logo mit Flügelstreifen |
-| 3 | Nachtblau | Dunkelblaues Gehäuse, komplett durchsichtige Klappe, silberne Tasten, bunter Streifen quer über die Klappe |
-| 4 | Glasklar | Rauchig-transparentes Gehäuse mit grauer Oberseite, Technik sichtbar, Logo mit Chromverlauf |
-| 5 | Bordeaux | Weinrot mit cremefarbener Leiste, goldene Tastenplatte, Tasten in Messing und Orange |
+| Nr. | Arbeitsname | Merkmale | Status |
+|---|---|---|---|
+| 1 | Blau-Silber | Metallicblau mit silberner Oberleiste, kleines Fenster, rot-weiße Streifen, orange Akzenttaste | erste Fassung |
+| 2 | Blau-Schwarz | Blauer Metallrahmen, schwarze genarbte Klappe, schwarze Tasten, gelb-orangefarbenes Logo mit Flügelstreifen | offen |
+| 3 | Nachtblau | Dunkelblaues Gehäuse, komplett durchsichtige Klappe, silberne Tasten, bunter Streifen quer über die Klappe | offen |
+| 4 | Glasklar | Rauchig-transparentes Gehäuse mit grauer Oberseite, Technik sichtbar, Logo mit Chromverlauf | offen |
+| 5 | Bordeaux | Weinrot mit cremefarbener Leiste, goldene Tastenplatte, Tasten in Messing und Orange | offen |
 
 ### FEN – Desktop-Fenster
 
@@ -145,7 +147,7 @@ Die Bibliothek ist eine Sammlung echter 3D-Kassetten, in der man stöbert. Sie i
 |---|---|---|---|
 | REG-1 | Eigenes Fenster mit einer 3D-Szene: Die Kassetten liegen flach in schrägen Reihen auf einer dunklen Fläche, von oben gesehen, mit hartem Licht und Schatten (Stimmungsbild) | M | in Arbeit |
 | REG-2 | Front der Einlegekarte im Format 65 × 102 mm: oben das quadratische Cover, darunter rund 37 mm mit KASSETTENKIND-Logo | M | in Arbeit |
-| REG-3 | Farben des Logofelds werden aus dem Cover abgeleitet | M | in Arbeit |
+| REG-3 | Hinter und neben dem Cover liegt ein Farbverlauf: Er beginnt mit der Farbe am Bildrand und endet in einer weiteren Hauptfarbe des Covers | M | in Arbeit |
 | REG-4 | Rücken mit Künstler und Album, sichtbar beim Drehen der Hülle | M | in Arbeit |
 | REG-5 | Mehrere Layoutvarianten, je Album dauerhaft gleich zugeordnet | S | in Arbeit |
 | REG-6 | Das Kassettenetikett passt zur Hülle und zeigt Seite A oder B | S | in Arbeit |
@@ -159,7 +161,8 @@ Die Bibliothek ist eine Sammlung echter 3D-Kassetten, in der man stöbert. Sie i
 | REG-14 | Rückseite der Hülle mit Trackliste, getrennt nach Seite A und B | S | in Arbeit |
 | REG-15 | Die gerade eingelegte Kassette fehlt in ihrer Hülle, nach dem Auswerfen kehrt sie zurück | S | offen |
 | REG-16 | Der Albumtitel steht wie mit Filzstift geschrieben auf dem Kassettenetikett. Lange Titel werden kleiner oder zweizeilig, Umlaute und ß funktionieren | M | in Arbeit |
-| REG-17 | Abwechslung wie im Stimmungsbild: Alben mit Cover liegen als Hülle, Alben ohne Cover als farbige Kassette mit handschriftlichem Etikett (Vorschlag) | S | in Arbeit |
+| REG-17 | Kassetten mit gefundenem Cover haben eine Hülle, Kassetten ohne Cover liegen ohne Hülle auf dem Tisch, mit handschriftlichem Etikett | M | in Arbeit |
+| REG-18 | Scans echter Kassettencover erkennen (nur Front, Front mit Rücken, ganzer Einleger) und die Hülle komplett damit bedecken, ohne Logo. Gibt es mehrere Bilder, hat das echte Kassettencover Vorrang | M | in Arbeit |
 
 ### EIN – Einstellungen
 
@@ -315,7 +318,7 @@ kassettenkind/
 |---|---|---|---|
 | M1 | Fenster-Prototyp: drehbarer Klotz mit einer Taste | FEN-1, FEN-2 und FEN-5 funktionieren auf einem Windows-PC, E-6 ist bestätigt. Derselbe Klotz läuft auf der Webseite und im Mini-Player (WEB-6) | fertig |
 | M2 | Lokale Dateien und Ton: Ordner wählen, Bandeffekt, Spulen, Seitenwechsel | Alben aus einem eigenen Ordner laufen komplett über beide Seiten | in Arbeit |
-| M3 | Erstes Gerätemodell mit Kassette und Animationen | Alle Tasten bedienbar, Eject vollständig animiert | offen |
+| M3 | Erstes Gerätemodell mit Kassette und Animationen | Alle Tasten bedienbar, Eject vollständig animiert | in Arbeit |
 | M4 | Bibliothek und 3D-Kassettensammlung | Deine echte Sammlung wird korrekt eingelesen, und du kannst darin stöbern und eine Kassette einlegen | in Arbeit |
 | M5 | Einstellungen, weitere Modelle und Farben | Alle Muss-Anforderungen erfüllt, im Programm und auf der Webseite | offen |
 | M6 | Beta, dann Version 1.0: portables Programm und Webseite | Öffentlich herunterladbar und online | offen |
@@ -371,3 +374,4 @@ kassettenkind/
 | 29.12.2026 | M2 umgesetzt, Test mit echter Sammlung steht aus: Ordner einlesen, Bandeffekt, Spulen, Seitenwechsel, Hörposition je Kassette. Kassettenliste als Übergang bis zur 3D-Sammlung. R-3 ergänzt, R-5 gelöst. Offen aus HSP: Kapitelmarken |
 | 29.12.2026 | Rückmeldung zu M2: Zuordnung von Hörspielen und Covern nach Wahrscheinlichkeit (BIB-5, BIB-6), Batterie-LED (EIN-5), Schalter NORMAL/CrO₂ (SND-7), Tape-Browser als Prototyp vorgezogen (REG), F-11 |
 | 29.12.2026 | Versionsnummer auf der Rückseite und in Dateinamen (DST-5, DST-6), E-20 |
+| 29.12.2026 | ABS-7, ABS-8, REG-3, REG-17, REG-18 nach Rückmeldung. Modell 1 (Blau-Silber) in erster Fassung aus Blender, mit Klappe und Kassettenwechsel |
