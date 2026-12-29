@@ -179,6 +179,8 @@ Die Bibliothek ist eine Sammlung echter 3D-Kassetten, in der man stöbert. Sie i
 | DST-2 | Einstellungen, Hörpositionen und Zwischenspeicher liegen in `Kassettenkind-Data` neben dem Programm. Ist der Ordner schreibgeschützt, wird der Standardordner des Benutzers verwendet | M | in Arbeit |
 | DST-3 | Fehlt WebView2 (ältere Windows-10-Systeme), erscheint eine verständliche Meldung mit Download-Link | M | offen |
 | DST-4 | Webseite geht erst mit der Beta online | M | offen |
+| DST-5 | Fortlaufende Version: Jeder Build zählt hinter dem Punkt eins weiter (0.1, 0.2 … 0.9, 0.10). Eine neue Hauptversion wie 1.0 gibt es nur auf ausdrückliche Ansage | M | in Arbeit |
+| DST-6 | Die Version steht als Seriennummer auf der Rückseite jedes Gerätemodells und in den Dateinamen der Builds | M | in Arbeit |
 
 ### WEB – Webseite
 
@@ -268,6 +270,7 @@ kassettenkind/
 | E-17 | 29.12.2026 | Webseite geht erst mit der Beta online | |
 | E-18 | 29.12.2026 | Die Sammlung besteht aus schräg angeordneten, liegenden Kassetten. Klick holt nach vorne, zweiter Klick lädt | Stimmungsbild |
 | E-19 | 29.12.2026 | Tauri ist bestätigt, das transparente Fenster funktioniert unter Windows | Test auf echtem PC |
+| E-20 | 29.12.2026 | Versionszählung über die Nummer des Build-Laufs, Start bei 0.1 | Kein Handgriff nötig, keine Nummer doppelt. Fehlgeschlagene Builds hinterlassen Lücken |
 
 ---
 
@@ -367,3 +370,4 @@ kassettenkind/
 | 29.12.2026 | M1 abgeschlossen. Sammlung als liegende Kassetten (REG-1, 7, 12, 13, 17), Einzeltracks ohne Seitenwechsel, Texte auf Englisch, F-2, F-6, F-7 und F-9 entschieden, E-18, E-19 |
 | 29.12.2026 | M2 umgesetzt, Test mit echter Sammlung steht aus: Ordner einlesen, Bandeffekt, Spulen, Seitenwechsel, Hörposition je Kassette. Kassettenliste als Übergang bis zur 3D-Sammlung. R-3 ergänzt, R-5 gelöst. Offen aus HSP: Kapitelmarken |
 | 29.12.2026 | Rückmeldung zu M2: Zuordnung von Hörspielen und Covern nach Wahrscheinlichkeit (BIB-5, BIB-6), Batterie-LED (EIN-5), Schalter NORMAL/CrO₂ (SND-7), Tape-Browser als Prototyp vorgezogen (REG), F-11 |
+| 29.12.2026 | Versionsnummer auf der Rückseite und in Dateinamen (DST-5, DST-6), E-20 |

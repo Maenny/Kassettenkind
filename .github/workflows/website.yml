@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -26,6 +27,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # The website carries the number of the newest finished Windows build.
+      - name: Set version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh run list --workflow windows.yml --status success --limit 1 --json number --jq '.[0].number')
+          echo "KK_VERSION=$(node scripts/version.mjs "$run")" >> "$GITHUB_ENV"
       - run: npm run build
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

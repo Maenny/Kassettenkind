@@ -25,7 +25,7 @@ Press **EJECT** and choose the folder with your radio plays, podcasts or music. 
 
 Formats: MP3, M4A/M4B/AAC, FLAC, OGG, Opus and WAV. Your files are only read, never changed or uploaded.
 
-The Windows app is portable: one `.exe`, no installation. It keeps its data in `Kassettenkind-Data` next to it. To remove it, delete both.
+The Windows app is portable: one `.exe`, no installation. Its version is in the file name and on the back of the player. It keeps its data in `Kassettenkind-Data` next to it. To remove it, delete both.
 
 ## Development
 

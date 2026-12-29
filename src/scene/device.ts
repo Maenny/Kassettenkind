@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { HAND_FONT, LOGO_FONT, handwritten } from '../fonts';
+import { VERSION } from '../version';
 
 export type ButtonId = 'rew' | 'play' | 'ff' | 'stop' | 'eject' | 'flip' | 'volume' | 'off' | 'settings' | 'tone';
 
@@ -153,6 +154,23 @@ export function createDevice(): Device {
       c.fillRect(w * 0.02, h * (0.74 + i * 0.08), w * 0.96, h * 0.045);
     });
   }).mesh, WX, -3.0, 1.67);
+
+  // Type plate on the back. The serial number is the version of the program.
+  const plate = put(new Print(6.4, 2.6, (c, w, h) => {
+    c.fillStyle = '#c9c7bf';
+    c.beginPath();
+    c.roundRect(0, 0, w, h, h * 0.07);
+    c.fill();
+    c.strokeStyle = c.fillStyle = '#22242a';
+    c.lineWidth = h * 0.012;
+    c.beginPath();
+    c.roundRect(h * 0.05, h * 0.05, w - h * 0.1, h * 0.9, h * 0.05);
+    c.stroke();
+    fitText(c, 'KASSETTENKIND', LOGO_FONT, h * 0.25, w * 0.86, w / 2, h * 0.27);
+    fitText(c, 'PORTABLE CASSETTE PLAYER', 'sans-serif', h * 0.105, w * 0.86, w / 2, h * 0.49);
+    fitText(c, `SERIAL NO. ${VERSION}`, 'sans-serif', h * 0.17, w * 0.86, w / 2, h * 0.74);
+  }).mesh, 0, -0.6, -1.51);
+  plate.rotation.y = Math.PI;
 
   // Arrow that shows the running direction
   const arrow = put(new Print(0.9, 0.5, (c, w, h) => {
