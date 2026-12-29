@@ -1,21 +1,31 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import type { Device } from './device';
+import type { ButtonId, Device } from './device';
 
 export interface ViewOptions {
   /** Set on the desktop: left-dragging the body moves the window. Otherwise it rotates. */
   onMoveWindow?: () => void;
-  onPlay: () => void;
-  onOff: () => void;
+  onButton: (id: ButtonId, phase: ButtonPhase) => void;
+  /** Volume knob: positive is louder. */
+  onVolume: (change: number) => void;
   /** Fires with a new silhouette whenever the outline changed. */
   onMask?: (width: number, height: number, solid: Uint8Array) => void;
   /** True while a drag needs every mouse event. */
   onCapture?: (active: boolean) => void;
 }
 
+/** `cancel` means the mouse was released somewhere else. */
+export type ButtonPhase = 'down' | 'up' | 'cancel';
+
 const MASK = 96;
 const DRAG_THRESHOLD = 4;
 const HOME = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.32, -0.38, 0.03));
+
+/** The raycaster also finds hidden parts. */
+function shown(o: THREE.Object3D | null): boolean {
+  for (; o; o = o.parent) if (!o.visible) return false;
+  return true;
+}
 
 export class DeviceView {
   private renderer: THREE.WebGLRenderer;
@@ -28,7 +38,7 @@ export class DeviceView {
   private frame: { host: Window; id: number } | null = null;
   private last = 0;
   private goingHome = false;
-  private drag: { id: number; x: number; y: number; mode: 'pending' | 'rotate' | 'play' | 'off' } | null = null;
+  private drag: { id: number; x: number; y: number; mode: 'pending' | 'rotate' | ButtonId } | null = null;
   private observer: ResizeObserver | null = null;
 
   constructor(private canvas: HTMLCanvasElement, private device: Device, private opts: ViewOptions) {
@@ -47,6 +57,10 @@ export class DeviceView {
     canvas.addEventListener('pointerup', this.up);
     canvas.addEventListener('pointercancel', this.up);
     canvas.addEventListener('dblclick', this.home);
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      this.opts.onVolume(-Math.sign(e.deltaY) * 0.05);
+    }, { passive: false });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     this.attach();
   }
@@ -123,14 +137,12 @@ export class DeviceView {
     this.opts.onMask(MASK, MASK, solid);
   }
 
-  private hit(e: PointerEvent): 'play' | 'off' | 'body' | null {
+  private hit(e: PointerEvent): ButtonId | 'body' | null {
     const r = this.canvas.getBoundingClientRect();
     const p = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2);
     this.ray.setFromCamera(p, this.camera);
-    const first = this.ray.intersectObject(this.device.root, true)[0];
-    if (!first) return null;
-    if (first.object === this.device.playButton) return 'play';
-    return first.object === this.device.offButton ? 'off' : 'body';
+    const first = this.ray.intersectObject(this.device.root, true).find((h) => shown(h.object));
+    return first ? this.device.buttonOf(first.object) ?? 'body' : null;
   }
 
   private down = (e: PointerEvent) => {
@@ -142,8 +154,7 @@ export class DeviceView {
     this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, mode };
     this.canvas.setPointerCapture(e.pointerId);
     this.opts.onCapture?.(true);
-    if (mode === 'play') this.opts.onPlay();
-    if (mode === 'off') this.pressOff(true);
+    if (mode !== 'rotate' && mode !== 'pending') this.opts.onButton(mode, 'down');
   };
 
   private move = (e: PointerEvent) => {
@@ -153,8 +164,15 @@ export class DeviceView {
       this.canvas.style.cursor = t === 'body' ? 'grab' : t ? 'pointer' : 'default';
       return;
     }
-    if (e.pointerId !== d.id || d.mode === 'play' || d.mode === 'off') return;
+    if (e.pointerId !== d.id) return;
     const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (d.mode === 'volume') {
+      d.x = e.clientX;
+      d.y = e.clientY;
+      this.opts.onVolume((dx - dy) * 0.006);
+      return;
+    }
+    if (d.mode !== 'pending' && d.mode !== 'rotate') return;
     if (d.mode === 'pending') {
       if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
       if (this.opts.onMoveWindow) {
@@ -177,16 +195,9 @@ export class DeviceView {
     if (this.drag?.id !== e.pointerId) return;
     const { mode } = this.drag;
     this.end();
-    if (mode !== 'off') return;
-    this.pressOff(false);
-    // Acts on release, so an accidental press can be undone by sliding off the button.
-    if (e.type === 'pointerup' && this.hit(e) === 'off') this.opts.onOff();
+    if (mode === 'rotate' || mode === 'pending') return;
+    this.opts.onButton(mode, e.type === 'pointerup' && this.hit(e) === mode ? 'up' : 'cancel');
   };
-
-  private pressOff(down: boolean) {
-    this.device.setOffPressed(down);
-    this.invalidate();
-  }
 
   private end() {
     const d = this.drag;

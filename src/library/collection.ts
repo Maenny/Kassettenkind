@@ -1,0 +1,36 @@
+import { readTags } from '../audio/media';
+import { store } from '../settings';
+import { buildAlbums, isAudio } from './albums';
+import type { Album, FileEntry, Tags } from './types';
+
+/**
+ * Turns files into albums: at once from the names, then better and better
+ * while the tags are being read. Tags are kept, so the next start is fast.
+ */
+export async function collect(files: FileEntry[], onUpdate: (albums: Album[], done: boolean) => void, cancelled: () => boolean) {
+  const audio = files.filter((f) => isAudio(f.path));
+  const known = store.get<Record<string, [number, Tags]>>('tags', {});
+  const tags = new Map<string, Tags>();
+  const missing = audio.filter((f) => {
+    const k = known[f.path];
+    if (k?.[0] !== f.size) return true;
+    tags.set(f.path, k[1]);
+    return false;
+  });
+  onUpdate(buildAlbums(files, tags), !missing.length);
+  if (!missing.length) return;
+
+  let last = performance.now(), next = 0;
+  const worker = async () => {
+    while (next < missing.length && !cancelled()) {
+      const f = missing[next++];
+      // An empty entry marks files without readable tags, their names are used.
+      tags.set(f.path, await readTags(f).catch(() => ({})));
+      if (performance.now() - last > 1500) { last = performance.now(); onUpdate(buildAlbums(files, tags), false); }
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, worker));
+  if (cancelled()) return;
+  store.set('tags', Object.fromEntries(audio.map((f) => [f.path, [f.size, tags.get(f.path) ?? {}]])));
+  onUpdate(buildAlbums(files, tags), true);
+}

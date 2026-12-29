@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod hit_test;
+mod library;
 mod portable;
 
 use hit_test::HitTest;
@@ -17,10 +18,15 @@ fn quit(app: tauri::AppHandle) {
 
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .manage(HitTest::default())
+        .manage(library::Library::default())
         .invoke_handler(tauri::generate_handler![
             hit_test::set_hit_mask,
             hit_test::set_capture,
+            library::choose_library,
+            library::last_library,
+            library::read_file,
             quit
         ])
         .setup(|app| {

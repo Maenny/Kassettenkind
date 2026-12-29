@@ -1,12 +1,44 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
 body { display: flex; flex-direction: column; font: 15px/1.4 system-ui, sans-serif; user-select: none; }
-#stage { flex: 1; min-height: 0; display: grid; }
+#home { flex: 1; min-height: 0; }
+#stage { position: relative; width: 100%; height: 100%; overflow: hidden; }
 #device { width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid #f0902f; outline-offset: 2px; }
 
-/* Website only: the player lies on a table instead of the desktop. */
-body.web { background: radial-gradient(circle at 50% 40%, #7a5236, #3a2417 75%); color: #f4e6c8; }
+/* Browser only: the player lies on a table instead of the desktop. */
+.web { background: radial-gradient(circle at 50% 40%, #7a5236, #3a2417 75%); color: #f4e6c8; }
 #bar { display: flex; gap: 16px; align-items: center; justify-content: center; flex-wrap: wrap; padding: 14px 20px 22px; }
-#bar[hidden] { display: none; }
-#bar p { margin: 0; opacity: .8; }
-#bar button { font: inherit; font-weight: 600; color: #2a1a10; background: #f0902f; border: 0; border-radius: 6px; padding: 9px 16px; cursor: pointer; }
-#bar button:focus-visible { outline: 3px solid #f4e6c8; outline-offset: 2px; }
+#bar[hidden], #panel[hidden], #message[hidden] { display: none; }
+#bar p { margin: 0; opacity: .85; font-variant-numeric: tabular-nums; }
+.main-button { font-weight: 600; color: #2a1a10; background: #f0902f; border: 0; border-radius: 6px; padding: 9px 16px; }
+
+/* Simple cassette list. Replaced by the 3D collection in M4. */
+#panel {
+  position: absolute; inset: 6px; margin: auto; max-width: 520px; max-height: 640px; display: flex; flex-direction: column;
+  color: #f4ecd8; background: #202226; border: 1px solid #3c3f45; border-radius: 12px; overflow: hidden;
+}
+#panel header { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #2f5f8f; }
+#panel h1 { flex: 1; margin: 0; font: 20px Righteous, sans-serif; pointer-events: none; }
+#panel header button { color: inherit; background: none; border: 0; padding: 4px 8px; font-size: 20px; line-height: 1; border-radius: 4px; }
+#panel .tools { display: flex; gap: 10px; align-items: center; padding: 8px 12px; }
+#panel .tools input { flex: 1; min-width: 0; color: inherit; background: #14161a; border: 1px solid #3c3f45; border-radius: 6px; padding: 8px 10px; }
+#panel .main-button { white-space: nowrap; padding: 8px 12px; }
+#panel ul { flex: 1; margin: 0; padding: 0 6px; list-style: none; overflow-y: auto; scrollbar-color: #5a5e66 transparent; }
+#panel li button {
+  display: grid; grid-template-columns: 44px 1fr auto; column-gap: 10px; align-items: center; width: 100%; padding: 6px; text-align: left;
+  color: inherit; background: none; border: 0; border-radius: 6px; content-visibility: auto; contain-intrinsic-height: 56px;
+}
+#panel li button:hover { background: #2b2e34; }
+#panel li button[aria-current='true'] { background: #35414d; }
+#panel li img, #panel li .blank { width: 44px; height: 44px; border-radius: 3px; object-fit: cover; background: #3c3f45; }
+#panel li b, #panel li small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#panel li span { min-width: 0; }
+#panel li small, #panel li i { opacity: .7; font-style: normal; font-size: 13px; }
+#panel .empty { padding: 16px 12px; margin: 0; }
+#panel fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; margin: 0; padding: 8px 14px; border: 0; border-top: 1px solid #3c3f45; font-size: 14px; }
+#panel label { display: flex; gap: 8px; align-items: center; }
+#panel label input { accent-color: #f0902f; }
+
+#message { position: absolute; left: 12px; right: 12px; bottom: 12px; margin: 0 auto; width: fit-content; max-width: 90%; padding: 8px 14px; color: #fff; background: #8c2a20; border-radius: 6px; font-size: 14px; }

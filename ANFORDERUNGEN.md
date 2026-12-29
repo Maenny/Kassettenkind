@@ -4,7 +4,7 @@ Lebendes Arbeitsdokument. Es gilt immer der Stand in dieser Datei.
 
 - **Stand:** 29.12.2026
 - **Phase:** M2, Ton und lokale Dateien
-- **Nächster Schritt:** Lokale Dateien einlesen und mit Bandeffekt abspielen
+- **Nächster Schritt:** M2 mit einer echten Sammlung unter Windows testen, danach erstes Gerätemodell (M3)
 - **Repository:** https://github.com/Maenny/Kassettenkind
 
 **Status:** `offen` · `in Arbeit` · `fertig` · `später`
@@ -38,63 +38,63 @@ Ein einfacher Audio-Player für lokale Hörspiele, Podcasts und Musik, dessen Ob
 
 | ID | Anforderung | Prio | Status |
 |---|---|---|---|
-| BIB-1 | Bibliotheksordner auswählen, alle Unterordner werden durchsucht | M | offen |
-| BIB-2 | Formate: MP3, AAC/M4A, FLAC, OGG, Opus, WAV | M | offen |
-| BIB-3 | Titel, Künstler, Album und Tracknummer in dieser Reihenfolge ermitteln: Metadaten → Dateiname → Ordnername | M | offen |
-| BIB-4 | Gängige Dateinamen verstehen, z. B. `01 - Titel`, `01 Artist - Titel`, `Artist - Album - 01 - Titel` | M | offen |
-| BIB-5 | Ein Ordner entspricht einem Album. `CD1`/`CD2`/`Disc 1` werden zu einem Album zusammengefasst | M | offen |
-| BIB-6 | Cover finden: Bild im Ordner (`cover`, `folder`, `front`; JPG, PNG, WebP) oder in den Tags | M | offen |
+| BIB-1 | Bibliotheksordner auswählen, alle Unterordner werden durchsucht | M | in Arbeit |
+| BIB-2 | Formate: MP3, AAC/M4A, FLAC, OGG, Opus, WAV | M | in Arbeit |
+| BIB-3 | Titel, Künstler, Album und Tracknummer in dieser Reihenfolge ermitteln: Metadaten → Dateiname → Ordnername | M | in Arbeit |
+| BIB-4 | Gängige Dateinamen verstehen, z. B. `01 - Titel`, `01 Artist - Titel`, `Artist - Album - 01 - Titel` | M | in Arbeit |
+| BIB-5 | Ein Ordner entspricht einem Album. `CD1`/`CD2`/`Disc 1` werden zu einem Album zusammengefasst | M | in Arbeit |
+| BIB-6 | Cover finden: Bild im Ordner (`cover`, `folder`, `front`; JPG, PNG, WebP) oder in den Tags | M | in Arbeit |
 | BIB-7 | Ohne Cover wird ein Ersatzmotiv aus Künstler und Album erzeugt | M | offen |
-| BIB-8 | Ergebnis zwischenspeichern, beim Start nur Änderungen einlesen | S | offen |
-| BIB-9 | Unlesbare Dateien überspringen und in einer Liste anzeigen, kein Abbruch | M | offen |
+| BIB-8 | Ergebnis zwischenspeichern, beim Start nur Änderungen einlesen | S | in Arbeit |
+| BIB-9 | Unlesbare Dateien überspringen und in einer Liste anzeigen, kein Abbruch | M | in Arbeit |
 | BIB-10 | ALAC und WMA (brauchen einen Zusatzdecoder) | K | später |
 
 ### ABS – Wiedergabe und Tasten
 
 | ID | Anforderung | Prio | Status |
 |---|---|---|---|
-| ABS-1 | Tasten: Play, Stop, Vorspulen, Zurückspulen, Eject | M | offen |
-| ABS-2 | Kurz drücken springt einen Track, halten spult | M | offen |
-| ABS-3 | Lautstärke über ein Rad am Gerät (ziehen oder Mausrad) | M | offen |
-| ABS-4 | Richtungstaste wechselt zwischen Seite A und B | S | offen |
-| ABS-5 | Tastatur- und Medientasten | S | offen |
-| ABS-6 | Letztes Album und letzte Position beim Start wiederherstellen | S | offen |
+| ABS-1 | Tasten: Play, Stop, Vorspulen, Zurückspulen, Eject | M | in Arbeit |
+| ABS-2 | Kurz drücken springt einen Track, halten spult | M | in Arbeit |
+| ABS-3 | Lautstärke über ein Rad am Gerät (ziehen oder Mausrad) | M | in Arbeit |
+| ABS-4 | Richtungstaste wechselt zwischen Seite A und B | S | in Arbeit |
+| ABS-5 | Tastatur- und Medientasten | S | in Arbeit |
+| ABS-6 | Letztes Album und letzte Position beim Start wiederherstellen | S | in Arbeit |
 
 ### HSP – Hörspiele und Podcasts
 
 | ID | Anforderung | Prio | Status |
 |---|---|---|---|
-| HSP-1 | Jede Kassette merkt sich ihre eigene Position. Nach dem Einlegen geht es genau dort weiter | M | offen |
-| HSP-2 | Lange Einzeldateien von mehreren Stunden starten sofort und bleiben beim Spulen flüssig | M | offen |
+| HSP-1 | Jede Kassette merkt sich ihre eigene Position. Nach dem Einlegen geht es genau dort weiter | M | in Arbeit |
+| HSP-2 | Lange Einzeldateien von mehreren Stunden starten sofort und bleiben beim Spulen flüssig | M | in Arbeit |
 | HSP-3 | Kapitelmarken aus MP3 und M4A/M4B lesen und wie Tracks behandeln. M4B ist ein unterstütztes Format | M | offen |
 | ~~HSP-4~~ | ~~Einzeldatei in zwei Seiten teilen~~ | entfällt, siehe BND-5 | |
-| HSP-5 | Kurz drücken bei Dateien ohne Kapitel: 30 Sekunden vor oder zurück | M | offen |
-| HSP-6 | Serien erkennen und nach Folgennummer sortieren (`Folge 012`, `012 - Titel`, Podcast-Datum) | M | offen |
+| HSP-5 | Kurz drücken bei Dateien ohne Kapitel: 30 Sekunden vor oder zurück | M | in Arbeit |
+| HSP-6 | Serien erkennen und nach Folgennummer sortieren (`Folge 012`, `012 - Titel`, Podcast-Datum) | M | in Arbeit |
 | HSP-7 | Am Bandwickel in der Hülle ist zu sehen, wie weit eine Kassette gehört ist | S | offen |
-| HSP-8 | Mehrere Dateien ohne Unterordner: jede lange Datei wird eine eigene Kassette | M | offen |
-| HSP-9 | Musik: nahtlose Übergänge zwischen Tracks (Live- und Konzeptalben) | M | offen |
+| HSP-8 | Mehrere Dateien ohne Unterordner: jede lange Datei wird eine eigene Kassette | M | in Arbeit |
+| HSP-9 | Musik: nahtlose Übergänge zwischen Tracks (Live- und Konzeptalben) | M | in Arbeit |
 | HSP-10 | Einschlaf-Funktion: Stopp am Ende der Seite | K | offen |
 
 ### SND – Sounddesign
 
 | ID | Anforderung | Prio | Status |
 |---|---|---|---|
-| SND-1 | Jede Taste hat ein eigenes Geräusch, getrennt für Drücken und Loslassen | M | offen |
-| SND-2 | Start: Tempo und Tonhöhe laufen hoch. Stop: sie laufen herunter | M | offen |
-| SND-3 | Beim Spulen ist die Musik beschleunigt zu hören, auch rückwärts | S | offen |
-| SND-4 | Geräusche für Klappe, Einsetzen, Auswerfen und Richtungswechsel | M | offen |
-| SND-5 | Bandrauschen und leichte Gleichlaufschwankungen | S | offen |
-| SND-6 | Jede Effektgruppe ist einzeln abschaltbar | M | offen |
+| SND-1 | Jede Taste hat ein eigenes Geräusch, getrennt für Drücken und Loslassen | M | in Arbeit |
+| SND-2 | Start: Tempo und Tonhöhe laufen hoch. Stop: sie laufen herunter | M | in Arbeit |
+| SND-3 | Beim Spulen ist die Musik beschleunigt zu hören, auch rückwärts | S | in Arbeit |
+| SND-4 | Geräusche für Klappe, Einsetzen, Auswerfen und Richtungswechsel | M | in Arbeit |
+| SND-5 | Bandrauschen und leichte Gleichlaufschwankungen | S | in Arbeit |
+| SND-6 | Jede Effektgruppe ist einzeln abschaltbar | M | in Arbeit |
 
 ### BND – Bandlogik
 
 | ID | Anforderung | Prio | Status |
 |---|---|---|---|
-| BND-1 | Das Album wird in Seite A und B geteilt, an der Trackgrenze, die der halben Spielzeit am nächsten liegt. Die Trackreihenfolge bleibt | M | offen |
-| BND-2 | Am Ende von Seite A: Klack, Laufrichtung dreht, Seite B startet automatisch | M | offen |
-| BND-3 | Am Ende von Seite B: Band stoppt, die Taste springt heraus | M | offen |
-| BND-4 | Seitenwechsel ist abschaltbar, dann läuft das Album ohne Pause durch | M | offen |
-| BND-5 | Alben mit nur einem Track laufen am Stück durch, ohne Seiten und Richtungswechsel | M | offen |
+| BND-1 | Das Album wird in Seite A und B geteilt, an der Trackgrenze, die der halben Spielzeit am nächsten liegt. Die Trackreihenfolge bleibt | M | in Arbeit |
+| BND-2 | Am Ende von Seite A: Klack, Laufrichtung dreht, Seite B startet automatisch | M | in Arbeit |
+| BND-3 | Am Ende von Seite B: Band stoppt, die Taste springt heraus | M | in Arbeit |
+| BND-4 | Seitenwechsel ist abschaltbar, dann läuft das Album ohne Pause durch | M | in Arbeit |
+| BND-5 | Alben mit nur einem Track laufen am Stück durch, ohne Seiten und Richtungswechsel | M | in Arbeit |
 
 ### MOD – 3D-Modelle
 
@@ -102,15 +102,15 @@ Ein einfacher Audio-Player für lokale Hörspiele, Podcasts und Musik, dessen Ob
 |---|---|---|---|
 | MOD-1 | Echtes 3D-Modell, per Maus frei drehbar | M | offen |
 | MOD-2 | Tasten bewegen sich sichtbar und sind direkt am Modell anklickbar | M | offen |
-| MOD-3 | Kassette ist durchs Fenster sichtbar, die Spulen drehen sich passend zu Tempo und Richtung | M | offen |
-| MOD-4 | Bandwickel wachsen und schrumpfen passend zur Position | M | offen |
+| MOD-3 | Kassette ist durchs Fenster sichtbar, die Spulen drehen sich passend zu Tempo und Richtung | M | in Arbeit |
+| MOD-4 | Bandwickel wachsen und schrumpfen passend zur Position | M | in Arbeit |
 | MOD-5 | Animation: Klappe auf, Kassette heraus, neue hinein, Klappe zu | M | offen |
 | MOD-6 | Fünf Gerätemodelle nach den Stimmungsbildern, siehe Tabelle unten | M | offen |
 | MOD-7 | Je Modell zunächst eine Farbvariante, weitere sollen später ohne neues Modell möglich sein | M | offen |
 | MOD-8 | Doppelklick dreht das Gerät in die Grundstellung | S | in Arbeit |
 | MOD-9 | Gebrauchte Oberflächen: abgeriebener Lack an den Kanten, Kratzer, leichte Verfärbungen, stumpfe Tasten | M | offen |
 | MOD-10 | Aufschrift nur „KASSETTENKIND“ in der Schrift Righteous. Farbe, Verlauf und Streifen unterscheiden sich je Modell. Keine fremden Marken wie „WALKMAN“ oder „SONY“ | M | offen |
-| MOD-11 | Pfeil auf dem Gerät zeigt die Laufrichtung (Seite A oder B) | S | offen |
+| MOD-11 | Pfeil auf dem Gerät zeigt die Laufrichtung (Seite A oder B) | S | in Arbeit |
 | MOD-12 | Tasten sind schlüssig beschriftet, jede Funktion kommt genau einmal vor. Die Stimmungsbilder sind hier fehlerhaft | M | offen |
 
 **Die fünf Modelle**
@@ -157,15 +157,15 @@ Die Bibliothek ist eine Sammlung echter 3D-Kassetten, in der man stöbert. Sie i
 | REG-13 | Die nach vorne geholte Hülle lässt sich drehen. Klick daneben oder Esc legt sie zurück | M | offen |
 | REG-14 | Rückseite der Hülle mit Trackliste, getrennt nach Seite A und B | S | offen |
 | REG-15 | Die gerade eingelegte Kassette fehlt in ihrer Hülle, nach dem Auswerfen kehrt sie zurück | S | offen |
-| REG-16 | Der Albumtitel steht wie mit Filzstift geschrieben auf dem Kassettenetikett. Lange Titel werden kleiner oder zweizeilig, Umlaute und ß funktionieren | M | offen |
+| REG-16 | Der Albumtitel steht wie mit Filzstift geschrieben auf dem Kassettenetikett. Lange Titel werden kleiner oder zweizeilig, Umlaute und ß funktionieren | M | in Arbeit |
 | REG-17 | Abwechslung wie im Stimmungsbild: Alben mit Cover liegen als Hülle, Alben ohne Cover als farbige Kassette mit handschriftlichem Etikett (Vorschlag) | S | offen |
 
 ### EIN – Einstellungen
 
 | ID | Anforderung | Prio | Status |
 |---|---|---|---|
-| EIN-1 | Bibliotheksordner wählen und neu einlesen | M | offen |
-| EIN-2 | Schalter für die Effekte aus SND und BND | M | offen |
+| EIN-1 | Bibliotheksordner wählen und neu einlesen | M | in Arbeit |
+| EIN-2 | Schalter für die Effekte aus SND und BND | M | in Arbeit |
 | EIN-3 | Modell, Farbe, Größe und Vordergrund-Option | M | offen |
 | EIN-4 | Alle Texte für Endnutzer auf Englisch (Programm, Webseite, README). Dieses Dokument bleibt deutsch | M | in Arbeit |
 
@@ -185,9 +185,9 @@ Fester Bestandteil des Projekts, für alle, die nichts installieren wollen oder 
 | ID | Anforderung | Prio | Status |
 |---|---|---|---|
 | WEB-1 | Gleicher Funktionskern, das Gerät liegt auf einer gestalteten Fläche | M | offen |
-| WEB-2 | Musik bleibt lokal im Browser, nichts wird hochgeladen | M | offen |
-| WEB-3 | Chrome und Edge: Ordner wird gemerkt, der Zugriff muss ggf. neu bestätigt werden | M | offen |
-| WEB-4 | Firefox und Safari: Ordner wird bei jedem Besuch neu gewählt | M | offen |
+| WEB-2 | Musik bleibt lokal im Browser, nichts wird hochgeladen | M | in Arbeit |
+| WEB-3 | Chrome und Edge: Ordner wird gemerkt, der Zugriff muss ggf. neu bestätigt werden | M | in Arbeit |
+| WEB-4 | Firefox und Safari: Ordner wird bei jedem Besuch neu gewählt | M | in Arbeit |
 | WEB-5 | Demo-Kassette mit frei lizenzierter Musik zum Ausprobieren | S | offen |
 | WEB-6 | Mini-Player: Eine Taste löst das Gerät aus der Seite und öffnet es in einem kleinen, schwebenden Fenster (Document Picture-in-Picture; Chrome/Edge ab 116, Firefox ab 151) | M | in Arbeit |
 | WEB-7 | Im Mini-Player sind Drehen, alle Tasten und Animationen nutzbar. Der Ton läuft beim Wechsel ohne Unterbrechung weiter | M | in Arbeit |
@@ -207,7 +207,7 @@ Zielwerte sind Vorschläge und werden in M1 bis M3 überprüft.
 | QUA-2 | 60 Bilder/s beim Drehen auf üblicher integrierter Grafik | M | offen |
 | QUA-3 | Im Stillstand kaum Last: nur zeichnen, wenn sich etwas bewegt | M | offen |
 | QUA-4 | Keine Aussetzer im Ton, auch nicht bei Animationen | M | offen |
-| QUA-5 | Musikdateien werden niemals verändert | M | offen |
+| QUA-5 | Musikdateien werden niemals verändert | M | in Arbeit |
 
 ---
 
@@ -217,7 +217,7 @@ Zielwerte sind Vorschläge und werden in M1 bis M3 überprüft.
 |---|---|
 | Oberfläche und 3D | TypeScript, three.js, Vite |
 | Ton | Web Audio mit eigenem AudioWorklet für Tempo und Rückwärtslauf |
-| Metadaten | `music-metadata`, gemeinsam für Programm und Webseite |
+| Audiodateien | `mediabunny` (MPL-2.0): liest Metadaten und dekodiert stückweise, auch bei mehrstündigen Dateien |
 | Desktop-Hülle | Tauri 2 (Rust, nutzt WebView2 von Windows) |
 | 3D-Modelle | Blender per Python-Skript → GLB |
 | Build | GitHub Actions: portables Windows-Programm, Webseite (GitHub Pages, bis zur Beta nur von Hand) |
@@ -292,9 +292,9 @@ kassettenkind/
 |---|---|---|
 | R-1 | Transparente Fensterflächen fangen Klicks ab (FEN-2) | In M1 testen: Mausposition in Rust abfragen und Klicks außerhalb des Geräts durchreichen |
 | R-2 | Transparenz oder 3D ruckelt in WebView2 | In M1 messen. Rückfallebene: Electron |
-| R-3 | Tauri zeigt unter Linux Darstellungsfehler (WebKitGTK) | Vor dem Linux-Start eigener Test. Rückfallebene: Electron nur für Linux |
+| R-3 | Linux: WebKitGTK zeigt teils Darstellungsfehler und hat im Test (Ubuntu 24.04) nur WAV abgespielt, weil Decoder für MP3 und andere Formate fehlen | Vor dem Linux-Start: Electron nur für Linux oder Decoder in Rust |
 | R-4 | Windows warnt vor dem unsignierten Programm | In der README erklären, Signatur später prüfen |
-| R-5 | Lange Tracks brauchen dekodiert viel Speicher | Abschnittsweise dekodieren, in M2 prüfen |
+| ~~R-5~~ | ~~Lange Tracks brauchen dekodiert viel Speicher~~ | Gelöst: stückweise Dekodierung, 3-Stunden-Datei getestet |
 | R-6 | Viele Hüllen mit eigener Textur überlasten die Grafikkarte (1.000 Texturen mit 512 × 800 Pixeln brauchen unkomprimiert über 2 GB) | In der Übersicht nur kleine Covertexturen, gesammelt in wenigen großen Bildern, und nur für sichtbare Kassetten. Volle Auflösung nur für nahe oder herausgenommene Hüllen. Gleiche Modelle gemeinsam zeichnen (Instancing) |
 | R-7 | Sammlung und Gerät liegen in zwei Fenstern, die Kassette kann nicht sichtbar hinüberfliegen | Sie verlässt die Szene im Sammlungsfenster und erscheint direkt danach am Gerät. Auf der Webseite entfällt das Problem (WEB-12), außer bei offenem Mini-Player |
 | R-8 | Der Mini-Player hängt am Browser-Tab: Wird der Tab geschlossen, endet die Wiedergabe | Hinweis auf der Seite. Beim Schließen während der Wiedergabe nachfragen |
@@ -308,7 +308,7 @@ kassettenkind/
 | Nr. | Inhalt | Fertig, wenn | Status |
 |---|---|---|---|
 | M1 | Fenster-Prototyp: drehbarer Klotz mit einer Taste | FEN-1, FEN-2 und FEN-5 funktionieren auf einem Windows-PC, E-6 ist bestätigt. Derselbe Klotz läuft auf der Webseite und im Mini-Player (WEB-6) | fertig |
-| M2 | Lokale Dateien und Ton: Ordner wählen, Bandeffekt, Spulen, Seitenwechsel | Alben aus einem eigenen Ordner laufen komplett über beide Seiten | offen |
+| M2 | Lokale Dateien und Ton: Ordner wählen, Bandeffekt, Spulen, Seitenwechsel | Alben aus einem eigenen Ordner laufen komplett über beide Seiten | in Arbeit |
 | M3 | Erstes Gerätemodell mit Kassette und Animationen | Alle Tasten bedienbar, Eject vollständig animiert | offen |
 | M4 | Bibliothek und 3D-Kassettensammlung | Deine echte Sammlung wird korrekt eingelesen, und du kannst darin stöbern und eine Kassette einlegen | offen |
 | M5 | Einstellungen, weitere Modelle und Farben | Alle Muss-Anforderungen erfüllt, im Programm und auf der Webseite | offen |
@@ -362,3 +362,4 @@ kassettenkind/
 | 29.12.2026 | Schwerpunkt Hörspiele und Podcasts (HSP neu), portables Programm (DST neu), E-13 bis E-17, F-9, F-10 und R-10 ergänzt, E-3 ersetzt, F-1 und F-8 entschieden, Logo in Righteous |
 | 29.12.2026 | Off-Taste ergänzt (FEN-8) |
 | 29.12.2026 | M1 abgeschlossen. Sammlung als liegende Kassetten (REG-1, 7, 12, 13, 17), Einzeltracks ohne Seitenwechsel, Texte auf Englisch, F-2, F-6, F-7 und F-9 entschieden, E-18, E-19 |
+| 29.12.2026 | M2 umgesetzt, Test mit echter Sammlung steht aus: Ordner einlesen, Bandeffekt, Spulen, Seitenwechsel, Hörposition je Kassette. Kassettenliste als Übergang bis zur 3D-Sammlung. R-3 ergänzt, R-5 gelöst. Offen aus HSP: Kapitelmarken |
