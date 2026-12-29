@@ -1,8 +1,7 @@
 name: Website
 
+# Started by hand only: the website goes online with the beta.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

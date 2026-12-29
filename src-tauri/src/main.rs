@@ -1,12 +1,13 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod hit_test;
+mod portable;
 
 use hit_test::HitTest;
 use tauri::{
     menu::{CheckMenuItem, Menu, MenuItem},
     tray::TrayIconBuilder,
-    Manager,
+    WebviewWindowBuilder,
 };
 
 fn main() {
@@ -17,7 +18,14 @@ fn main() {
             hit_test::set_capture
         ])
         .setup(|app| {
-            let window = app.get_webview_window("main").expect("main window");
+            // Built here instead of from the config, because the data folder depends on
+            // where the program lies.
+            let config = app.config().app.windows[0].clone();
+            let mut builder = WebviewWindowBuilder::from_config(app, &config)?;
+            if let Some(dir) = portable::data_dir() {
+                builder = builder.data_directory(dir);
+            }
+            let window = builder.build()?;
             hit_test::watch(window.clone());
 
             let german = sys_locale::get_locale().is_some_and(|l| l.starts_with("de"));

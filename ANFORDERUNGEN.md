@@ -16,7 +16,9 @@ Lebendes Arbeitsdokument. Es gilt immer der Stand in dieser Datei.
 
 ## 1. Ziel
 
-Ein einfacher Audio-Player für lokale Musik, dessen Oberfläche ein drehbares 3D-Kassettengerät ist. Es liegt ohne Fenster und Rahmen direkt auf dem Desktop, und seine Tasten lassen sich drücken. Die Bibliothek ist eine Kassettensammlung aus 3D-Modellen mit automatisch erzeugten Hüllen, in der man stöbert.
+Ein einfacher Audio-Player für lokale Hörspiele, Podcasts und Musik, dessen Oberfläche ein drehbares 3D-Kassettengerät ist. Es liegt ohne Fenster und Rahmen direkt auf dem Desktop, und seine Tasten lassen sich drücken. Die Bibliothek ist eine Kassettensammlung aus 3D-Modellen mit automatisch erzeugten Hüllen, in der man stöbert.
+
+**Schwerpunkt:** Hörspiele und Podcasts. Wer Musik hört, soll dabei keine Abstriche machen müssen.
 
 **Plattformen**
 
@@ -58,6 +60,21 @@ Ein einfacher Audio-Player für lokale Musik, dessen Oberfläche ein drehbares 3
 | ABS-5 | Tastatur- und Medientasten | S | offen |
 | ABS-6 | Letztes Album und letzte Position beim Start wiederherstellen | S | offen |
 
+### HSP – Hörspiele und Podcasts
+
+| ID | Anforderung | Prio | Status |
+|---|---|---|---|
+| HSP-1 | Jede Kassette merkt sich ihre eigene Position. Nach dem Einlegen geht es genau dort weiter | M | offen |
+| HSP-2 | Lange Einzeldateien von mehreren Stunden starten sofort und bleiben beim Spulen flüssig | M | offen |
+| HSP-3 | Kapitelmarken aus MP3 und M4A/M4B lesen und wie Tracks behandeln. M4B ist ein unterstütztes Format | M | offen |
+| HSP-4 | Einzeldatei teilen: an der Kapitelmarke nahe der Mitte, sonst an einer Sprechpause nahe der Mitte, sonst genau in der Mitte | M | offen |
+| HSP-5 | Kurz drücken bei Dateien ohne Kapitel: 30 Sekunden vor oder zurück | M | offen |
+| HSP-6 | Serien erkennen und nach Folgennummer sortieren (`Folge 012`, `012 - Titel`, Podcast-Datum) | M | offen |
+| HSP-7 | Am Bandwickel in der Hülle ist zu sehen, wie weit eine Kassette gehört ist | S | offen |
+| HSP-8 | Mehrere Dateien ohne Unterordner: jede lange Datei wird eine eigene Kassette | M | offen |
+| HSP-9 | Musik: nahtlose Übergänge zwischen Tracks (Live- und Konzeptalben) | M | offen |
+| HSP-10 | Einschlaf-Funktion: Stopp am Ende der Seite | K | offen |
+
 ### SND – Sounddesign
 
 | ID | Anforderung | Prio | Status |
@@ -77,7 +94,7 @@ Ein einfacher Audio-Player für lokale Musik, dessen Oberfläche ein drehbares 3
 | BND-2 | Am Ende von Seite A: Klack, Laufrichtung dreht, Seite B startet automatisch | M | offen |
 | BND-3 | Am Ende von Seite B: Band stoppt, die Taste springt heraus | M | offen |
 | BND-4 | Seitenwechsel ist abschaltbar, dann läuft das Album ohne Pause durch | M | offen |
-| BND-5 | Alben mit nur einem Track (Mix, Hörspiel): siehe offene Frage F-1 | S | offen |
+| BND-5 | Alben mit nur einem Track (Mix, Hörspiel): siehe HSP-4 | S | offen |
 
 ### MOD – 3D-Modelle
 
@@ -92,19 +109,19 @@ Ein einfacher Audio-Player für lokale Musik, dessen Oberfläche ein drehbares 3
 | MOD-7 | Je Modell zunächst eine Farbvariante, weitere sollen später ohne neues Modell möglich sein | M | offen |
 | MOD-8 | Doppelklick dreht das Gerät in die Grundstellung | S | in Arbeit |
 | MOD-9 | Gebrauchte Oberflächen: abgeriebener Lack an den Kanten, Kratzer, leichte Verfärbungen, stumpfe Tasten | M | offen |
-| MOD-10 | Aufschrift nur „KASSETTENKIND“, je Modell in einer eigenen Retro-Schrift. Keine fremden Marken wie „WALKMAN“ oder „SONY“ | M | offen |
+| MOD-10 | Aufschrift nur „KASSETTENKIND“ in der Schrift Righteous. Farbe, Verlauf und Streifen unterscheiden sich je Modell. Keine fremden Marken wie „WALKMAN“ oder „SONY“ | M | offen |
 | MOD-11 | Pfeil auf dem Gerät zeigt die Laufrichtung (Seite A oder B) | S | offen |
 | MOD-12 | Tasten sind schlüssig beschriftet, jede Funktion kommt genau einmal vor. Die Stimmungsbilder sind hier fehlerhaft | M | offen |
 
 **Die fünf Modelle**
 
-| Nr. | Arbeitsname | Merkmale | Logo-Schrift (Vorschlag) |
-|---|---|---|---|
-| 1 | Blau-Silber | Metallicblau mit silberner Oberleiste, kleines Fenster, rot-weiße Streifen, orange Akzenttaste | Righteous |
-| 2 | Blau-Schwarz | Blauer Metallrahmen, schwarze genarbte Klappe, schwarze Tasten, gelb-orangefarbenes Logo mit Flügelstreifen | Racing Sans One |
-| 3 | Nachtblau | Dunkelblaues Gehäuse, komplett durchsichtige Klappe, silberne Tasten, bunter Streifen quer über die Klappe | Monoton |
-| 4 | Glasklar | Rauchig-transparentes Gehäuse mit grauer Oberseite, Technik sichtbar, Logo mit Chromverlauf | Fugaz One |
-| 5 | Bordeaux | Weinrot mit cremefarbener Leiste, goldene Tastenplatte, Tasten in Messing und Orange | Righteous |
+| Nr. | Arbeitsname | Merkmale |
+|---|---|---|
+| 1 | Blau-Silber | Metallicblau mit silberner Oberleiste, kleines Fenster, rot-weiße Streifen, orange Akzenttaste |
+| 2 | Blau-Schwarz | Blauer Metallrahmen, schwarze genarbte Klappe, schwarze Tasten, gelb-orangefarbenes Logo mit Flügelstreifen |
+| 3 | Nachtblau | Dunkelblaues Gehäuse, komplett durchsichtige Klappe, silberne Tasten, bunter Streifen quer über die Klappe |
+| 4 | Glasklar | Rauchig-transparentes Gehäuse mit grauer Oberseite, Technik sichtbar, Logo mit Chromverlauf |
+| 5 | Bordeaux | Weinrot mit cremefarbener Leiste, goldene Tastenplatte, Tasten in Messing und Orange |
 
 ### FEN – Desktop-Fenster
 
@@ -150,6 +167,15 @@ Die Bibliothek ist eine Sammlung echter 3D-Kassetten, in der man stöbert. Sie i
 | EIN-3 | Modell, Farbe, Größe und Vordergrund-Option | M | offen |
 | EIN-4 | Sprache: Deutsch und Englisch | S | offen |
 
+### DST – Auslieferung
+
+| ID | Anforderung | Prio | Status |
+|---|---|---|---|
+| DST-1 | Portabel: eine einzelne `.exe`, kein Installer, keine Administratorrechte | M | in Arbeit |
+| DST-2 | Einstellungen, Hörpositionen und Zwischenspeicher liegen in `Kassettenkind-Data` neben dem Programm. Ist der Ordner schreibgeschützt, wird der Standardordner des Benutzers verwendet | M | in Arbeit |
+| DST-3 | Fehlt WebView2 (ältere Windows-10-Systeme), erscheint eine verständliche Meldung mit Download-Link | M | offen |
+| DST-4 | Webseite geht erst mit der Beta online | M | offen |
+
 ### WEB – Webseite
 
 Fester Bestandteil des Projekts, für alle, die nichts installieren wollen oder können.
@@ -175,7 +201,7 @@ Zielwerte sind Vorschläge und werden in M1 bis M3 überprüft.
 
 | ID | Anforderung | Prio | Status |
 |---|---|---|---|
-| QUA-1 | Installer unter 30 MB | M | offen |
+| QUA-1 | Programm unter 30 MB | M | offen |
 | QUA-2 | 60 Bilder/s beim Drehen auf üblicher integrierter Grafik | M | offen |
 | QUA-3 | Im Stillstand kaum Last: nur zeichnen, wenn sich etwas bewegt | M | offen |
 | QUA-4 | Keine Aussetzer im Ton, auch nicht bei Animationen | M | offen |
@@ -192,7 +218,7 @@ Zielwerte sind Vorschläge und werden in M1 bis M3 überprüft.
 | Metadaten | `music-metadata`, gemeinsam für Programm und Webseite |
 | Desktop-Hülle | Tauri 2 (Rust, nutzt WebView2 von Windows) |
 | 3D-Modelle | Blender per Python-Skript → GLB |
-| Build | GitHub Actions: Windows-Installer und Webseite (GitHub Pages) |
+| Build | GitHub Actions: portables Windows-Programm, Webseite (GitHub Pages, bis zur Beta nur von Hand) |
 
 **Regel für die Architektur:** Kern und Oberfläche rufen nie direkt Tauri auf. Alles Plattformabhängige (Dateien, Fenster, Einstellungen) läuft über eine kleine Schnittstelle mit je einer Umsetzung für Desktop und Web. So bleiben Linux und ein Wechsel der Hülle möglich.
 
@@ -221,7 +247,7 @@ kassettenkind/
 |---|---|---|---|
 | E-1 | 29.12.2026 | Windows zuerst, Linux später | Fokus |
 | E-2 | 29.12.2026 | Normales Fensterverhalten, „Immer im Vordergrund“ als Option | |
-| E-3 | 29.12.2026 | Geräusche werden selbst aufgenommen | Klang und klare Rechte |
+| ~~E-3~~ | 29.12.2026 | ~~Geräusche werden selbst aufgenommen~~ | Ersetzt durch E-13 |
 | E-4 | 29.12.2026 | Öffentliches GitHub-Repo | |
 | E-5 | 29.12.2026 | 3D-Modelle entstehen per Skript in Blender | Reproduzierbar, versionierbar |
 | E-6 | 29.12.2026 | **Vorschlag:** Tauri statt Electron, endgültig nach M1 | Electron 45 belegt leer 358 MB entpackt, rund 110 MB komprimiert. Tauri nutzt das vorhandene WebView2 |
@@ -231,6 +257,11 @@ kassettenkind/
 | E-10 | 29.12.2026 | Die Webseite bekommt einen Mini-Player als schwebendes Fenster | Nutzbar ohne Installation, auch auf dem Mac |
 | E-11 | 29.12.2026 | Fünf Modelle mit je einer Farbvariante, gebrauchte Optik | Stimmungsbilder. Bild 3 und 5 ähneln sich stark und werden zu Modell 3 zusammengefasst |
 | E-12 | 29.12.2026 | Schriften nur mit offener Lizenz (OFL, Apache, „100% Free“) | Repo ist öffentlich, Schriften werden mitgeliefert |
+| E-13 | 29.12.2026 | Geräusche kommen aus einer SFX-Bibliothek | Sie behalten deren Lizenz und fallen nicht unter die Projektlizenz |
+| E-14 | 29.12.2026 | Portables Programm ohne Installer | Einfach ausprobieren und rückstandsfrei löschen |
+| E-15 | 29.12.2026 | Hörspiele und Podcasts sind der Schwerpunkt, Musik ohne Abstriche | siehe HSP |
+| E-16 | 29.12.2026 | Logo in Righteous, Etiketten in TrashHand (Ersatz: Permanent Marker) | |
+| E-17 | 29.12.2026 | Webseite geht erst mit der Beta online | |
 
 ---
 
@@ -238,14 +269,16 @@ kassettenkind/
 
 | Nr. | Frage | Vorschlag |
 |---|---|---|
-| F-1 | Wie teilen wir Alben mit nur einem langen Track? | In der Mitte teilen, mit kurzem Ausblenden |
+| ~~F-1~~ | ~~Wie teilen wir Alben mit nur einem langen Track?~~ | Entschieden, siehe HSP-4 |
 | F-2 | Wie unterscheiden wir Verschieben und Drehen? | Linke Maustaste verschiebt, rechte dreht |
-| F-3 | Welche Lizenz? | MIT für den Code, CC BY 4.0 für Modelle und Geräusche |
+| F-3 | Welche Lizenz? | MIT für den Code, CC BY 4.0 für die selbst erstellten Modelle und Texturen. Ausdrücklich ausgenommen: Geräusche und Schriften, sie behalten ihre eigenen Lizenzen |
 | F-4 | Projektsprache im Repo? | README auf Englisch, dieses Dokument auf Deutsch |
 | ~~F-5~~ | ~~Godot 4 statt three.js + Tauri?~~ | Entschieden, siehe E-9 |
 | F-6 | Wie wird die Sammlung präsentiert? | Regal mit sichtbaren Rücken. Alternativen: Kassettenkoffer oder Schublade zum Durchblättern |
-| F-7 | Welche Handschrift für die Etiketten? | Permanent Marker (Apache-Lizenz, Umlaute vorhanden). TrashHand (dafont, „100% Free“) als Alternative, sobald die Datei im Repo liegt und Umlaute geprüft sind |
-| F-8 | Die README nennt Hörspiele und Podcasts. Sind sie der Schwerpunkt? | Falls ja: Position je Album merken statt nur die letzte (ABS-6), F-1 wird wichtiger, und ein Album kann aus einer einzigen langen Datei bestehen |
+| F-7 | Enthält TrashHand Umlaute und ß? | Prüfen, sobald die Datei in `src/fonts` liegt. Fehlende Zeichen kommen automatisch aus Permanent Marker |
+| ~~F-8~~ | ~~Sind Hörspiele und Podcasts der Schwerpunkt?~~ | Entschieden, siehe E-15 |
+| F-9 | Podcasts nur als lokale Dateien oder auch per Abo (RSS)? | Version 1.0 nur lokale Dateien. Abos später und zunächst nur im Programm, da viele Feeds im Browser gesperrt sind |
+| F-10 | Welche SFX-Bibliothek, und erlaubt sie die Dateien in einem öffentlichen Repo? | Lizenztext prüfen, bevor die erste Datei hochgeladen wird (R-10) |
 
 ---
 
@@ -256,12 +289,13 @@ kassettenkind/
 | R-1 | Transparente Fensterflächen fangen Klicks ab (FEN-2) | In M1 testen: Mausposition in Rust abfragen und Klicks außerhalb des Geräts durchreichen |
 | R-2 | Transparenz oder 3D ruckelt in WebView2 | In M1 messen. Rückfallebene: Electron |
 | R-3 | Tauri zeigt unter Linux Darstellungsfehler (WebKitGTK) | Vor dem Linux-Start eigener Test. Rückfallebene: Electron nur für Linux |
-| R-4 | Windows warnt vor dem unsignierten Installer | In der README erklären, Signatur später prüfen |
+| R-4 | Windows warnt vor dem unsignierten Programm | In der README erklären, Signatur später prüfen |
 | R-5 | Lange Tracks brauchen dekodiert viel Speicher | Abschnittsweise dekodieren, in M2 prüfen |
 | R-6 | Viele Hüllen mit eigener Textur überlasten die Grafikkarte (1.000 Texturen mit 512 × 800 Pixeln brauchen unkomprimiert über 2 GB) | Im Regal nur kleine Rückentexturen, gesammelt in wenigen großen Bildern. Volle Auflösung nur für nahe oder herausgenommene Hüllen. Gleiche Modelle gemeinsam zeichnen (Instancing) |
 | R-7 | Sammlung und Gerät liegen in zwei Fenstern, die Kassette kann nicht sichtbar hinüberfliegen | Sie verlässt die Szene im Sammlungsfenster und erscheint direkt danach am Gerät. Auf der Webseite entfällt das Problem (WEB-12), außer bei offenem Mini-Player |
 | R-8 | Der Mini-Player hängt am Browser-Tab: Wird der Tab geschlossen, endet die Wiedergabe | Hinweis auf der Seite. Beim Schließen während der Wiedergabe nachfragen |
 | R-9 | Browser bremsen Tabs im Hintergrund, Animationen im Mini-Player könnten stocken | Zeichentakt vom Mini-Player-Fenster nehmen, in M1 testen |
+| R-10 | SFX-Lizenzen verbieten oft, die Dateien einzeln weiterzugeben. Ein öffentliches Repo und eine Webseite tun genau das | Originaldateien nicht ins Repo legen, sondern privat ablegen und erst beim Bauen einfügen, gebündelt in einer Datei. Alternative: CC0-Geräusche |
 
 ---
 
@@ -274,13 +308,13 @@ kassettenkind/
 | M3 | Erstes Gerätemodell mit Kassette und Animationen | Alle Tasten bedienbar, Eject vollständig animiert | offen |
 | M4 | Bibliothek und 3D-Kassettensammlung | Deine echte Sammlung wird korrekt eingelesen, und du kannst darin stöbern und eine Kassette einlegen | offen |
 | M5 | Einstellungen, weitere Modelle und Farben | Alle Muss-Anforderungen erfüllt, im Programm und auf der Webseite | offen |
-| M6 | Version 1.0: Installer und Webseite | Öffentlich herunterladbar und online | offen |
+| M6 | Beta, dann Version 1.0: portables Programm und Webseite | Öffentlich herunterladbar und online | offen |
 
 ---
 
-## 8. Aufnahmeliste Geräusche
+## 8. Benötigte Geräusche
 
-**Format:** WAV, 48 kHz, 24 Bit, Mono genügt. Ruhiger Raum, Mikrofon nah am Gerät, nicht übersteuern, keine Effekte oder Rauschunterdrückung. Vor und nach jedem Geräusch etwa eine Sekunde Stille. **Ohne Musik auf dem Band.**
+**Format:** WAV, 48 kHz, 24 Bit, Mono genügt. Trocken und ohne Hall, damit alles nach demselben Gerät klingt. Zu jeder Datei Quelle und Lizenz notieren. **Nicht ins öffentliche Repo legen, bevor F-10 geklärt ist.**
 
 | Datei | Geräusch | Varianten | Status |
 |---|---|---|---|
@@ -321,3 +355,4 @@ kassettenkind/
 | 29.12.2026 | REG auf 3D-Kassettensammlung umgestellt (REG-10 bis REG-15 neu, REG-9 jetzt Muss), E-8, F-6, R-6, R-7 und Geräusche ergänzt |
 | 29.12.2026 | Webseite als fester Bestandteil: WEB-6 bis WEB-12 neu, WEB-4 jetzt Muss, F-5 entschieden, E-9, E-10, R-8, R-9 ergänzt, M1 und M5 erweitert |
 | 29.12.2026 | Stimmungsbilder eingearbeitet: fünf Modelle (MOD-6, MOD-7, MOD-9 bis MOD-12), Filzstift-Etiketten (REG-16), E-11, E-12, F-7, F-8. M1 begonnen, Transparenz und Durchklicken unter Linux (X11) erfolgreich getestet |
+| 29.12.2026 | Schwerpunkt Hörspiele und Podcasts (HSP neu), portables Programm (DST neu), E-13 bis E-17, F-9, F-10 und R-10 ergänzt, E-3 ersetzt, F-1 und F-8 entschieden, Logo in Righteous |

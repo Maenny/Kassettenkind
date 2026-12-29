@@ -1,6 +1,5 @@
-import '@fontsource/permanent-marker/latin-400.css';
-import '@fontsource/righteous/latin-400.css';
 import { Motor } from './audio/motor';
+import { loadFonts } from './fonts';
 import { desktop, isDesktop } from './platform/desktop';
 import { MiniPlayer } from './platform/miniplayer';
 import { createDevice } from './scene/device';
@@ -18,8 +17,7 @@ const text = navigator.language.startsWith('de')
       open: 'Keep this tab open while the mini player is running.',
     };
 
-// The labels are painted onto textures, so the fonts must be ready first.
-await Promise.all([document.fonts.load('40px "Permanent Marker"'), document.fonts.load('40px Righteous')]);
+await loadFonts();
 
 const canvas = document.querySelector<HTMLCanvasElement>('#device')!;
 const device = createDevice("Best of '88");

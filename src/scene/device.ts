@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { HAND_FONT, LOGO_FONT } from '../fonts';
 
 /**
  * M1 stand-in for the real player. Built from primitives on purpose:
@@ -87,7 +88,7 @@ export function createDevice(title: string): Device {
     c.fillStyle = '#22233a';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    fitText(c, title, '"Permanent Marker"', h * 0.72, w * 0.92, w / 2, h * 0.5);
+    fitText(c, title, HAND_FONT, h * 0.72, w * 0.92, w / 2, h * 0.5);
   }), 1.1, 1.55, 1.9);
   const glass = new THREE.Mesh(
     new RoundedBoxGeometry(7.6, 3.5, 0.12, 3, 0.05),
@@ -99,7 +100,7 @@ export function createDevice(title: string): Device {
     c.fillStyle = '#f4ecd8';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    fitText(c, 'KASSETTENKIND', 'Righteous', h * 0.6, w * 0.98, w / 2, h * 0.36);
+    fitText(c, 'KASSETTENKIND', LOGO_FONT, h * 0.6, w * 0.98, w / 2, h * 0.36);
     ['#c8402f', '#f4ecd8', '#c8402f'].forEach((col, i) => {
       c.fillStyle = col;
       c.fillRect(w * 0.02, h * (0.74 + i * 0.08), w * 0.96, h * 0.045);

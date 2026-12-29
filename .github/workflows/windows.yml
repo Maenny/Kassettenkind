@@ -25,10 +25,12 @@ jobs:
       - run: npm run build
       - run: cargo test
         working-directory: src-tauri
-      - run: npm run tauri build
+      - run: npm run tauri -- build --no-bundle
+      - name: Name the program
+        shell: bash
+        run: mkdir portable && cp src-tauri/target/release/kassettenkind.exe portable/Kassettenkind.exe
       - uses: actions/upload-artifact@v7
         with:
           name: Kassettenkind-Windows
-          path: |
-            src-tauri/target/release/bundle/nsis/*.exe
+          path: portable
           if-no-files-found: error

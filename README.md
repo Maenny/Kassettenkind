@@ -11,6 +11,8 @@ A fun radioplay and podcast player with a retro UI: a 3D cassette player that li
 - **Reset the view:** double-click
 - **Quit, always on top:** icon in the system tray (desktop app)
 
+The Windows app is portable: one `.exe`, no installation. It keeps its data in `Kassettenkind-Data` next to it. To remove it, delete both.
+
 ## Development
 
 Needs Node.js 22 or newer. The desktop app also needs [Rust and the Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
@@ -19,7 +21,7 @@ Needs Node.js 22 or newer. The desktop app also needs [Rust and the Tauri prereq
 npm install
 npm run dev          # website at http://localhost:5173
 npm run tauri dev    # desktop app
-npm run tauri build  # Windows installer
+npm run tauri -- build --no-bundle  # portable program
 ```
 
 The requirements and all decisions are in [ANFORDERUNGEN.md](ANFORDERUNGEN.md) (German).
