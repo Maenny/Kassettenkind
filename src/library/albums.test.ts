@@ -167,6 +167,12 @@ describe('several radio plays in one folder', () => {
     expect(list.find((a) => a.title === 'Der Turm')?.coverIsGuess).toBe(false);
   });
 
+  it('keeps a second picture of the same episode as an alternative', () => {
+    const list = build(['H/Folge 1 - Der Turm.mp3', 'H/Folge 2 - Der See.mp3', 'H/Folge 1.jpg', 'H/Folge 1 MC.jpg', 'H/Folge 2.jpg']);
+    expect([list[0].cover, ...list[0].alternates].map((f) => f?.path).sort()).toEqual(['H/Folge 1 MC.jpg', 'H/Folge 1.jpg']);
+    expect(list[1].cover?.path).toBe('H/Folge 2.jpg');
+  });
+
   it('uses a general folder picture only as a guess', () => {
     const list = build(['H/Folge 1 - A.mp3', 'H/Folge 2 - B.mp3', 'H/folder.jpg']);
     expect(list.every((a) => a.cover?.path === 'H/folder.jpg' && a.coverIsGuess)).toBe(true);

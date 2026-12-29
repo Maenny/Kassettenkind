@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import './browser.css';
-import { coverBlob } from '../library/cover';
+import { loadCover } from '../library/cover';
 import type { Album } from '../library/types';
 import * as art from './art';
 import { Blur } from './blur';
@@ -261,14 +261,13 @@ export class TapeBrowser {
     this.jobs++;
     const { album } = item;
     try {
-      const blob = await coverBlob(album).catch(() => null);
-      const image = blob && (await createImageBitmap(blob));
-      if (item.album !== album && item.album.title !== album.title) return; // changed meanwhile, build again
+      const cover = await loadCover(album).catch(() => null);
+      if (item.album !== album && item.album.title !== album.title) { cover?.image.close(); return; } // changed meanwhile, build again
       const holder = new THREE.Group();
-      if (image) {
-        const colors = art.paletteOf(image);
-        const model = caseModel(texture(art.cardFront(album, image, colors, OVERVIEW_PX)), texture(art.spine(album, colors, 40)));
-        image.close();
+      if (cover) { // only cassettes with a cover have a case
+        const colors = art.paletteOf(cover.image);
+        const model = caseModel(texture(art.cardFront(album, cover, colors, OVERVIEW_PX)), texture(art.spine(album, cover, colors, 40)));
+        cover.image.close();
         model.root.position.z = CASE.d / 2;
         holder.add(model.root);
         item.kind = 'case';
@@ -360,11 +359,10 @@ export class TapeBrowser {
       return;
     }
     if (!front || item.close) return;
-    const blob = await coverBlob(album).catch(() => null);
-    const image = blob && (await createImageBitmap(blob));
-    if (!image) return;
+    const cover = await loadCover(album).catch(() => null);
+    if (!cover) return;
     if (item.model?.front === front && !item.close) {
-      const colors = art.paletteOf(image);
+      const colors = art.paletteOf(cover.image);
       const half = Math.ceil(album.tracks.length / 2);
       const sides = album.tracks.length > 1
         ? [{ first: 0, count: half }, { first: half, count: album.tracks.length - half }]
@@ -373,12 +371,12 @@ export class TapeBrowser {
       back.layers.set(1);
       item.model.root.add(back);
       item.close = [
-        this.swap(front, texture(art.cardFront(album, image, colors, CLOSE_PX))),
-        this.swap(item.model.spine, texture(art.spine(album, colors, 110))),
+        this.swap(front, texture(art.cardFront(album, cover, colors, CLOSE_PX))),
+        this.swap(item.model.spine, texture(art.spine(album, cover, colors, 110))),
       ];
       this.invalidate();
     }
-    image.close();
+    cover.image.close();
   }
 
   /** Puts a new print on a part and returns the old one, for later. */

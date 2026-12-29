@@ -33,4 +33,6 @@ export interface Album {
   cover: FileEntry | null;
   /** The picture may be wrong, so one inside the audio file is preferred. */
   coverIsGuess: boolean;
+  /** Other pictures of the same release. One of them may be the real cassette cover. */
+  alternates: FileEntry[];
 }

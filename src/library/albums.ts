@@ -186,7 +186,7 @@ function makeAlbum(key: string, { suffix, stem, entries }: Release, shared: bool
   // For finding the cover. File names of a whole album count tracks, so only single recordings use them.
   const text = own ? `${stem} ${title}` : shared ? title : `${baseName(key)} ${title}`;
   return {
-    album: { id: suffix ? `${key}#${suffix}` : key || '#', title, artist, tracks, cover: null, coverIsGuess: false },
+    album: { id: suffix ? `${key}#${suffix}` : key || '#', title, artist, tracks, cover: null, coverIsGuess: false, alternates: [] },
     folder: key,
     name: parseName(text),
     alone: !shared,
@@ -217,7 +217,9 @@ function assignCovers(folders: Map<string, Folder>, found: Found[]) {
     if (!images.length) continue;
     if (albums.length === 1) {
       const [a] = albums;
-      a.album.cover = bestForOne(images, a.name);
+      const ranked = rankForOne(images, a.name);
+      a.album.cover = ranked[0];
+      a.album.alternates = ranked.slice(1).filter((i) => !isExtra(i)).slice(0, 5);
       left.set(key, []);
       continue;
     }
@@ -249,13 +251,24 @@ function match(albums: Found[], images: FileEntry[]): FileEntry[] {
   const pairs = pair(albums.map((a) => a.name), images.map((i) => parseName(withoutExtension(i.path))));
   for (const [i, j] of pairs) Object.assign(albums[i].album, { cover: images[j], coverIsGuess: false });
   const taken = new Set(pairs.values());
+  // A second picture of the same episode, for example "Folge 1 MC.jpg" beside "Folge 1.jpg".
+  const names = images.map((i) => parseName(withoutExtension(i.path)));
+  const weight = weigher([...albums.map((a) => a.name), ...names]);
+  names.forEach((n, j) => {
+    if (taken.has(j)) return;
+    const scores = albums.map((a) => likeness(a.name, n, weight));
+    const best = scores.indexOf(Math.max(...scores));
+    if (scores[best] < LIKELY || !pairs.has(best)) return;
+    albums[best].album.alternates.push(images[j]);
+    taken.add(j);
+  });
   return images.filter((_, j) => !taken.has(j));
 }
 
-function bestForOne(images: FileEntry[], name: Name): FileEntry {
+function rankForOne(images: FileEntry[], name: Name): FileEntry[] {
   const weight = weigher([name]);
   const score = (f: FileEntry) =>
     (isGeneric(f) ? 2 : 0) + (/front|cover/i.test(baseName(f.path)) ? 1 : 0) - (isExtra(f) ? 4 : 0)
     + likeness(name, parseName(withoutExtension(f.path)), weight);
-  return [...images].sort((a, b) => score(b) - score(a) || naturalCompare(a.path, b.path))[0];
+  return [...images].sort((a, b) => score(b) - score(a) || naturalCompare(a.path, b.path));
 }

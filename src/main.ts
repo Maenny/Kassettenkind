@@ -158,7 +158,7 @@ async function runPlayer() {
     }
     if (phase !== 'up') return;
     if (id === 'flip') player.flip();
-    if (id === 'eject') { player.stop(); collection.show(); }
+    if (id === 'eject') collection.show(); // the current cassette plays on until another one is chosen
     if (id === 'settings') openPanel(true);
     if (id === 'tone') {
       settings.retro = !settings.retro;
@@ -178,9 +178,12 @@ async function runPlayer() {
   }
 
   async function insert(album: Album) {
-    if (player.current?.id === album.id) return;
-    await player.load(album);
+    if (player.current?.id === album.id) { player.play(); return; }
+    if (!(await player.load(album))) return;
     player.sound('door');
+    // Wait for the door to close before the button goes down.
+    await new Promise((r) => setTimeout(r, 450));
+    if (player.current?.id === album.id) { player.sound('down'); player.play(); }
   }
 
   // ---- Library ----

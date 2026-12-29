@@ -1,4 +1,6 @@
 import { HAND_FONT, LOGO_FONT, handwritten } from '../fonts';
+import type { Cover } from '../library/cover';
+import type { Rect } from '../library/shape';
 import type { Album } from '../library/types';
 
 /** Everything printed or written on cassettes and their cases. Sizes in centimetres. */
@@ -7,7 +9,14 @@ export const LABEL = { w: 9, h: 4.3 };
 export const SPINE = { w: 10.2, h: 1.15 };
 
 export type Rgb = [number, number, number];
-export interface Palette { base: Rgb; accent: Rgb }
+export interface Palette {
+  base: Rgb;
+  accent: Rgb;
+  /** Runs from the edge of the picture outwards. */
+  above: Gradient;
+  below: Gradient;
+}
+interface Gradient { near: Rgb; far: Rgb }
 
 const css = ([r, g, b]: Rgb) => `rgb(${r} ${g} ${b})`;
 const mix = (a: Rgb, b: Rgb, t: number): Rgb => [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * t)) as Rgb;
@@ -60,22 +69,42 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, max: number, lines: n
   return out;
 }
 
-/** Average colour for the card and the most vivid one for stripes. */
+/**
+ * Colours that belong to a picture. The bands start with the colour at the
+ * picture's edge, so the artwork seems to run on, and end in another main colour.
+ */
 export function paletteOf(image: ImageBitmap): Palette {
-  const { ctx } = canvas(1, 1, 20);
-  ctx.drawImage(image, 0, 0, 20, 20);
-  const d = ctx.getImageData(0, 0, 20, 20).data;
-  const sum = [0, 0, 0];
-  let accent: Rgb = [200, 64, 47], vivid = 0.18;
-  for (let i = 0; i < d.length; i += 4) {
-    const p: Rgb = [d[i], d[i + 1], d[i + 2]];
-    p.forEach((v, k) => { sum[k] += v; });
-    const max = Math.max(...p), min = Math.min(...p);
-    const strength = ((max - min) / 255) * (max / 255);
-    if (strength > vivid) { vivid = strength; accent = p; }
+  const n = 24;
+  const { ctx } = canvas(1, 1, n);
+  ctx.drawImage(image, 0, 0, n, n);
+  const d = ctx.getImageData(0, 0, n, n).data;
+  const at = (x: number, y: number): Rgb => [d[(y * n + x) * 4], d[(y * n + x) * 4 + 1], d[(y * n + x) * 4 + 2]];
+  const average = (list: Rgb[]) => [0, 1, 2].map((k) => list.reduce((s, p) => s + p[k], 0) / list.length) as Rgb;
+  const row = (y: number) => average(Array.from({ length: n }, (_, x) => at(x, y)));
+
+  // Group similar colours and rate the groups by size and strength.
+  const groups = new Map<number, Rgb[]>();
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const p = at(x, y);
+    const key = (p[0] >> 6) * 16 + (p[1] >> 6) * 4 + (p[2] >> 6);
+    groups.set(key, [...(groups.get(key) ?? []), p]);
   }
-  const average = sum.map((v) => v / (d.length / 4)) as Rgb;
-  return { base: mix(average, [18, 16, 18], 0.55), accent: light(accent) < 0.35 ? mix(accent, [255, 255, 255], 0.3) : accent };
+  const strength = (p: Rgb) => (Math.max(...p) - Math.min(...p)) / 255;
+  const main = [...groups.values()].map((g) => ({ color: average(g), share: g.length / (n * n) }));
+  const distance = (a: Rgb, b: Rgb) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 441;
+  const partner = (near: Rgb) => main.reduce((best, m) => {
+    const score = Math.sqrt(m.share) * (0.35 + strength(m.color)) * Math.min(1, 0.25 + distance(m.color, near) * 2);
+    return score > best.score ? { score, color: m.color } : best;
+  }, { score: -1, color: near }).color;
+
+  // Cream lettering has to stay readable on both ends.
+  const dim = (p: Rgb, max: number): Rgb => { const l = light(p); return l > max ? mix(p, [14, 12, 16], 1 - max / l) : p; };
+  const band = (edge: Rgb): Gradient => ({ near: dim(edge, 0.36), far: mix(dim(partner(edge), 0.3), [14, 12, 16], 0.25) });
+
+  const vivid = main.reduce((best, m) => (strength(m.color) * Math.sqrt(m.share) > best.v ? { v: strength(m.color) * Math.sqrt(m.share), c: m.color } : best), { v: 0.035, c: [214, 84, 52] as Rgb }).c;
+  const accent = light(vivid) < 0.5 ? mix(vivid, [255, 255, 255], 0.5 - light(vivid) * 0.8) : vivid;
+  const below = band(average([row(n - 1), row(n - 2)])), above = band(average([row(0), row(1)]));
+  return { base: below.far, accent, above, below };
 }
 
 function cover(ctx: CanvasRenderingContext2D, image: ImageBitmap, x: number, y: number, w: number, h: number) {
@@ -84,21 +113,34 @@ function cover(ctx: CanvasRenderingContext2D, image: ImageBitmap, x: number, y: 
   ctx.drawImage(image, (image.width - sw) / 2, (image.height - sh) / 2, sw, sh, x, y, w, h);
 }
 
-/**
- * Front of the paper card. Covers are square today, so a band with the logo
- * fills the rest. Scans of real cassette covers already have the right shape.
- */
-export function cardFront(album: Album, image: ImageBitmap, colors: Palette, px: number): HTMLCanvasElement {
-  const { c, ctx, w, h } = canvas(CARD.w, CARD.h, px);
-  const paper = css([244, 236, 216]);
-  ctx.fillStyle = css(colors.base);
-  ctx.fillRect(0, 0, w, h);
+/** Fills the area with a piece of the picture. Small differences in shape are stretched, larger ones cropped. */
+function place(ctx: CanvasRenderingContext2D, image: ImageBitmap, from: Rect, w: number, h: number) {
+  const k = (from.w / from.h) / (w / h);
+  let { x, y, w: sw, h: sh } = from;
+  if (k > 1.08) { sw = from.w * (1.08 / k); x += (from.w - sw) / 2; }
+  if (k < 0.92) { sh = from.h * (k / 0.92); y += (from.h - sh) / 2; }
+  ctx.drawImage(image, x, y, sw, sh, 0, 0, w, h);
+}
 
-  if (image.width / image.height < 0.8) {
-    cover(ctx, image, 0, 0, w, h);
+/**
+ * Front of the paper card. Scans of real cassette covers fill it completely.
+ * Square covers leave room for a band with the logo, coloured to match.
+ */
+export function cardFront(album: Album, { image, scan }: Cover, colors: Palette, px: number): HTMLCanvasElement {
+  const { c, ctx, w, h } = canvas(CARD.w, CARD.h, px);
+  if (scan) {
+    place(ctx, image, scan.front, w, h);
     return c;
   }
 
+  const paper = css([244, 236, 216]);
+  const fade = (g: Gradient, y0: number, y1: number, x = 0, y = Math.min(y0, y1), fw = w, fh = Math.abs(y1 - y0)) => {
+    const fill = ctx.createLinearGradient(0, y0, w * 0.25, y1);
+    fill.addColorStop(0, css(g.near));
+    fill.addColorStop(1, css(g.far));
+    ctx.fillStyle = fill;
+    ctx.fillRect(x, y, fw, fh);
+  };
   const variant = hash(album.id) % 3;
   const band = h - w;
   const stripes = (y: number, height: number) => [css(colors.accent), paper, css(colors.accent)].forEach((col, i) => {
@@ -109,24 +151,27 @@ export function cardFront(album: Album, image: ImageBitmap, colors: Palette, px:
   const names = (y: number, gap: number) => {
     ctx.fillStyle = paper;
     fit(ctx, album.title, '"Helvetica Neue", Arial, sans-serif', w * 0.058, w * 0.88, w / 2, y);
-    ctx.globalAlpha = 0.75;
+    ctx.globalAlpha = 0.8;
     fit(ctx, album.artist, '"Helvetica Neue", Arial, sans-serif', w * 0.046, w * 0.88, w / 2, y + gap);
     ctx.globalAlpha = 1;
   };
 
   if (variant === 0) { // picture on top, logo below
     cover(ctx, image, 0, 0, w, w);
+    fade(colors.below, w, h);
     stripes(w + band * 0.07, band * 0.035);
     names(w + band * 0.36, band * 0.15);
     logo(w + band * 0.78, w * 0.12);
   } else if (variant === 1) { // logo on top
+    const y = band * 0.85;
+    fade(colors.above, y, 0);
+    cover(ctx, image, 0, y, w, w);
+    fade(colors.below, y + w, h);
     logo(band * 0.36, w * 0.12);
     stripes(band * 0.62, band * 0.035);
-    cover(ctx, image, 0, band * 0.85, w, w);
-    ctx.fillStyle = css(colors.base);
-    ctx.fillRect(0, band * 0.85 + w, w, h);
   } else { // framed picture
     const m = w * 0.08;
+    fade({ near: colors.above.near, far: colors.below.far }, 0, h);
     logo(band * 0.24, w * 0.1);
     cover(ctx, image, m, band * 0.45, w - 2 * m, w - 2 * m);
     names(band * 0.45 + w - 2 * m + band * 0.24, band * 0.15);
@@ -166,9 +211,18 @@ export function cardBack(album: Album, colors: Palette, sides: { first: number; 
   return c;
 }
 
-export function spine(album: Album, colors: Palette, px: number): HTMLCanvasElement {
+export function spine(album: Album, { image, scan }: Cover, colors: Palette, px: number): HTMLCanvasElement {
   const { c, ctx, w, h } = canvas(SPINE.w, SPINE.h, px);
-  ctx.fillStyle = css(colors.base);
+  if (scan?.spine) { // the scan stands upright, this print lies on its side
+    ctx.translate(w, 0);
+    ctx.rotate(Math.PI / 2);
+    place(ctx, image, scan.spine, h, w);
+    return c;
+  }
+  const fill = ctx.createLinearGradient(0, 0, w, 0);
+  fill.addColorStop(0, css(colors.below.far));
+  fill.addColorStop(1, css(colors.above.near));
+  ctx.fillStyle = fill;
   ctx.fillRect(0, 0, w, h);
   ctx.fillStyle = css(colors.accent);
   ctx.fillRect(0, h * 0.84, w, h * 0.08);

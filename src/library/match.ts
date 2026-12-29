@@ -3,7 +3,7 @@
 export interface Name { words: string[]; number?: number }
 
 /** Words that say what kind of file it is, not what it is about. */
-const NOISE = new Set(('cover covers front frontcover folder artwork art scan scans image img bild hq hd small large thumb kopie copy ' +
+const NOISE = new Set(('cover covers front frontcover folder artwork art scan scans image img bild mc kassette kassettencover cassette tape jcard hq hd small large thumb kopie copy ' +
   'hoerspiel hoerspiele hoerbuch audio mp3 flac m4a kbps remastered back rueckseite inlay booklet').split(' '));
 const FILLER = new Set('der die das den dem des ein eine einen und von vom zu zum zur im in am an auf mit the a of and to on is'.split(' '));
 const EPISODE = /^(?:folge|folgen|episode|ep|podcast|sendung|fall|nr|no|vol|volume|band|staffel)$/;

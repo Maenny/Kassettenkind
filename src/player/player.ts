@@ -77,14 +77,15 @@ export class Player {
 
   get current() { return this.album; }
 
-  async load(album: Album) {
+  /** Puts in a cassette. The old one keeps playing until the new one is ready. */
+  async load(album: Album): Promise<boolean> {
     const token = ++this.loading;
     await this.wake();
-    this.unload();
     const results = await Promise.allSettled(album.tracks.map((t) => openTrack(t.file)));
     const ok = results.flatMap((r, i) => (r.status === 'fulfilled' ? [{ i, t: r.value }] : []));
-    if (token !== this.loading) { ok.forEach(({ t }) => t.close()); return; }
-    if (!ok.length) { this.onError(`"${album.title}" has no tracks that can be played here`); return; }
+    if (token !== this.loading) { ok.forEach(({ t }) => t.close()); return false; }
+    if (!ok.length) { this.onError(`"${album.title}" has no tracks that can be played here`); return false; }
+    this.unload();
     if (ok.length < results.length) this.onError(`${results.length - ok.length} track(s) cannot be played here and were skipped`);
     this.album = album;
     this.playable = ok.map((o) => o.i);
@@ -92,6 +93,7 @@ export class Player {
     this.layOut(store.get<Saved>(`pos:${album.id}`, { track: 0, offset: 0 }));
     store.set('last', album.id);
     this.changed();
+    return true;
   }
 
   unload() {
