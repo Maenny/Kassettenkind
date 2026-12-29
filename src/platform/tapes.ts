@@ -52,6 +52,7 @@ export async function runTapesWindow() {
     onChooseFolder: () => void emitTo('main', 'tapes-choose-folder'),
     onClose: () => void invoke('hide_tapes'),
   });
+  browser.setAlbums([], 'reading'); // the real state arrives a moment later
   browser.show(true);
   await listen<Shipment>('tapes-albums', ({ payload }) => {
     browser.setCurrent(payload.current);

@@ -2,7 +2,7 @@
 
 A fun radioplay and podcast player with a retro UI: a 3D cassette player that lies directly on your desktop, or runs in the browser.
 
-**Status:** early prototype (milestone 2). It plays your own audio files. The first of five player models is in place, the cassettes on the table are still stand-ins.
+**Status:** early prototype (milestone 2). It plays your own audio files. Two of five player models are in place, choose between them in the settings.
 
 ## Using it
 
@@ -43,10 +43,11 @@ The requirements and all decisions are in [ANFORDERUNGEN.md](ANFORDERUNGEN.md) (
 
 ### Models
 
-The players are built by Python scripts in Blender, so every change can be traced. Needs Python 3.13 with `bpy`, `numpy` and `pillow`.
+Players (`blue-silver`, `clear-grey`) and cassettes are built by Python scripts in Blender, so every change can be traced. Needs Python 3.13 with `bpy`, `numpy` and `pillow`.
 
 ```sh
 models/render_print.sh blue-silver       # lettering, needs Chrome
 python models/blue-silver/build.py       # writes src/scene/models/blue-silver.glb
 python models/blue-silver/build.py 512   # quick preview
+python models/cassette/build.py          # cassette, case and inlay for all of them
 ```

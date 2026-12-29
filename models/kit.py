@@ -151,11 +151,108 @@ def pivot(obj, at):
 def finish(objs):
     """Turns everything to Blender's axes and smooths curved faces."""
     for o in objs:
-        o.data.transform(TO_BLENDER)
         o.location = TO_BLENDER @ o.location
+        if o.type != 'MESH':
+            continue
+        o.data.transform(TO_BLENDER)
         o.data.shade_smooth()
         o.data.set_sharp_from_angle(angle=math.radians(32))
+        # Large flat faces keep their own direction and only the bevels bend the light.
+        # Otherwise every cut-out tilts the shading of the surface around it.
+        m = o.modifiers.new('normals', 'WEIGHTED_NORMAL')
+        m.mode, m.weight, m.keep_sharp, m.thresh = 'FACE_AREA', 100, True, 0.01
+        apply(o)
     bpy.context.view_layer.update()
+
+
+def anchor(name, at):
+    """A marked place that the program looks up, for example where the cassette lies."""
+    e = bpy.data.objects.new(name, None)
+    e.location = Vector(at)
+    bpy.context.collection.objects.link(e)
+    return e
+
+
+def tube(name, points, r, material, steps=8):
+    """Wire or belt along smooth points."""
+    curve = bpy.data.curves.new(name, 'CURVE')
+    curve.dimensions, curve.bevel_depth, curve.bevel_resolution, curve.resolution_u = '3D', r, 2, steps
+    spline = curve.splines.new('BEZIER')
+    spline.bezier_points.add(len(points) - 1)
+    for bp, p in zip(spline.bezier_points, points):
+        bp.co = Vector(p)
+        bp.handle_left_type = bp.handle_right_type = 'AUTO'
+    tmp = bpy.data.objects.new(name, curve)
+    bpy.context.collection.objects.link(tmp)
+    mesh = bpy.data.meshes.new_from_object(tmp)
+    bpy.data.objects.remove(tmp)
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    mesh.materials.clear()
+    mesh.materials.append(material)
+    while mesh.uv_layers:  # curves bring their own, which would shift all pictures
+        mesh.uv_layers.remove(mesh.uv_layers[0])
+    return obj
+
+
+def gear(name, r, teeth, depth, at, material, tooth=0.09):
+    points = []
+    for i in range(teeth):
+        for k, rr in ((0.0, r - tooth), (0.28, r - tooth), (0.42, r), (0.78, r)):
+            a = 2 * math.pi * (i + k) / teeth
+            points.append((math.cos(a) * rr, math.sin(a) * rr))
+    return prism(name, points, depth, at, material)
+
+
+def sheet(name, path, height, material):
+    """Folded paper: a line in x/z pulled up along y. The picture runs once along the line."""
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.new('uv')
+    lengths = [0.0]
+    for a, b in zip(path, path[1:]):
+        lengths.append(lengths[-1] + math.dist(a, b))
+    rows = [[bm.verts.new((x, y, z)) for x, z in path] for y in (-height / 2, height / 2)]
+    for i in range(len(path) - 1):
+        f = bm.faces.new((rows[0][i], rows[0][i + 1], rows[1][i + 1], rows[1][i]))
+        for loop, (u, v) in zip(f.loops, ((i, 0), (i + 1, 0), (i + 1, 1), (i, 1))):
+            loop[uv].uv = (lengths[u] / lengths[-1], v)
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.materials.append(material)
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    return obj
+
+
+def decal(name, image, width, height, at, wear=None):
+    """Lettering on a transparent part: a thin sheet with a see-through picture."""
+    w, h = image.size
+    px = np.empty(w * h * 4, 'f4')
+    image.pixels.foreach_get(px)
+    px = px.reshape(h, w, 4)
+    if wear:
+        ws = wear.size[0]
+        worn = np.empty(ws * ws * 4, 'f4')
+        wear.pixels.foreach_get(worn)
+        worn = worn.reshape(ws, ws, 4)
+        yy, xx = np.mgrid[0:h, 0:w]
+        s = worn[(yy * ws // (h + 1)) % ws, (xx * ws // (w + 1)) % ws]
+        px[..., 3] *= 1 - np.clip((s[..., 0] * (0.3 + s[..., 1]) - 0.35) * 3, 0, 0.8)
+        px[..., 3] *= 1 - np.clip((s[..., 2] * (s[..., 1] + 0.1) - 0.66) * 14, 0, 1)
+    img = bpy.data.images.new(name, w, h, alpha=True)
+    img.pixels.foreach_set(px.ravel())
+    img.filepath_raw, img.file_format = os.path.join(tempfile.gettempdir(), f'kk_{name}.png'), 'PNG'
+    img.save()
+    m = plain(name, (1, 1, 1), rough=0.45)
+    t = m.node_tree
+    tex = t.nodes.new('ShaderNodeTexImage')
+    tex.image = img
+    t.links.new(tex.outputs['Color'], t.nodes['Principled BSDF'].inputs['Base Color'])
+    t.links.new(tex.outputs['Alpha'], t.nodes['Principled BSDF'].inputs['Alpha'])
+    obj = sheet(name, [(-width / 2, 0), (width / 2, 0)], height, m)
+    obj.data.transform(Matrix.Translation(Vector(at)))
+    return obj
 
 
 # ---- Worn surfaces --------------------------------------------------------------

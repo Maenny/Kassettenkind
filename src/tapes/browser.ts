@@ -5,7 +5,7 @@ import { loadCover } from '../library/cover';
 import type { Album } from '../library/types';
 import * as art from './art';
 import { Blur } from './blur';
-import { CASE, TAPE, caseBack, caseModel, tapeBack, tapeModel, texture, type CaseModel } from './models';
+import { CASE, TAPE, makeCase, makeTape, printed, texture, type Case } from '../scene/cassette';
 
 export type LibraryState = 'none' | 'locked' | 'reading' | 'ready';
 
@@ -37,12 +37,14 @@ interface Item {
   angle: number;
   holder: THREE.Group | null;
   kind: 'case' | 'tape';
-  model: CaseModel | null;
+  model: Case | null;
   /** The paper label of a cassette without case. */
   label: THREE.Mesh | null;
   loading: boolean;
   /** 1 is in the air, 0 lies on the table. */
   drop: number;
+  /** Falls onto the table when the collection appears for the first time. */
+  fall: { t: number; height: number; spin: number } | null;
   lift: number;
   used: number;
   close: THREE.Texture[] | null;
@@ -93,6 +95,8 @@ export class TapeBrowser {
   private jobs = 0;
   private placed = false;
   private current = '';
+  /** While it rains cassettes: seconds until the next one may fall, otherwise null. */
+  private rain: number | null = null;
 
   constructor(container: HTMLElement, private events: BrowserEvents) {
     this.root.className = 'tapes';
@@ -166,6 +170,7 @@ export class TapeBrowser {
 
   setAlbums(albums: Album[], state: LibraryState) {
     this.state = state;
+    if (!this.items.size && albums.length && !slow.matches) this.rain = 0.1;
     const seen = new Set<string>();
     for (const album of albums) {
       seen.add(album.id);
@@ -180,7 +185,7 @@ export class TapeBrowser {
       const h = art.hash(album.id);
       this.items.set(album.id, {
         album, pos: new THREE.Vector2(NaN, NaN), goal: new THREE.Vector2(), angle: ((h % 100) / 100 - 0.5) * 0.05,
-        holder: null, kind: 'case', model: null, label: null, loading: false, drop: 1, lift: 0, used: 0, close: null,
+        holder: null, kind: 'case', model: null, label: null, loading: false, drop: 1, fall: null, lift: 0, used: 0, close: null,
       });
     }
     for (const [id, item] of this.items) {
@@ -266,14 +271,14 @@ export class TapeBrowser {
       const holder = new THREE.Group();
       if (cover) { // only cassettes with a cover have a case
         const colors = art.paletteOf(cover.image);
-        const model = caseModel(texture(art.cardFront(album, cover, colors, OVERVIEW_PX)), texture(art.spine(album, cover, colors, 40)));
+        const model = await makeCase(texture(art.card(album, cover, colors, OVERVIEW_PX)));
         cover.image.close();
         model.root.position.z = CASE.d / 2;
         holder.add(model.root);
         item.kind = 'case';
         item.model = model;
       } else {
-        const { root, label } = tapeModel(art.shellOf(album).shell, texture(art.label(album, OVERVIEW_PX)));
+        const { root, label } = await makeTape(art.styleOf(album), texture(art.label(album, OVERVIEW_PX)), false);
         item.label = label;
         root.rotation.z = Math.PI / 2; // lies upright like the cases
         root.position.z = TAPE.d / 2;
@@ -283,6 +288,11 @@ export class TapeBrowser {
       }
       item.holder = holder;
       item.drop = 1;
+      if (this.rain !== null) {
+        this.rain = Math.max(this.rain, 0) + 0.06;
+        item.drop = 0;
+        item.fall = { t: -this.rain, height: this.view.z * 0.9, spin: (art.hash(`${album.id}!`) % 200) / 100 - 1 };
+      }
       this.scene.add(holder);
     } finally {
       item.loading = false;
@@ -300,9 +310,10 @@ export class TapeBrowser {
     item.holder.traverse((o) => {
       // Shapes and plain materials are shared, only the prints belong to this cassette.
       const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
-      if (m?.map) { m.map.dispose(); m.dispose(); }
+      if (m?.userData.print) { m.map?.dispose(); m.dispose(); }
     });
     item.holder = null;
+    item.fall = null;
     item.model = null;
     item.label = null;
   }
@@ -318,7 +329,9 @@ export class TapeBrowser {
     }
     const built = this.order.filter((i) => i.holder && i.used !== now && i !== this.focus?.item);
     for (const i of built) i.holder!.visible = false;
-    for (const i of near) if (i.holder) i.holder.visible = true;
+    for (const i of near) if (i.holder && !i.fall) i.holder.visible = true;
+    // The shower ends when everything in view has landed. What is scrolled in later appears quietly.
+    if (this.rain !== null && near.length && near.every((i) => i.holder && !i.fall)) this.rain = null;
     if (built.length > KEEP) built.sort((a, b) => a.used - b.used).slice(0, built.length - KEEP).forEach((i) => this.dispose(i));
   }
 
@@ -347,32 +360,40 @@ export class TapeBrowser {
   /** Close up the overview prints would look soft, so better ones are made. */
   private async sharpen(item: Item) {
     const { album } = item;
-    const front = item.model?.front;
+    const front = item.model?.card;
     if (item.kind === 'tape') {
       if (!item.label || item.close) return;
       const sharp = texture(art.label(album, CLOSE_PX));
-      const back = tapeBack(sharp);
-      back.traverse((o) => o.layers.set(1));
-      item.label.parent!.add(back);
-      item.close = [this.swap(item.label, sharp)];
+      const old = item.label.parent!;
+      const { root, label } = await makeTape(art.styleOf(album), sharp, true);
+      if (item.label?.parent !== old) return; // put back meanwhile
+      root.position.copy(old.position);
+      root.rotation.copy(old.rotation);
+      root.traverse((o) => o.layers.set(1));
+      old.parent!.add(root);
+      old.removeFromParent();
+      (item.label.material as THREE.MeshStandardMaterial).dispose();
+      item.close = [(item.label.material as THREE.MeshStandardMaterial).map!];
+      item.label = label;
       this.invalidate();
       return;
     }
     if (!front || item.close) return;
     const cover = await loadCover(album).catch(() => null);
     if (!cover) return;
-    if (item.model?.front === front && !item.close) {
+    if (item.model?.card === front && !item.close) {
       const colors = art.paletteOf(cover.image);
       const half = Math.ceil(album.tracks.length / 2);
       const sides = album.tracks.length > 1
         ? [{ first: 0, count: half }, { first: half, count: album.tracks.length - half }]
         : [{ first: 0, count: 1 }];
-      const back = caseBack(texture(art.cardBack(album, colors, sides, CLOSE_PX * 0.8)));
+      const back = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 10.2), printed(texture(art.trackList(album, colors, sides, CLOSE_PX * 0.8))));
+      back.rotation.y = Math.PI;
+      back.position.z = -0.67;
       back.layers.set(1);
       item.model.root.add(back);
       item.close = [
-        this.swap(front, texture(art.cardFront(album, cover, colors, CLOSE_PX))),
-        this.swap(item.model.spine, texture(art.spine(album, cover, colors, 110))),
+        this.swap(front, Object.assign(texture(art.card(album, cover, colors, CLOSE_PX)), { flipY: false })),
       ];
       this.invalidate();
     }
@@ -397,11 +418,14 @@ export class TapeBrowser {
     f.goal = 1;
     f.load = 0;
     if (f.item.kind === 'case') {
-      const { root } = tapeModel(art.shellOf(f.item.album).shell, texture(art.label(f.item.album, CLOSE_PX)));
-      root.rotation.z = Math.PI / 2;
-      root.traverse((o) => o.layers.set(1));
-      f.tape = new THREE.Group().add(root);
-      f.item.model!.root.add(f.tape);
+      const holder = (f.tape = new THREE.Group());
+      f.item.model!.root.add(holder);
+      void makeTape(art.styleOf(f.item.album), texture(art.label(f.item.album, CLOSE_PX)), true).then(({ root }) => {
+        root.rotation.z = Math.PI / 2;
+        root.traverse((o) => o.layers.set(1));
+        holder.add(root);
+        this.invalidate();
+      });
     }
     this.invalidate();
   }
@@ -436,7 +460,7 @@ export class TapeBrowser {
     const k = (this.view.z - 1.3) / this.view.z;
     const p = new THREE.Vector2(this.view.x + nx * this.reach * this.camera.aspect * k, this.view.y + ny * this.reach * k);
     for (const i of this.order) {
-      if (!i.holder?.visible || i === this.focus?.item || Math.abs(i.pos.x - p.x) > 8 || Math.abs(i.pos.y - p.y) > 8) continue;
+      if (!i.holder?.visible || i.fall || i === this.focus?.item || Math.abs(i.pos.x - p.x) > 8 || Math.abs(i.pos.y - p.y) > 8) continue;
       const q = p.clone().sub(i.pos).rotateAround(new THREE.Vector2(), -(TILT + i.angle));
       const [w, h] = i.kind === 'case' ? [CASE.w, CASE.h] : [TAPE.h, TAPE.w];
       if (Math.abs(q.x) < w / 2 && Math.abs(q.y) < h / 2) return i;
@@ -609,6 +633,7 @@ export class TapeBrowser {
 
   private moveItems(dt: number): boolean {
     let moving = false;
+    if (this.rain !== null) this.rain -= dt;
     const approach = (from: number, to: number, rate: number) => {
       const next = from + (to - from) * Math.min(1, dt * rate);
       if (Math.abs(to - next) < 0.004) return to;
@@ -617,8 +642,14 @@ export class TapeBrowser {
     };
     for (const i of this.order) {
       if (Number.isNaN(i.pos.x)) continue;
-      if (!i.holder?.visible) { i.pos.copy(i.goal); continue; }
+      if (!i.holder || (!i.holder.visible && !i.fall)) { i.pos.copy(i.goal); continue; }
       i.pos.set(approach(i.pos.x, i.goal.x, 8), approach(i.pos.y, i.goal.y, 8));
+      if (i.fall) {
+        moving = true;
+        i.fall.t += dt;
+        this.falling(i, i.fall);
+        continue;
+      }
       i.drop = approach(i.drop, 0, 9);
       i.lift = approach(i.lift, i === this.hovered ? 1 : 0, 14);
       if (i === this.focus?.item) continue;
@@ -627,6 +658,19 @@ export class TapeBrowser {
       i.holder.scale.setScalar(1);
     }
     return moving;
+  }
+
+  /** Drops a cassette from above the camera, with one small bounce. */
+  private falling(i: Item, { t, height, spin }: NonNullable<Item['fall']>) {
+    const DOWN = 0.62, BOUNCE = 0.24;
+    const holder = i.holder!;
+    holder.visible = t > 0;
+    const p = clamp(t / DOWN, 0, 1), b = clamp((t - DOWN) / BOUNCE, 0, 1);
+    const away = 1 - p * p; // falls faster and faster
+    const hop = Math.sin(b * Math.PI) * 0.9;
+    holder.position.set(i.pos.x, i.pos.y, away * height + hop);
+    holder.rotation.set(away * spin * 0.9 + hop * 0.05 * spin, away * (0.6 - Math.abs(spin)) * 1.1, TILT + i.angle + away * spin * 1.4);
+    if (b >= 1) i.fall = null;
   }
 
   private moveFocus(dt: number): boolean {

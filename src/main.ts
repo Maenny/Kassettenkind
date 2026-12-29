@@ -6,7 +6,7 @@ import { libraryAccess, type Library } from './platform/library';
 import { MiniPlayer } from './platform/miniplayer';
 import { runTapesWindow, TapesWindow } from './platform/tapes';
 import { Player, type PlayerState } from './player/player';
-import { createDevice, type ButtonId } from './scene/device';
+import { createDevice, MODELS, type ButtonId } from './scene/device';
 import { DeviceView, type ButtonPhase } from './scene/view';
 import { saveSettings, settings, store } from './settings';
 import type { LibraryState } from './tapes/browser';
@@ -26,7 +26,8 @@ async function runPlayer() {
   const message = Object.assign(document.createElement('p'), { id: 'message', hidden: true });
   message.setAttribute('role', 'alert');
 
-  const device = await createDevice();
+  if (!(settings.model in MODELS)) settings.model = 'blue-silver';
+  let device = await createDevice(settings.model);
   device.setVolume(settings.volume);
   device.setPressed('tone', settings.retro);
 
@@ -58,6 +59,7 @@ async function runPlayer() {
   const panel = new SettingsPanel({
     onChooseFolder: () => void chooseFolder(),
     onClose: () => openPanel(false),
+    onModel: () => void changeModel(),
     onSettings() { saveSettings(); player.applySettings(); },
   });
   stage.append(panel.root, message);
@@ -125,6 +127,20 @@ async function runPlayer() {
     device.setVolume(settings.volume);
     saveSettings();
     view.invalidate();
+  }
+
+  async function changeModel() {
+    saveSettings();
+    const { model } = settings;
+    const next = await createDevice(model).catch(() => null);
+    if (!next) { notify('This player could not be loaded.'); return; }
+    if (model !== settings.model) { next.dispose(); return; } // another one was chosen meanwhile
+    view.setDevice(next);
+    device = next;
+    device.setVolume(settings.volume);
+    device.setPressed('tone', settings.retro);
+    label = '';
+    if (state) show(state);
   }
 
   function openPanel(open: boolean) {

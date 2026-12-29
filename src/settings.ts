@@ -1,3 +1,5 @@
+import type { ModelId } from './scene/device';
+
 export interface Settings {
   /** Motor speeding up and winding down. */
   tapeEffects: boolean;
@@ -9,9 +11,10 @@ export interface Settings {
   /** Two sides with automatic direction change. Off: albums play straight through. */
   autoReverse: boolean;
   volume: number;
+  model: ModelId;
 }
 
-const DEFAULTS: Settings = { tapeEffects: true, hiss: true, retro: false, buttonSounds: true, autoReverse: true, volume: 0.8 };
+const DEFAULTS: Settings = { tapeEffects: true, hiss: true, retro: false, buttonSounds: true, autoReverse: true, volume: 0.8, model: 'blue-silver' };
 
 /** Reading and writing can fail in private windows; the player must work anyway. */
 export const store = {

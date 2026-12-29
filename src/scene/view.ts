@@ -68,6 +68,17 @@ export class DeviceView {
     this.attach();
   }
 
+  /** Shows another player in the same position. */
+  setDevice(next: Device) {
+    next.root.quaternion.copy(this.device.root.quaternion);
+    this.scene.remove(this.device.root);
+    this.device.dispose();
+    this.device = next;
+    this.scene.add(next.root);
+    this.maskDirty = true;
+    this.invalidate();
+  }
+
   /** Call after the canvas moved to another window (mini player). */
   attach() {
     // Frames must come from the window that shows the canvas: a hidden tab stops ticking.

@@ -2,11 +2,11 @@ import { HAND_FONT, LOGO_FONT, handwritten } from '../fonts';
 import type { Cover } from '../library/cover';
 import type { Rect } from '../library/shape';
 import type { Album } from '../library/types';
+import { CARD, LABEL, type ShellStyle } from '../scene/cassette';
 
 /** Everything printed or written on cassettes and their cases. Sizes in centimetres. */
-export const CARD = { w: 6.5, h: 10.2 };
-export const LABEL = { w: 9, h: 4.3 };
-export const SPINE = { w: 10.2, h: 1.15 };
+const FRONT = { w: CARD.w - CARD.front, h: CARD.h };
+const SPINE = { w: CARD.h, h: CARD.front - CARD.spine };
 
 export type Rgb = [number, number, number];
 export interface Palette {
@@ -29,16 +29,19 @@ export function hash(text: string): number {
   return (h ^ (h >>> 13)) >>> 0;
 }
 
-/** Shell colours of cassettes without a cover. */
-export const SHELLS: { shell: number; paper: string; stripe: string }[] = [
-  { shell: 0xd9432f, paper: '#f0e4cc', stripe: '#8f2418' },
-  { shell: 0x6fb6c4, paper: '#ead9bd', stripe: '#d8662f' },
-  { shell: 0x2f78a8, paper: '#e9eee4', stripe: '#6fb59a' },
-  { shell: 0x1d1e21, paper: '#d99a4e', stripe: '#a5301d' },
-  { shell: 0xe6dfcf, paper: '#f6f1e4', stripe: '#2f5f8f' },
-  { shell: 0x3d4043, paper: '#efe7d2', stripe: '#c8402f' },
+/** What a cassette looks like. Some shells are see-through. */
+export interface TapeStyle extends ShellStyle { paper: string; stripe: string }
+export const SHELLS: TapeStyle[] = [
+  { shell: 0xc93a28, paper: '#f0e4cc', stripe: '#8f2418' },
+  { shell: 0xb9c4c8, clear: true, paper: '#f3ecdc', stripe: '#2f5f8f' },
+  { shell: 0x5fa9b8, paper: '#ead9bd', stripe: '#d8662f' },
+  { shell: 0x1b1c1f, paper: '#d99a4e', stripe: '#a5301d' },
+  { shell: 0x5b6066, clear: true, paper: '#efe7d2', stripe: '#c8402f' },
+  { shell: 0x2b6d9c, paper: '#e9eee4', stripe: '#6fb59a' },
+  { shell: 0xd8d0bd, paper: '#f6f1e4', stripe: '#2f5f8f' },
+  { shell: 0x3a3d40, paper: '#efe7d2', stripe: '#d8902f' },
 ];
-export const shellOf = (album: Album) => SHELLS[hash(album.id) % SHELLS.length];
+export const styleOf = (album: { id: string }) => SHELLS[hash(album.id) % SHELLS.length];
 
 function canvas(w: number, h: number, px: number) {
   const c = document.createElement('canvas');
@@ -126,8 +129,8 @@ function place(ctx: CanvasRenderingContext2D, image: ImageBitmap, from: Rect, w:
  * Front of the paper card. Scans of real cassette covers fill it completely.
  * Square covers leave room for a band with the logo, coloured to match.
  */
-export function cardFront(album: Album, { image, scan }: Cover, colors: Palette, px: number): HTMLCanvasElement {
-  const { c, ctx, w, h } = canvas(CARD.w, CARD.h, px);
+function cardFront(album: Album, { image, scan }: Cover, colors: Palette, px: number): HTMLCanvasElement {
+  const { c, ctx, w, h } = canvas(FRONT.w, FRONT.h, px);
   if (scan) {
     place(ctx, image, scan.front, w, h);
     return c;
@@ -181,8 +184,8 @@ export function cardFront(album: Album, { image, scan }: Cover, colors: Palette,
 }
 
 /** Back of the card with the tracks of both sides. */
-export function cardBack(album: Album, colors: Palette, sides: { first: number; count: number }[], px: number): HTMLCanvasElement {
-  const { c, ctx, w, h } = canvas(CARD.w, CARD.h, px);
+export function trackList(album: Album, colors: Palette, sides: { first: number; count: number }[], px: number): HTMLCanvasElement {
+  const { c, ctx, w, h } = canvas(FRONT.w, FRONT.h, px);
   ctx.fillStyle = '#efe7d2';
   ctx.fillRect(0, 0, w, h);
   ctx.fillStyle = css(colors.base);
@@ -211,7 +214,7 @@ export function cardBack(album: Album, colors: Palette, sides: { first: number; 
   return c;
 }
 
-export function spine(album: Album, { image, scan }: Cover, colors: Palette, px: number): HTMLCanvasElement {
+function spine(album: Album, { image, scan }: Cover, colors: Palette, px: number): HTMLCanvasElement {
   const { c, ctx, w, h } = canvas(SPINE.w, SPINE.h, px);
   if (scan?.spine) { // the scan stands upright, this print lies on its side
     ctx.translate(w, 0);
@@ -231,28 +234,77 @@ export function spine(album: Album, { image, scan }: Cover, colors: Palette, px:
   return c;
 }
 
-/** Paper label of a bare cassette, titled with a marker. */
-export function label(album: Album, px: number): HTMLCanvasElement {
-  const { paper, stripe } = shellOf(album);
+/** The whole inlay in one piece: flap, spine and front. */
+export function card(album: Album, cover: Cover, colors: Palette, px: number): HTMLCanvasElement {
+  const { c, ctx, w, h } = canvas(CARD.w, CARD.h, px);
+  const at = (x: number) => (x / CARD.w) * w;
+  const flap = ctx.createLinearGradient(0, 0, 0, h);
+  flap.addColorStop(0, css(colors.above.near));
+  flap.addColorStop(1, css(colors.below.far));
+  ctx.fillStyle = flap;
+  ctx.fillRect(0, 0, at(CARD.spine) + 1, h);
+  ctx.save();
+  ctx.translate(at(CARD.spine), h);
+  ctx.rotate(-Math.PI / 2);
+  ctx.drawImage(spine(album, cover, colors, px), 0, 0, h, at(CARD.front) - at(CARD.spine));
+  ctx.restore();
+  ctx.drawImage(cardFront(album, cover, colors, px), at(CARD.front), 0, w - at(CARD.front), h);
+  return c;
+}
+
+/**
+ * Paper label with a cut-out for reels and window, titled with a marker. The
+ * title keeps to the part that is visible through the windows of the players.
+ */
+export function label(album: { id: string; title: string }, px: number, side = ''): HTMLCanvasElement {
+  const { paper, stripe } = styleOf(album);
   const { c, ctx, w, h } = canvas(LABEL.w, LABEL.h, px);
   ctx.beginPath();
-  ctx.roundRect(0, 0, w, h, h * 0.06);
+  ctx.roundRect(0, 0, w, h, h * 0.045);
+  ctx.fillStyle = paper;
+  ctx.fill();
+  ctx.save();
   ctx.clip();
-  ctx.fillStyle = paper;
-  ctx.fillRect(0, 0, w, h);
   ctx.fillStyle = stripe;
-  ctx.fillRect(0, h * 0.8, w, h * 0.05);
-  ctx.fillRect(0, h * 0.88, w, h * 0.12);
+  ctx.fillRect(0, h * 0.86, w, h * 0.035);
+  ctx.fillRect(0, h * 0.915, w, h * 0.1);
+  ctx.fillRect(0, 0, w, h * 0.025);
+  ctx.restore();
   ctx.fillStyle = paper;
-  fit(ctx, 'KASSETTENKIND', LOGO_FONT, h * 0.095, w, w / 2, h * 0.945);
+  fit(ctx, 'KASSETTENKIND', LOGO_FONT, h * 0.07, w, w / 2, h * 0.962);
+  ctx.fillStyle = stripe;
+  ctx.textAlign = 'left';
+  fit(ctx, 'STEREO', '"Helvetica Neue", Arial, sans-serif', h * 0.06, w * 0.3, w * 0.03, h * 0.085);
+  ctx.textAlign = 'right';
+  fit(ctx, 'TYPE I · NORMAL POSITION', '"Helvetica Neue", Arial, sans-serif', h * 0.06, w * 0.4, w * 0.97, h * 0.085);
+  ctx.textAlign = 'center';
   ctx.fillStyle = 'rgb(60 80 110 / .35)';
-  for (const y of [0.17, 0.33]) ctx.fillRect(w * 0.04, h * y, w * 0.92, Math.max(1, px / 50));
-  ctx.fillStyle = '#22233a';
-  const title = handwritten(album.title);
-  ctx.font = `${h * 0.19}px ${HAND_FONT}`;
-  const lines = wrap(ctx, title, w * 0.92, 2);
-  if (lines.length === 1) fit(ctx, lines[0], HAND_FONT, h * 0.27, w * 0.92, w / 2, h * 0.19);
-  else lines.forEach((l, i) => fit(ctx, l, HAND_FONT, h * 0.175, w * 0.92, w / 2, h * (0.1 + i * 0.16)));
+  for (const y of [0.145, 0.29, 0.43]) ctx.fillRect(w * 0.03, h * y, w * 0.94, Math.max(1, px / 60));
+
+  const top = h * 0.182, high = h * 0.24, right = w * 0.91;
+  let left = w * 0.09;
+  if (side) {
+    ctx.fillStyle = stripe;
+    ctx.fillRect(left, top + high * 0.03, high * 0.94, high * 0.94);
+    ctx.fillStyle = paper;
+    fit(ctx, side, LOGO_FONT, high * 0.72, high, left + high * 0.47, top + high * 0.55);
+    left += high * 1.05;
+  }
+  ctx.fillStyle = '#1d1f33';
+  const title = handwritten(album.title), mid = (left + right) / 2, max = right - left;
+  ctx.font = `${high * 0.86}px ${HAND_FONT}`;
+  if (ctx.measureText(title).width < max * 1.12) fit(ctx, title, HAND_FONT, high * 0.86, max, mid, top + high * 0.5);
+  else {
+    ctx.font = `${high * 0.56}px ${HAND_FONT}`;
+    const lines = wrap(ctx, title, max, 2);
+    lines.forEach((l, i) => fit(ctx, l, HAND_FONT, high * (lines.length > 1 ? 0.56 : 0.8), max, mid, top + high * (lines.length > 1 ? 0.25 + i * 0.5 : 0.5)));
+  }
+
+  ctx.globalCompositeOperation = 'destination-out'; // reels and window
+  ctx.beginPath();
+  ctx.roundRect(w / 2 - w * 0.335, h * 0.45, w * 0.67, h * 0.37, h * 0.185);
+  ctx.fill();
+  ctx.globalCompositeOperation = 'source-over';
   return c;
 }
 

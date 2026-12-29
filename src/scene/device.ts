@@ -1,13 +1,23 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { HAND_FONT, LOGO_FONT, handwritten } from '../fonts';
+import { LOGO_FONT } from '../fonts';
+import { label as paperLabel, styleOf } from '../tapes/art';
 import { VERSION } from '../version';
+import { clearPlastic, makeTape, reelRadii, texture, windReel, type Tape } from './cassette';
 import blueSilver from './models/blue-silver.glb?url';
+import clearGrey from './models/clear-grey.glb?url';
 
 export type ButtonId = 'rew' | 'play' | 'ff' | 'stop' | 'eject' | 'flip' | 'volume' | 'off' | 'settings' | 'tone';
 
 /** What the tape is doing, so that reels and arrow can show it. */
 export interface TapeLook { rate: number; progress: number; sideB: boolean }
+
+/** All players to choose from. Each model marks where cassette, arrow and type plate belong. */
+export const MODELS = {
+  'blue-silver': { name: 'Blue & silver', url: blueSilver },
+  'clear-grey': { name: 'Clear grey', url: clearGrey },
+} as const;
+export type ModelId = keyof typeof MODELS;
 
 export interface CassetteLook { id: string; title: string; side: string }
 
@@ -24,6 +34,8 @@ export interface Device {
   setTape(look: TapeLook): void;
   setVolume(v: number): void;
   setHover(id: ButtonId | null): void;
+  /** Frees the graphics memory when another model takes over. */
+  dispose(): void;
   /** Advances animations. Returns true while something is still moving. */
   update(dt: number): boolean;
 }
@@ -67,18 +79,6 @@ function fitText(c: CanvasRenderingContext2D, text: string, font: string, size: 
   c.fillText(text, x, y);
 }
 
-/** Splits long titles into two balanced lines. */
-function twoLines(text: string): string[] {
-  if (text.length < 24 || !text.includes(' ')) return [text];
-  const words = text.split(' ');
-  let best = 1, diff = Infinity;
-  for (let i = 1; i < words.length; i++) {
-    const d = Math.abs(words.slice(0, i).join(' ').length - words.slice(i).join(' ').length);
-    if (d < diff) { diff = d; best = i; }
-  }
-  return [words.slice(0, best).join(' '), words.slice(best).join(' ')];
-}
-
 function haloTexture(): THREE.Texture {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 64;
@@ -101,16 +101,13 @@ const TRAVEL: Partial<Record<ButtonId, [axis: 'x' | 'y' | 'z', distance: number]
   flip: ['z', -0.14], tone: ['y', 1.0], settings: ['x', -0.05],
 };
 
-// Places every model has to provide, in centimetres.
-const DOOR_X = 1.11, HUB_Y = -0.6;
-const HUB = 0.78, FULL = 2.3; // radius of an empty and of a full reel
 const OPEN = 0.52; // angle of the open door
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
-export async function createDevice(): Promise<Device> {
-  const { scene } = await new GLTFLoader().loadAsync(blueSilver);
+export async function createDevice(model: ModelId): Promise<Device> {
+  const { scene } = await new GLTFLoader().loadAsync(MODELS[model].url);
   const root = new THREE.Group();
   root.add(scene);
   root.updateMatrixWorld(true);
@@ -120,7 +117,12 @@ export async function createDevice(): Promise<Device> {
     return o as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
   };
   scene.traverse((o) => {
-    const m = (o as typeof o & { material?: THREE.MeshStandardMaterial }).material;
+    const mesh = o as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+    const m = mesh.material;
+    if (m?.name.startsWith('clear_')) {
+      mesh.material = m.name === 'clear_glass' ? clearPlastic(0xffffff, 0.07, 0.25) : clearPlastic(0xdfe7ea, 0.09, 0.55);
+      mesh.renderOrder = 4;
+    }
     for (const map of [m?.map, m?.normalMap, m?.roughnessMap]) if (map) map.anisotropy = 8;
   });
 
@@ -129,31 +131,23 @@ export async function createDevice(): Promise<Device> {
   door.position.copy(part('door').position);
   scene.add(door);
   door.updateMatrixWorld(true);
-  const tape = new THREE.Group();
-  door.add(tape);
   door.attach(part('door'));
-  door.attach(part('glass'));
-  for (const name of ['cassette', 'pack_l', 'pack_r', 'hub_l', 'hub_r']) tape.attach(part(name));
-  const print = (w: number, h: number, x: number, y: number, z: number, parent: THREE.Object3D, draw?: Draw) => {
-    const p = new Print(w, h, draw);
-    p.mesh.position.set(x, y, z);
-    root.add(p.mesh);
-    p.mesh.updateMatrixWorld(true);
-    parent.attach(p.mesh);
-    return p;
-  };
+  for (const name of ['clear_glass', 'glass', 'door_print']) {
+    const o = scene.getObjectByName(name);
+    if (o) door.attach(o);
+    if (o && name === 'door_print') o.renderOrder = 5;
+  }
+  const spot = (name: string) => part(name).position;
+  // The cassette hangs on the door as well. `bay` is its place, `tape` slides in and out of it.
+  const bay = new THREE.Group(), tape = new THREE.Group();
+  bay.position.copy(spot('at_cassette'));
+  root.add(bay);
+  bay.updateMatrixWorld(true);
+  door.attach(bay);
+  bay.add(tape);
 
-  part('glass').material = new THREE.MeshPhysicalMaterial({
-    color: 0xffffff, transparent: true, opacity: 0.09, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.05, depthWrite: false,
-  });
-
-  // The paper label is wider than the window, so the writing keeps to the visible part.
-  const label = print(8.8, 1.75, DOOR_X, 1.2, 0.95, tape);
-  print(2.2, 0.5, DOOR_X, HUB_Y, 0.95, tape, (c, w, h) => { // scale between the reels
-    c.fillStyle = 'rgb(240 236 224 / .75)';
-    for (let i = 0; i < 9; i++) c.fillRect(w * (0.04 + i * 0.115), i % 4 ? h * 0.25 : 0, w * 0.012, i % 4 ? h * 0.5 : h);
-  });
-  const arrow = print(0.95, 0.52, DOOR_X, 2.02, 1.6, door, (c, w, h) => {
+  // Arrow that shows the running direction
+  const arrow = new Print(0.95, 0.52, (c, w, h) => {
     c.strokeStyle = '#f1ead8';
     c.lineWidth = h * 0.085;
     c.lineJoin = 'round';
@@ -163,6 +157,11 @@ export async function createDevice(): Promise<Device> {
     c.closePath();
     c.stroke();
   }).mesh;
+  arrow.position.copy(spot('at_arrow'));
+  arrow.renderOrder = 6;
+  root.add(arrow);
+  arrow.updateMatrixWorld(true);
+  door.attach(arrow);
 
   // Type plate on the back. The serial number is the version of the program.
   const plate = new Print(6.1, 2.3, (c, w, h) => {
@@ -171,7 +170,7 @@ export async function createDevice(): Promise<Device> {
     fitText(c, 'PORTABLE CASSETTE PLAYER', 'sans-serif', h * 0.11, w * 0.86, w / 2, h * 0.49);
     fitText(c, `SERIAL NO. ${VERSION}`, 'sans-serif', h * 0.19, w * 0.86, w / 2, h * 0.76);
   }).mesh;
-  plate.position.set(0, 0.55, -1.642);
+  plate.position.copy(spot('at_plate'));
   plate.rotation.y = Math.PI;
   root.add(plate);
 
@@ -194,14 +193,14 @@ export async function createDevice(): Promise<Device> {
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({
     map: haloTexture(), color: 0xff3a20, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending,
   }));
-  halo.scale.setScalar(3.4);
-  halo.position.copy(lamp.position).add(new THREE.Vector3(0.45, 0, 0));
+  halo.scale.setScalar(2.2);
+  halo.position.copy(lamp.position).add(new THREE.Vector3(0.3, 0, 0));
   halo.visible = false;
   halo.raycast = () => {};
   root.add(halo);
   // The lamp is small, so its surroundings count as well.
   const around = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.66, 0.66, 0.2, 20).rotateZ(Math.PI / 2),
+    new THREE.CylinderGeometry(0.48, 0.48, 0.2, 20).rotateZ(Math.PI / 2),
     new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }),
   );
   around.position.copy(lamp.position);
@@ -209,69 +208,94 @@ export async function createDevice(): Promise<Device> {
   owner.set(around, 'settings');
   let hover = 0, hoverGoal = 0;
 
-  // ---- Reels
-  const reels = (['l', 'r'] as const).map((side) => {
-    const pack = part(`pack_${side}`);
-    const position = pack.geometry.getAttribute('position') as THREE.BufferAttribute;
-    return { hub: part(`hub_${side}`), position, original: position.array.slice(), radius: 0 };
-  });
+  // ---- Cassette
   let look: TapeLook = { rate: 0, progress: 0, sideB: false };
+  let inside: { tape: Tape; originals: ArrayLike<number>[]; radii: [number, number]; materials: THREE.Material[] } | null = null;
   const wind = () => {
-    // The wound area moves from one reel to the other, not the radius.
-    const area = (p: number) => Math.sqrt(HUB ** 2 + (FULL ** 2 - HUB ** 2) * p);
-    [area(1 - look.progress), area(look.progress)].forEach((r, i) => {
-      const reel = reels[i];
-      if (Math.abs(reel.radius - r) < 0.004) return;
-      reel.radius = r;
-      for (let v = 0; v < reel.position.count; v++) { // only the outer edge grows, the hole stays
-        const x = reel.original[v * 3], y = reel.original[v * 3 + 1];
-        const k = Math.hypot(x, y) > 0.7 ? r : 1;
-        reel.position.setXY(v, x * k, y * k);
-      }
-      reel.position.needsUpdate = true;
+    if (!inside) return;
+    reelRadii(look.progress).forEach((r, i) => {
+      if (Math.abs(inside!.radii[i] - r) < 0.004) return;
+      inside!.radii[i] = r;
+      windReel(inside!.tape.packs[i].geometry, inside!.originals[i], r);
     });
   };
-  wind();
+
+  const print = (info: CassetteLook) => texture(paperLabel(info, 110, info.side));
+  const write = (info: CassetteLook) => {
+    const m = inside?.tape.label.material;
+    if (!m) return;
+    m.map?.dispose();
+    m.map = print(info);
+  };
+
+  /** Builds a cassette of its own, because it winds and fades. */
+  async function build(info: CassetteLook) {
+    const made = await makeTape(styleOf(info), print(info), true);
+    const materials = new Map<THREE.Material, THREE.Material>();
+    made.root.traverse((o) => {
+      const mesh = o as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
+      if (!mesh.material) return;
+      let own = materials.get(mesh.material);
+      if (!own) {
+        own = mesh.material.clone();
+        own.onBeforeCompile = mesh.material.onBeforeCompile;
+        own.customProgramCacheKey = mesh.material.customProgramCacheKey;
+        own.userData = { ...mesh.material.userData, opacity: mesh.material.opacity, transparent: mesh.material.transparent };
+        materials.set(mesh.material, own);
+      }
+      mesh.material = own;
+    });
+    const packs = made.packs.map((p) => {
+      p.geometry = p.geometry.clone();
+      const at = p.geometry.getAttribute('position').array;
+      // The shared reels are already wound, so go back to a radius of one.
+      const flat = Float32Array.from(at);
+      const outer = Math.max(...Array.from({ length: at.length / 3 }, (_, v) => Math.hypot(at[v * 3], at[v * 3 + 1])));
+      for (let v = 0; v < flat.length; v += 3) {
+        if (Math.hypot(flat[v], flat[v + 1]) > 0.75) { flat[v] /= outer; flat[v + 1] /= outer; }
+      }
+      return flat;
+    });
+    return { tape: made, originals: packs, radii: [0, 0] as [number, number], materials: [...materials.values()] };
+  }
 
   // ---- Changing cassettes
-  const tapeMaterials = new Set<THREE.MeshStandardMaterial>();
-  tape.traverse((o) => { const m = (o as THREE.Mesh).material; if (m) tapeMaterials.add(m as THREE.MeshStandardMaterial); });
   let shown: CassetteLook | null = null;
   let change: { start: number; next: CassetteLook | null; out: number; into: number; end: number; swapped: boolean } | null = null;
+  let nextTape: { id: string; ready: Awaited<ReturnType<typeof build>> | null } | null = null;
+  const prepare = (info: CassetteLook | null) => {
+    if (!info) { nextTape = null; return; }
+    const mine = (nextTape = { id: info.id, ready: null as Awaited<ReturnType<typeof build>> | null });
+    void build(info).then((ready) => {
+      mine.ready = ready;
+      if (nextTape === mine && change?.swapped) exchange();
+    });
+  };
+  const exchange = () => {
+    if (inside) {
+      tape.remove(inside.tape.root);
+      inside.tape.label.material.map?.dispose();
+      inside.tape.packs.forEach((p) => p.geometry.dispose());
+      inside.materials.forEach((m) => m.dispose());
+    }
+    inside = nextTape?.ready ?? null;
+    if (!inside) return;
+    tape.add(inside.tape.root);
+    if (shown) write(shown);
+    wind();
+  };
   const place = (away: number) => { // 0 lies in the player, 1 is gone
     tape.position.y = away * 5.2;
     tape.visible = away < 1;
-    for (const m of tapeMaterials) {
-      const opacity = 1 - smooth(clamp01((away - 0.35) / 0.65));
-      const solid = opacity >= 1 && !m.map;
-      if (m.transparent === solid) { m.transparent = !solid; m.needsUpdate = true; }
-      m.opacity = opacity;
+    const opacity = 1 - smooth(clamp01((away - 0.35) / 0.65));
+    for (const m of inside?.materials ?? []) {
+      const transparent = m.userData.transparent || opacity < 1;
+      if (m.transparent !== transparent) { m.transparent = transparent; m.needsUpdate = true; }
+      m.opacity = m.userData.opacity * opacity;
+      (m as THREE.MeshStandardMaterial).alphaTest = m.userData.print ? 0.5 * opacity : 0;
     }
   };
   place(1);
-
-  const write = (info: CassetteLook) => label.draw((c, w, h) => {
-    c.fillStyle = '#e9e0c8';
-    c.fillRect(0, 0, w, h);
-    c.fillStyle = 'rgb(70 100 130 / .4)';
-    for (const y of [0.62, 0.93]) c.fillRect(0, h * y, w, 2);
-    const x0 = w * 0.08, x1 = w * 0.92, top = h * 0.37, high = h * 0.58; // visible through the window
-    let left = x0;
-    if (info.side) {
-      const box = high * 0.95;
-      c.fillStyle = '#c33a2b';
-      c.fillRect(x0, top, box, high);
-      c.fillStyle = '#f1ead8';
-      fitText(c, info.side, LOGO_FONT, high * 0.72, box, x0 + box / 2, top + high * 0.54);
-      left += box;
-    }
-    c.fillStyle = '#1d1f33';
-    const lines = twoLines(handwritten(info.title));
-    lines.forEach((line, i) => fitText(
-      c, line, HAND_FONT, high * (lines.length > 1 ? 0.56 : 0.86), (x1 - left) * 0.94,
-      left + (x1 - left) / 2, top + high * (lines.length > 1 ? 0.27 + i * 0.47 : 0.52),
-    ));
-  });
 
   return {
     root,
@@ -286,18 +310,30 @@ export async function createDevice(): Promise<Device> {
       }
       if (change && !change.swapped) { // chosen anew while the door is still opening
         change.next = info;
+        prepare(info);
         change.into = info ? 0.45 : 0.01;
         change.end = 0.6 + change.out + change.into;
         return change.end * 1000 - (performance.now() - change.start);
       }
       const out = shown ? 0.42 : 0.01, into = info ? 0.45 : 0.01;
       change = { start: performance.now(), next: info, out, into, end: 0.3 + out + into + 0.3, swapped: false };
+      prepare(info);
       return change.end * 1000;
     },
     setTape(next) {
       look = next;
       arrow.rotation.z = look.sideB ? Math.PI : 0;
-      if (!change) wind();
+      if (!change || change.swapped) wind();
+    },
+    dispose() {
+      root.traverse((o) => {
+        const mesh = o as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+        const m = mesh.material;
+        if (!m || inside?.materials.includes(m)) return; // the cassette shares its shapes with others
+        for (const map of [m.map, m.normalMap, m.roughnessMap]) map?.dispose();
+        m.dispose();
+        mesh.geometry?.dispose();
+      });
     },
     setHover(id) { hoverGoal = id === 'settings' ? 1 : 0; },
     setVolume(v) { wheel.rotation.z = 1.2 - v * 2.4; },
@@ -327,8 +363,7 @@ export async function createDevice(): Promise<Device> {
         if (t >= swap && !change.swapped) {
           change.swapped = true;
           shown = change.next;
-          if (shown) write(shown);
-          wind();
+          exchange();
         }
         if (!change.swapped) place(shown ? smooth(clamp01((t - 0.25) / out)) : 1);
         else place(shown ? 1 - smooth(clamp01((t - swap) / into)) : 1);
@@ -337,7 +372,7 @@ export async function createDevice(): Promise<Device> {
       }
       // Tape speed is the same everywhere, so the fuller reel turns slower.
       const way = (look.sideB ? 1 : -1) * look.rate * dt * 2.6;
-      for (const r of reels) r.hub.rotation.z += Math.max(-0.45, Math.min(0.45, way / r.radius));
+      inside?.tape.hubs.forEach((h, i) => { h.rotation.z += Math.max(-0.45, Math.min(0.45, way / inside!.radii[i])); });
       return moving || look.rate !== 0;
     },
   };

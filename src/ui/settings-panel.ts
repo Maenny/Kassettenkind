@@ -1,8 +1,10 @@
+import { MODELS, type ModelId } from '../scene/device';
 import { settings, type Settings } from '../settings';
 
 export interface PanelEvents {
   onChooseFolder(): void;
   onClose(): void;
+  onModel(): void;
   onSettings(): void;
 }
 
@@ -38,7 +40,14 @@ export class SettingsPanel {
       box.onchange = () => { settings[key] = box.checked; events.onSettings(); };
       return el('label', {}, box, el('span', {}, title, el('small', { textContent: info })));
     });
-    this.root.append(header, el('div', { className: 'folder' }, this.folder, this.button), ...options);
+    const models = el('div', { className: 'models' }, ...(Object.entries(MODELS) as [ModelId, { name: string }][]).map(([id, { name }]) => {
+      const choice = el('input', { type: 'radio', name: 'model', checked: settings.model === id });
+      choice.onchange = () => { settings.model = id; events.onModel(); };
+      return el('label', {}, choice, el('span', { textContent: name }));
+    }));
+    models.setAttribute('role', 'radiogroup');
+    models.setAttribute('aria-label', 'Player');
+    this.root.append(header, el('div', { className: 'folder' }, this.folder, this.button), models, ...options);
     this.setFolder('', false);
   }
 

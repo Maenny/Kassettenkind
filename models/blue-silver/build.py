@@ -42,7 +42,7 @@ cut(lower,
     block('t', (10.3, 6.64, 1.5), (CASSETTE[0], CASSETTE[1], 0.5), D, corner=0.15),  # room for the cassette
     cylinder('t', 0.62, 0.24, (-5.45, 0.60, 1.6), D),  # side button
     block('t', (0.95, 2.1, 0.3), (6.7, -1.75, 0), D, corner=0.12, axis='x'),  # tape switch
-    cylinder('t', 0.56, 0.3, (6.7, 1.75, 0), D, 'x'),  # battery light
+    cylinder('t', 0.28, 0.3, (6.7, 1.75, 0), D, 'x'),  # battery light
     cylinder('t', 0.30, 1.0, (-6.7, 1.05, 0), D, 'x'),  # headphones
     cylinder('t', 0.22, 1.0, (-6.7, -1.25, 0), D, 'x'))  # power supply
 cut(cap,
@@ -68,8 +68,8 @@ for x in HUBS:
         a = math.radians(120 * i + 90)
         fin = block('fin', (0.13, 0.13, 1.0), (x + math.cos(a) * 0.3, HUB_Y + math.sin(a) * 0.3, 0.42), D)
         spindles.append(fin)
-bezel = cylinder('bezel', 0.60, 0.14, (6.74, 1.75, 0), K, 'x', 0.04)
-cut(bezel, cylinder('t', 0.44, 1, (6.74, 1.75, 0), D, 'x'))
+bezel = cylinder('bezel', 0.30, 0.12, (6.73, 1.75, 0), K, 'x', 0.03)
+cut(bezel, cylinder('t', 0.21, 1, (6.74, 1.75, 0), D, 'x'))
 body = join('body', lower, cap, core, *rings, battery, *ribs, plate, *screws, *spindles, bezel)
 
 # ---- Door with window
@@ -79,7 +79,7 @@ cut(door,
     block('t', (WINDOW['w'], WINDOW['h'], 2), (WINDOW['x'], WINDOW['y'], 1.3), D, corner=0.28),
     block('t', (WINDOW['w'] + 0.3, WINDOW['h'] + 0.3, 0.1), (WINDOW['x'], WINDOW['y'], 1.6), D, corner=0.38))
 soften(door, 0.025, 2, 38)
-glass = block('glass', (WINDOW['w'] + 0.26, WINDOW['h'] + 0.26, 0.05), (WINDOW['x'], WINDOW['y'], 1.565), plain('glass', (0.9, 0.95, 1), rough=0.05, alpha=0.12), corner=0.36)
+glass = block('glass', (WINDOW['w'] + 0.26, WINDOW['h'] + 0.26, 0.05), (WINDOW['x'], WINDOW['y'], 1.565), plain('clear_glass', (0.9, 0.95, 1), rough=0.05, alpha=0.12), corner=0.36)
 
 # ---- Controls
 KEY_Y = 4.58
@@ -108,34 +108,8 @@ cut(thumb, *[block('t', (0.6, 0.07, 0.12), (6.97, -2.25 + dy, 0), D, axis='x') f
 slider = join('slider', thumb)
 baked = [body, door, *controls, volume, flip, slider]
 
-# ---- Cassette, light: simple materials, the program changes them
-lamp = cylinder('lamp', 0.40, 0.16, (6.76, 1.75, 0), plain('lamp', (0.6, 0.02, 0.015), rough=0.2), 'x', 0.07)
-shell_mat, hub_mat, pack_mat = plain('tape_shell', (0.10, 0.105, 0.115), rough=0.38), plain('tape_hub', (0.80, 0.78, 0.72), rough=0.45), plain('tape_pack', (0.055, 0.028, 0.018), rough=0.32)
-cx, cy, cz = CASSETTE
-tape = block('cassette', (10.04, 6.35, 0.9), CASSETTE, shell_mat, corner=0.3, edge=0.06)
-cut(tape, block('t', (9.3, 4.6, 0.5), (cx, cy + 0.45, cz + 0.45), shell_mat, corner=0.25))
-nose = block('nose', (6.7, 1.35, 1.1), (cx, cy - 2.42, cz), shell_mat, corner=0.12, edge=0.05)
-holes = lambda: [cylinder('t', r, 3, (cx + x, cy - 3.175 + y, cz), shell_mat, steps=24) for x, y, r in ((-2.4, 0.95, 0.2), (2.4, 0.95, 0.2), (-1.3, 0.5, 0.25), (1.3, 0.5, 0.25))]
-cut(nose, *holes())
-cut(tape, *holes(), *[cylinder('t', 0.46, 3, (x, HUB_Y, cz), shell_mat, steps=32) for x in HUBS])
-tape = join('cassette', tape, nose)
-packs, hubs = [], []
-for side, x in zip('lr', HUBS):
-    pack = cylinder(f'pack_{side}', 1.0, 0.14, (x, HUB_Y, cz + 0.29), pack_mat, edge=0.02, steps=96)
-    cut(pack, cylinder('t', 0.45, 1, (x, HUB_Y, cz + 0.29), pack_mat, steps=48))
-    ring = cylinder('ring', 0.70, 0.22, (x, HUB_Y, cz + 0.33), hub_mat, edge=0.03)
-    cut(ring, cylinder('t', 0.46, 1, (x, HUB_Y, cz + 0.33), hub_mat))
-    teeth = []
-    for i in range(6):
-        a = math.radians(60 * i)
-        tooth = block('tooth', (0.13, 0.11, 0.2), (0, 0, 0), hub_mat, edge=0.015)
-        tooth.data.transform(Matrix.Translation(Vector((x, HUB_Y, cz + 0.33))) @ Matrix.Rotation(a, 4, 'Z') @ Matrix.Translation(Vector((0.42, 0, 0))))
-        teeth.append(tooth)
-    hub = join(f'hub_{side}', ring, *teeth)
-    pivot(pack, (x, HUB_Y, cz + 0.29))
-    pivot(hub, (x, HUB_Y, cz + 0.33))
-    packs.append(pack)
-    hubs.append(hub)
+# ---- Light: a simple material, the program lets it glow
+lamp = cylinder('lamp', 0.195, 0.13, (6.75, 1.75, 0), plain('lamp', (0.6, 0.02, 0.015), rough=0.2), 'x', 0.05)
 
 # ---- Origins, so that the program can move the parts
 for k, x in zip(controls, KEYS):
@@ -143,16 +117,13 @@ for k, x in zip(controls, KEYS):
 pivot(volume, (3.35, 3.98, 0))
 pivot(flip, (-5.45, 0.60, 1.62))
 pivot(slider, (6.72, -2.25, 0))
-pivot(lamp, (6.76, 1.75, 0))
+pivot(lamp, (6.75, 1.75, 0))
 HINGE = (DOOR['x'], DOOR['y'] - DOOR['h'] / 2 + 0.1, 1.15)
 pivot(door, HINGE)
 pivot(glass, HINGE)
-pivot(tape, CASSETTE)
-everything = [*baked, glass, lamp, tape, *packs, *hubs]
-finish(everything)
-
-inside = [glass, lamp, tape, *packs, *hubs]
-bake(baked, surfaces, SIZE, hidden=inside)
+places = [anchor('at_cassette', CASSETTE), anchor('at_arrow', (1.11, 2.02, 1.6)), anchor('at_plate', (0, 0.55, -1.642))]
+finish([*baked, glass, lamp, *places])
+bake(baked, surfaces, SIZE, hidden=[glass, lamp])
 export(os.path.join(HERE, '..', '..', 'src', 'scene', 'models', 'blue-silver.glb'))
 if os.environ.get('BLEND'):
     bpy.ops.wm.save_as_mainfile(filepath=os.environ['BLEND'])
