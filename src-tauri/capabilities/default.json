@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "What the player window may do",
-  "windows": ["main"],
+  "description": "What the player and the collection window may do",
+  "windows": ["main", "tapes"],
   "permissions": ["core:default", "core:window:allow-start-dragging"]
 }

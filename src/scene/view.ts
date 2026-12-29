@@ -8,6 +8,7 @@ export interface ViewOptions {
   onButton: (id: ButtonId, phase: ButtonPhase) => void;
   /** Volume knob: positive is louder. */
   onVolume: (change: number) => void;
+  onHover: (id: ButtonId | null) => void;
   /** Fires with a new silhouette whenever the outline changed. */
   onMask?: (width: number, height: number, solid: Uint8Array) => void;
   /** True while a drag needs every mouse event. */
@@ -19,7 +20,7 @@ export type ButtonPhase = 'down' | 'up' | 'cancel';
 
 const MASK = 96;
 const DRAG_THRESHOLD = 4;
-const HOME = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.32, -0.38, 0.03));
+const HOME = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.3, -0.6, 0.05));
 
 /** The raycaster also finds hidden parts. */
 function shown(o: THREE.Object3D | null): boolean {
@@ -40,6 +41,7 @@ export class DeviceView {
   private goingHome = false;
   private drag: { id: number; x: number; y: number; mode: 'pending' | 'rotate' | ButtonId } | null = null;
   private observer: ResizeObserver | null = null;
+  private hovered: ButtonId | null = null;
 
   constructor(private canvas: HTMLCanvasElement, private device: Device, private opts: ViewOptions) {
     this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
@@ -56,6 +58,7 @@ export class DeviceView {
     canvas.addEventListener('pointermove', this.move);
     canvas.addEventListener('pointerup', this.up);
     canvas.addEventListener('pointercancel', this.up);
+    canvas.addEventListener('pointerleave', () => this.hover(null));
     canvas.addEventListener('dblclick', this.home);
     canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
@@ -161,6 +164,7 @@ export class DeviceView {
     const d = this.drag;
     if (!d) {
       const t = this.hit(e);
+      this.hover(t === 'body' ? null : t);
       this.canvas.style.cursor = t === 'body' ? 'grab' : t ? 'pointer' : 'default';
       return;
     }
@@ -190,6 +194,14 @@ export class DeviceView {
     this.maskDirty = true;
     this.invalidate();
   };
+
+  private hover(id: ButtonId | null) {
+    if (id === this.hovered) return;
+    this.hovered = id;
+    this.device.setHover(id);
+    this.opts.onHover(id);
+    this.invalidate();
+  }
 
   private up = (e: PointerEvent) => {
     if (this.drag?.id !== e.pointerId) return;

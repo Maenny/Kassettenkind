@@ -4,7 +4,7 @@ Lebendes Arbeitsdokument. Es gilt immer der Stand in dieser Datei.
 
 - **Stand:** 29.12.2026
 - **Phase:** M2, Ton und lokale Dateien
-- **Nächster Schritt:** M2 mit einer echten Sammlung unter Windows testen, danach erstes Gerätemodell (M3)
+- **Nächster Schritt:** Erkennung, Tape-Browser und CrO₂-Klang mit echter Sammlung testen, danach erstes Gerätemodell (M3)
 - **Repository:** https://github.com/Maenny/Kassettenkind
 
 **Status:** `offen` · `in Arbeit` · `fertig` · `später`
@@ -42,9 +42,9 @@ Ein einfacher Audio-Player für lokale Hörspiele, Podcasts und Musik, dessen Ob
 | BIB-2 | Formate: MP3, AAC/M4A, FLAC, OGG, Opus, WAV | M | in Arbeit |
 | BIB-3 | Titel, Künstler, Album und Tracknummer in dieser Reihenfolge ermitteln: Metadaten → Dateiname → Ordnername | M | in Arbeit |
 | BIB-4 | Gängige Dateinamen verstehen, z. B. `01 - Titel`, `01 Artist - Titel`, `Artist - Album - 01 - Titel` | M | in Arbeit |
-| BIB-5 | Ein Ordner entspricht einem Album. `CD1`/`CD2`/`Disc 1` werden zu einem Album zusammengefasst | M | in Arbeit |
-| BIB-6 | Cover finden: Bild im Ordner (`cover`, `folder`, `front`; JPG, PNG, WebP) oder in den Tags | M | in Arbeit |
-| BIB-7 | Ohne Cover wird ein Ersatzmotiv aus Künstler und Album erzeugt | M | offen |
+| BIB-5 | Ein Ordner entspricht normalerweise einem Album, `CD1`/`CD2` werden zusammengefasst. Mehrere Hörspiele in einem Ordner werden anhand von Album-Tags, Folgennummern, Länge und passenden Bildern getrennt, Teile eines Hörspiels bleiben zusammen | M | in Arbeit |
+| BIB-6 | Cover nach Wahrscheinlichkeit zuordnen: übereinstimmende Wörter (seltene zählen mehr, der Serienname kaum), gleiche Folgennummer, kleine Tippfehler erlaubt. Auch Bilder aus übergeordneten Ordnern. Unsichere Treffer kommen erst nach dem Bild in der Audiodatei | M | in Arbeit |
+| ~~BIB-7~~ | ~~Ersatzmotiv ohne Cover~~ | ersetzt durch REG-17 | |
 | BIB-8 | Ergebnis zwischenspeichern, beim Start nur Änderungen einlesen | S | in Arbeit |
 | BIB-9 | Unlesbare Dateien überspringen und in einer Liste anzeigen, kein Abbruch | M | in Arbeit |
 | BIB-10 | ALAC und WMA (brauchen einen Zusatzdecoder) | K | später |
@@ -83,8 +83,9 @@ Ein einfacher Audio-Player für lokale Hörspiele, Podcasts und Musik, dessen Ob
 | SND-2 | Start: Tempo und Tonhöhe laufen hoch. Stop: sie laufen herunter | M | in Arbeit |
 | SND-3 | Beim Spulen ist die Musik beschleunigt zu hören, auch rückwärts | S | in Arbeit |
 | SND-4 | Geräusche für Klappe, Einsetzen, Auswerfen und Richtungswechsel | M | in Arbeit |
-| SND-5 | Bandrauschen und leichte Gleichlaufschwankungen | S | in Arbeit |
+| SND-5 | Bandrauschen und leichte Gleichlaufschwankungen, nur in Stellung CrO₂ (SND-7) | S | in Arbeit |
 | SND-6 | Jede Effektgruppe ist einzeln abschaltbar | M | in Arbeit |
+| SND-7 | Schieberegler NORMAL/CrO₂ an der Geräteseite. NORMAL: unbearbeiteter Klang. CrO₂: nostalgischer Retro-Klang mit vollerem Bass, weicheren Höhen, leichter Sättigung und Kompression, etwa gleich laut. Keine Simulation echter Chrombänder | M | in Arbeit |
 
 ### BND – Bandlogik
 
@@ -142,23 +143,23 @@ Die Bibliothek ist eine Sammlung echter 3D-Kassetten, in der man stöbert. Sie i
 
 | ID | Anforderung | Prio | Status |
 |---|---|---|---|
-| REG-1 | Eigenes Fenster mit einer 3D-Szene: Die Kassetten liegen flach in schrägen Reihen auf einer dunklen Fläche, von oben gesehen, mit hartem Licht und Schatten (Stimmungsbild) | M | offen |
-| REG-2 | Front der Einlegekarte im Format 65 × 102 mm: oben das quadratische Cover, darunter rund 37 mm mit KASSETTENKIND-Logo | M | offen |
-| REG-3 | Farben des Logofelds werden aus dem Cover abgeleitet | M | offen |
-| REG-4 | Rücken mit Künstler und Album, sichtbar beim Drehen der Hülle | M | offen |
-| REG-5 | Mehrere Layoutvarianten, je Album dauerhaft gleich zugeordnet | S | offen |
-| REG-6 | Das Kassettenetikett passt zur Hülle und zeigt Seite A oder B | S | offen |
-| REG-7 | Erster Klick: Die Kassette kommt nach vorne, alle anderen werden unscharf. Zweiter Klick: Sie wird ins Gerät geladen (MOD-5) | M | offen |
-| REG-8 | Suche sowie Sortierung nach Künstler, Album und Jahr. Die Kassetten ordnen sich in der Szene um | S | offen |
-| REG-9 | Bleibt auch bei 1.000 Alben flüssig | M | offen |
-| REG-10 | 3D-Modell der Hülle: durchsichtiger Kunststoff, beweglicher Deckel, Einlegekarte und Kassette als eigene Teile | M | offen |
-| REG-11 | Die Textur der Einlegekarte (Front, Rücken, Rückseite) wird je Album erzeugt, das Cover ersetzt darin einen festen Bereich | M | offen |
-| REG-12 | Stöbern: durch die liegende Sammlung scrollen, die Kassette unter der Maus hebt sich leicht an | M | offen |
-| REG-13 | Die nach vorne geholte Hülle lässt sich drehen. Klick daneben oder Esc legt sie zurück | M | offen |
-| REG-14 | Rückseite der Hülle mit Trackliste, getrennt nach Seite A und B | S | offen |
+| REG-1 | Eigenes Fenster mit einer 3D-Szene: Die Kassetten liegen flach in schrägen Reihen auf einer dunklen Fläche, von oben gesehen, mit hartem Licht und Schatten (Stimmungsbild) | M | in Arbeit |
+| REG-2 | Front der Einlegekarte im Format 65 × 102 mm: oben das quadratische Cover, darunter rund 37 mm mit KASSETTENKIND-Logo | M | in Arbeit |
+| REG-3 | Farben des Logofelds werden aus dem Cover abgeleitet | M | in Arbeit |
+| REG-4 | Rücken mit Künstler und Album, sichtbar beim Drehen der Hülle | M | in Arbeit |
+| REG-5 | Mehrere Layoutvarianten, je Album dauerhaft gleich zugeordnet | S | in Arbeit |
+| REG-6 | Das Kassettenetikett passt zur Hülle und zeigt Seite A oder B | S | in Arbeit |
+| REG-7 | Klick holt die Kassette nach vorne, der Rest wird unscharf. Zweiter Klick oder direkter Doppelklick lädt sie ins Gerät: Hülle öffnet sich, Kassette kommt heraus (MOD-5) | M | in Arbeit |
+| REG-8 | Suche sowie Sortierung nach Künstler, Album und Jahr. Die Kassetten ordnen sich in der Szene um | S | in Arbeit |
+| REG-9 | Bleibt auch bei 1.000 Alben flüssig | M | in Arbeit |
+| REG-10 | 3D-Modell der Hülle: durchsichtiger Kunststoff, beweglicher Deckel, Einlegekarte und Kassette als eigene Teile | M | in Arbeit |
+| REG-11 | Die Textur der Einlegekarte (Front, Rücken, Rückseite) wird je Album erzeugt, das Cover ersetzt darin einen festen Bereich | M | in Arbeit |
+| REG-12 | Stöbern: mit der Maus ziehen (mit Schwung), Mausrad zoomt, die Kassette unter der Maus hebt sich leicht an | M | in Arbeit |
+| REG-13 | Die nach vorne geholte Kassette lässt sich drehen. Klick daneben, Rechtsklick oder Esc legt sie zurück | M | in Arbeit |
+| REG-14 | Rückseite der Hülle mit Trackliste, getrennt nach Seite A und B | S | in Arbeit |
 | REG-15 | Die gerade eingelegte Kassette fehlt in ihrer Hülle, nach dem Auswerfen kehrt sie zurück | S | offen |
 | REG-16 | Der Albumtitel steht wie mit Filzstift geschrieben auf dem Kassettenetikett. Lange Titel werden kleiner oder zweizeilig, Umlaute und ß funktionieren | M | in Arbeit |
-| REG-17 | Abwechslung wie im Stimmungsbild: Alben mit Cover liegen als Hülle, Alben ohne Cover als farbige Kassette mit handschriftlichem Etikett (Vorschlag) | S | offen |
+| REG-17 | Abwechslung wie im Stimmungsbild: Alben mit Cover liegen als Hülle, Alben ohne Cover als farbige Kassette mit handschriftlichem Etikett (Vorschlag) | S | in Arbeit |
 
 ### EIN – Einstellungen
 
@@ -168,6 +169,7 @@ Die Bibliothek ist eine Sammlung echter 3D-Kassetten, in der man stöbert. Sie i
 | EIN-2 | Schalter für die Effekte aus SND und BND | M | in Arbeit |
 | EIN-3 | Modell, Farbe, Größe und Vordergrund-Option | M | offen |
 | EIN-4 | Alle Texte für Endnutzer auf Englisch (Programm, Webseite, README). Dieses Dokument bleibt deutsch | M | in Arbeit |
+| EIN-5 | Einstellungen öffnen sich über die rote Batterie-LED an der Geräteseite. Sie leuchtet auf, wenn die Maus darüber ist | M | in Arbeit |
 
 ### DST – Auslieferung
 
@@ -283,6 +285,7 @@ kassettenkind/
 | ~~F-8~~ | ~~Sind Hörspiele und Podcasts der Schwerpunkt?~~ | Entschieden, siehe E-15 |
 | ~~F-9~~ | ~~Podcasts nur als lokale Dateien oder auch per Abo?~~ | Entschieden: zuerst lokale Dateien, Abos und Streaming später |
 | F-10 | Woher kommen die Geräusche, und erlaubt die Lizenz ein öffentliches Repo? | Freie Geräusche (am besten CC0) oder eigene Aufnahmen. Bis dahin synthetische Platzhalter |
+| F-11 | Wie klingt CrO₂ mit echter Musik und Sprache? | Aktuelle Einstellung testen und nach Gehör anpassen |
 
 ---
 
@@ -296,7 +299,7 @@ kassettenkind/
 | R-4 | Windows warnt vor dem unsignierten Programm | In der README erklären, Signatur später prüfen |
 | ~~R-5~~ | ~~Lange Tracks brauchen dekodiert viel Speicher~~ | Gelöst: stückweise Dekodierung, 3-Stunden-Datei getestet |
 | R-6 | Viele Hüllen mit eigener Textur überlasten die Grafikkarte (1.000 Texturen mit 512 × 800 Pixeln brauchen unkomprimiert über 2 GB) | In der Übersicht nur kleine Covertexturen, gesammelt in wenigen großen Bildern, und nur für sichtbare Kassetten. Volle Auflösung nur für nahe oder herausgenommene Hüllen. Gleiche Modelle gemeinsam zeichnen (Instancing) |
-| R-7 | Sammlung und Gerät liegen in zwei Fenstern, die Kassette kann nicht sichtbar hinüberfliegen | Sie verlässt die Szene im Sammlungsfenster und erscheint direkt danach am Gerät. Auf der Webseite entfällt das Problem (WEB-12), außer bei offenem Mini-Player |
+| R-7 | Sammlung und Gerät liegen im Programm in zwei Fenstern, die Kassette kann nicht sichtbar hinüberfliegen | Sie fliegt aus dem Sammlungsfenster heraus, das Fenster schließt sich und die Kassette liegt im Gerät |
 | R-8 | Der Mini-Player hängt am Browser-Tab: Wird der Tab geschlossen, endet die Wiedergabe | Hinweis auf der Seite. Beim Schließen während der Wiedergabe nachfragen |
 | R-9 | Browser bremsen Tabs im Hintergrund, Animationen im Mini-Player könnten stocken | Zeichentakt vom Mini-Player-Fenster nehmen, in M1 testen |
 | R-10 | SFX-Lizenzen verbieten oft, die Dateien einzeln weiterzugeben. Ein öffentliches Repo und eine Webseite tun genau das | Originaldateien nicht ins Repo legen, sondern privat ablegen und erst beim Bauen einfügen, gebündelt in einer Datei. Alternative: CC0-Geräusche |
@@ -310,7 +313,7 @@ kassettenkind/
 | M1 | Fenster-Prototyp: drehbarer Klotz mit einer Taste | FEN-1, FEN-2 und FEN-5 funktionieren auf einem Windows-PC, E-6 ist bestätigt. Derselbe Klotz läuft auf der Webseite und im Mini-Player (WEB-6) | fertig |
 | M2 | Lokale Dateien und Ton: Ordner wählen, Bandeffekt, Spulen, Seitenwechsel | Alben aus einem eigenen Ordner laufen komplett über beide Seiten | in Arbeit |
 | M3 | Erstes Gerätemodell mit Kassette und Animationen | Alle Tasten bedienbar, Eject vollständig animiert | offen |
-| M4 | Bibliothek und 3D-Kassettensammlung | Deine echte Sammlung wird korrekt eingelesen, und du kannst darin stöbern und eine Kassette einlegen | offen |
+| M4 | Bibliothek und 3D-Kassettensammlung | Deine echte Sammlung wird korrekt eingelesen, und du kannst darin stöbern und eine Kassette einlegen | in Arbeit |
 | M5 | Einstellungen, weitere Modelle und Farben | Alle Muss-Anforderungen erfüllt, im Programm und auf der Webseite | offen |
 | M6 | Beta, dann Version 1.0: portables Programm und Webseite | Öffentlich herunterladbar und online | offen |
 
@@ -363,3 +366,4 @@ kassettenkind/
 | 29.12.2026 | Off-Taste ergänzt (FEN-8) |
 | 29.12.2026 | M1 abgeschlossen. Sammlung als liegende Kassetten (REG-1, 7, 12, 13, 17), Einzeltracks ohne Seitenwechsel, Texte auf Englisch, F-2, F-6, F-7 und F-9 entschieden, E-18, E-19 |
 | 29.12.2026 | M2 umgesetzt, Test mit echter Sammlung steht aus: Ordner einlesen, Bandeffekt, Spulen, Seitenwechsel, Hörposition je Kassette. Kassettenliste als Übergang bis zur 3D-Sammlung. R-3 ergänzt, R-5 gelöst. Offen aus HSP: Kapitelmarken |
+| 29.12.2026 | Rückmeldung zu M2: Zuordnung von Hörspielen und Covern nach Wahrscheinlichkeit (BIB-5, BIB-6), Batterie-LED (EIN-5), Schalter NORMAL/CrO₂ (SND-7), Tape-Browser als Prototyp vorgezogen (REG), F-11 |

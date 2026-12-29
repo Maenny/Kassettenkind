@@ -2,11 +2,11 @@
 
 A fun radioplay and podcast player with a retro UI: a 3D cassette player that lies directly on your desktop, or runs in the browser.
 
-**Status:** early prototype (milestone 2). It plays your own audio files. The player is still a rough stand-in for the final 3D models, and the cassette list will become a 3D collection.
+**Status:** early prototype (milestone 2). It plays your own audio files. The player and the cassettes are still rough stand-ins for the final 3D models.
 
 ## Using it
 
-Press **EJECT**, choose the folder with your radio plays, podcasts or music, and pick a cassette. Every cassette remembers where you stopped.
+Press **EJECT** and choose the folder with your radio plays, podcasts or music. Your cassettes lie on a table: drag to look around, click one to pick it up, and click it again to play it (or double-click right away). Click beside it or right-click to put it back. Every cassette remembers where you stopped.
 
 | | |
 |---|---|
@@ -18,6 +18,8 @@ Press **EJECT**, choose the folder with your radio plays, podcasts or music, and
 | Wind | Hold FF or REW |
 | Volume | Mouse wheel, drag the knob, or arrow up and down |
 | Turn the cassette over | SIDE A/B |
+| Sound | Slide switch on the side: NORMAL is untouched, CrO₂ sounds retro |
+| Settings | Red battery light on the side |
 | Always on top | System tray icon (desktop app) |
 | Quit | OFF, or the system tray icon (desktop app) |
 

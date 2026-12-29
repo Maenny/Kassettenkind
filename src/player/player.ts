@@ -1,6 +1,7 @@
 import { Clicks, type Sound } from '../audio/clicks';
 import { Deck } from '../audio/deck';
 import { openTrack, type OpenTrack } from '../audio/media';
+import { Tone } from '../audio/tone';
 import type { Album } from '../library/types';
 import { settings, store } from '../settings';
 import { flipPosition, splitSides, tapeProgress, type Side } from './sides';
@@ -29,6 +30,7 @@ export class Player {
   private volume!: GainNode;
   private deck!: Deck;
   private clicks!: Clicks;
+  private tone!: Tone;
   private ready: Promise<void> | null = null;
 
   private album: Album | null = null;
@@ -64,7 +66,8 @@ export class Player {
           this.onError(`Could not read "${this.album?.tracks[this.playable[s.first + i]]?.title}"`);
         },
       });
-      this.ready = this.deck.init(this.volume).then(() => this.applySettings());
+      this.tone = new Tone(ctx, this.volume, settings.retro);
+      this.ready = this.deck.init(this.tone.input).then(() => this.applySettings());
     }
     void this.ctx!.resume();
     return this.ready;
@@ -153,7 +156,8 @@ export class Player {
   applySettings() {
     if (!this.ctx) return;
     this.clicks.enabled = settings.buttonSounds;
-    this.deck.setOptions({ effects: settings.tapeEffects, hiss: settings.hiss });
+    this.deck.setOptions({ effects: settings.tapeEffects, hiss: settings.hiss && settings.retro });
+    this.tone.set(settings.retro);
     const two = this.sides.length === 2;
     if (this.album && this.opened.length > 1 && two !== settings.autoReverse) {
       const { index, offset } = this.locate();

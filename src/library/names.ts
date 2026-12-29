@@ -8,7 +8,7 @@ export const baseName = (path: string) => path.slice(path.lastIndexOf('/') + 1);
 export const dirName = (path: string) => (path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '');
 
 /** `Folge 12`, `Episode 3`, `Kapitel 1`: names a part, never an artist. */
-const PART = /^(?:folge|episode|ep|teil|part|kapitel|chapter|track|nr|no|vol|volume|staffel|season)\b\.?\s*#?\d+|^#\d+/i;
+const PART = /^(?:folge|episode|ep|podcast|sendung|teil|part|kapitel|chapter|track|nr|no|vol|volume|staffel|season)\b\.?\s*#?\d+|^#\d+/i;
 
 /**
  * Understands `01 - Title`, `01 Artist - Title`, `1-03 Title`, `Artist - Album - 01 - Title`

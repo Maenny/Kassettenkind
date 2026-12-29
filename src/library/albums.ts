@@ -1,3 +1,4 @@
+import { fold, likeness, LIKELY, pair, parseName, weigher, type Name } from './match';
 import { baseName, dirName, naturalCompare, parseDisc, parseFileName, parseFolderName, type NameInfo } from './names';
 import type { Album, FileEntry, Tags, Track } from './types';
 
@@ -7,6 +8,14 @@ const LONG = 25 * 60;
 
 export const isAudio = (path: string) => AUDIO.test(path) && !baseName(path).startsWith('.');
 export const isImage = (path: string) => IMAGE.test(path) && !baseName(path).startsWith('.');
+
+type Entry = { file: FileEntry; disc: number };
+interface Folder { audio: Entry[]; images: FileEntry[] }
+/** Files that belong on one cassette. `stem` is their common name if they share a folder with others. */
+interface Release { suffix: string; stem: string; entries: Entry[] }
+
+/** Folders that only hold pictures for the folder above. */
+const ART_FOLDER = /^(covers?|artworks?|art|scans?|images?|pictures?|bilder|booklets?)$/i;
 
 /** Folder that forms the album, with `CD1`, `Disc 2` and the like merged into one. */
 function albumFolder(dir: string): { key: string; disc: number } {
@@ -24,97 +33,229 @@ function mostCommon(values: (string | undefined)[]): string | undefined {
   return [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
 }
 
-function pickCover(images: FileEntry[]): FileEntry | null {
-  const rank = (f: FileEntry) => {
-    const n = baseName(f.path).toLowerCase();
-    const i = ['cover', 'folder', 'front'].findIndex((w) => n.startsWith(w));
-    if (i >= 0) return i;
-    if (/front|cover/.test(n)) return 3;
-    return /back|inlay|booklet|cd|disc/.test(n) ? 5 : 4;
-  };
-  return [...images].sort((a, b) => rank(a) - rank(b) || naturalCompare(a.path, b.path))[0] ?? null;
-}
+const withoutExtension = (path: string) => baseName(path).replace(/\.[^.]+$/, '');
 
 /** Groups files into albums. Works on names alone and gets better with tags. */
 export function buildAlbums(files: FileEntry[], tags: Map<string, Tags> = new Map()): Album[] {
-  const folders = new Map<string, { audio: { file: FileEntry; disc: number }[]; images: FileEntry[] }>();
+  const folders = new Map<string, Folder>();
   const folder = (key: string) => {
     let f = folders.get(key);
     if (!f) folders.set(key, (f = { audio: [], images: [] }));
     return f;
   };
   for (const file of files) {
-    const { key, disc } = albumFolder(dirName(file.path));
-    if (isAudio(file.path)) folder(key).audio.push({ file, disc });
-    else if (isImage(file.path)) folder(key).images.push(file);
-  }
-
-  const albums: Album[] = [];
-  for (const [key, { audio, images }] of folders) {
-    if (!audio.length) continue;
-    for (const [suffix, group] of splitFolder(key, audio, tags)) {
-      const single = suffix.startsWith('file:');
-      const fromTags = group.map(({ file }) => tags.get(file.path));
-      const names = group.map(({ file }) => parseFileName(file.path));
-      const folderInfo = parseFolderName(baseName(key));
-
-      const tracks: Track[] = group.map(({ file, disc }, i) => ({
-        file,
-        title: fromTags[i]?.title || names[i].title,
-        disc: disc || fromTags[i]?.disc || names[i].disc || 1,
-        number: fromTags[i]?.track || names[i].number || 0,
-      }));
-      tracks.sort((a, b) => a.disc - b.disc || a.number - b.number || naturalCompare(a.file.path, b.file.path));
-
-      const tagAlbum = mostCommon(fromTags.map((t) => t?.album));
-      const tagArtist = mostCommon(fromTags.map((t) => t?.albumArtist)) ?? mostCommon(fromTags.map((t) => t?.artist));
-      albums.push({
-        id: suffix ? `${key}#${suffix}` : key || '#',
-        title: single
-          ? fromTags[0]?.title || numberedTitle(names[0])
-          : (tagAlbum && (parseDisc(tagAlbum)?.rest || tagAlbum)) || mostCommon(names.map((n) => n.album)) || folderInfo.title || 'Loose tracks',
-        artist: tagArtist || (single && names[0].artist) || folderInfo.artist || mostCommon(names.map((n) => n.artist)) || '',
-        tracks,
-        cover: pickCover(images),
-      });
+    let dir = dirName(file.path);
+    if (isAudio(file.path)) {
+      const { key, disc } = albumFolder(dir);
+      folder(key).audio.push({ file, disc });
+    } else if (isImage(file.path)) {
+      if (ART_FOLDER.test(baseName(dir))) dir = dirName(dir);
+      folder(albumFolder(dir).key).images.push(file);
     }
   }
-  return albums.sort((a, b) => naturalCompare(a.artist, b.artist) || compareInside(a, b));
+
+  const found: Found[] = [];
+  for (const [key, { audio, images }] of folders) {
+    if (!audio.length) continue;
+    const releases = splitFolder(key, audio, images, tags);
+    for (const r of releases) found.push(makeAlbum(key, r, releases.length > 1, tags));
+  }
+  assignCovers(folders, found);
+  return found.map((f) => f.album).sort((a, b) => naturalCompare(a.artist, b.artist) || compareInside(a, b));
 }
+
+// ---- Which files form a cassette? -------------------------------------------
+
+/** `Teil 1`, `Part 2`, `CD1`, `Kapitel 3`, `(1/4)`: a piece of something larger. */
+const PIECE = /[\s_\-.,([]*(?:\b(?:teil|part|pt|cd|disc|disk|seite|side|kapitel|chapter|track|titel)\.?[\s_\-]*(?:\d{1,3}|[a-d])\b|\b\d{1,2}\s*(?:von|of)\s*\d{1,2}\b)[)\]]?/gi;
+const EPISODE = /\b(?:folge|episode|ep|fall|vol|volume)\.?[\s_\-#]*(\d{1,4})\b/i;
+
+/** The name without everything that only tells pieces apart. */
+function stemOf(path: string): string {
+  const name = withoutExtension(path).replace(/_/g, ' ');
+  const stem = name.replace(PIECE, ' ').replace(/\s+/g, ' ').replace(/^[\s\-]+|[\s\-]+$/g, '');
+  if (stem === name.trim()) return stem;
+  // "01 - Title Teil 1", "02 - Title Teil 2": here the leading number counts pieces as well.
+  return stem.replace(/^\d{1,2}[\s.\-]+(?=\D)/, '') || name;
+}
+
+function groupBy(list: Entry[], keyOf: (e: Entry) => string): Map<string, Entry[]> {
+  const groups = new Map<string, Entry[]>();
+  for (const e of list) {
+    const k = keyOf(e);
+    const g = groups.get(k);
+    if (g) g.push(e); else groups.set(k, [e]);
+  }
+  return groups;
+}
+
+/**
+ * Most folders are one album. Several cassettes are assumed only with evidence:
+ * different album tags, different episode numbers, only long recordings, or
+ * pictures that fit individual files.
+ */
+function splitFolder(key: string, audio: Entry[], images: FileEntry[], tags: Map<string, Tags>): Release[] {
+  const whole: Release[] = [{ suffix: '', stem: '', entries: audio }];
+  if (audio.length === 1 || audio.some((a) => a.disc)) return whole;
+
+  const byStem = (list: Entry[]): Release[] =>
+    [...groupBy(list, (e) => fold(stemOf(e.file.path)))].map(([k, entries]) => ({
+      suffix: entries.length > 1 ? `set:${k}` : `file:${baseName(entries[0].file.path)}`,
+      stem: stemOf(entries[0].file.path),
+      entries,
+    }));
+
+  const byTag = groupBy(audio, (e) => albumTag(tags.get(e.file.path)));
+  const untagged = byTag.get('') ?? [];
+  byTag.delete('');
+  if (byTag.size > 1 || (key === '' && byTag.size)) {
+    const tagged = [...byTag].map(([t, entries]): Release => ({ suffix: `album:${t}`, stem: '', entries }));
+    // Untagged files join the album their name resembles most.
+    const names = tagged.map((r) => parseName(r.suffix.slice(6)));
+    const weight = weigher(names);
+    const alone = untagged.filter((e) => {
+      const name = parseName(stemOf(e.file.path));
+      const scores = names.map((n) => likeness(name, n, weight));
+      const best = scores.indexOf(Math.max(...scores));
+      if (scores[best] < LIKELY) return true;
+      tagged[best].entries.push(e);
+      return false;
+    });
+    return [...tagged, ...byStem(alone)];
+  }
+
+  const stems = byStem(audio);
+  if (stems.length < 2) return whole;
+  if (key === '') return stems;
+
+  const long = audio.every((a) => (tags.get(a.file.path)?.duration ?? 0) >= LONG);
+  if (long) return stems;
+
+  const episode = (e: Entry) => baseName(e.file.path).replace(/_/g, ' ').match(EPISODE)?.[1];
+  const numbers = groupBy(audio, (e) => (episode(e) ? String(+episode(e)!) : ''));
+  if (numbers.size > 1 && !numbers.has('')) {
+    return [...numbers].map(([n, entries]) => ({
+      suffix: entries.length > 1 ? `episode:${n}` : `file:${baseName(entries[0].file.path)}`,
+      stem: stemOf(entries[0].file.path),
+      entries,
+    }));
+  }
+
+  // Pictures named after files. Bare numbers do not count: booklet pages are often called 1.jpg, 2.jpg.
+  const pictures = images.filter((i) => !isExtra(i)).map((i) => parseName(withoutExtension(i.path))).filter((n) => n.words.length);
+  const matches = pair(stems.map((s) => parseName(s.stem)), pictures);
+  if (matches.size >= 2 && matches.size >= Math.min(stems.length, pictures.length) * 0.5) return stems;
+  return whole;
+}
+
+// ---- What is it called? -------------------------------------------------------
+
+interface Found { album: Album; folder: string; name: Name; alone: boolean }
+
+/** Tag titles such as "Track 01" say less than the file name. */
+const EMPTY_TITLE = /^(?:track|titel|title|spur|audio|teil|part|kapitel|chapter)?[\s\-_.]*\d*$/i;
+const useful = (title?: string) => (title && !EMPTY_TITLE.test(title) ? title : undefined);
 
 /** Keeps the episode number visible when a single file becomes a cassette. */
 const numberedTitle = (n: NameInfo) =>
   (n.number === undefined || /\d/.test(n.title) ? n.title : `${String(n.number).padStart(2, '0')} - ${n.title}`);
 
+function makeAlbum(key: string, { suffix, stem, entries }: Release, shared: boolean, tags: Map<string, Tags>): Found {
+  const fromTags = entries.map(({ file }) => tags.get(file.path));
+  const names = entries.map(({ file }) => parseFileName(file.path));
+  const folderInfo = parseFolderName(baseName(key));
+
+  const tracks: Track[] = entries.map(({ file, disc }, i) => ({
+    file,
+    title: useful(fromTags[i]?.title) || names[i].title,
+    disc: disc || fromTags[i]?.disc || names[i].disc || 1,
+    number: fromTags[i]?.track || names[i].number || 0,
+  }));
+  tracks.sort((a, b) => a.disc - b.disc || a.number - b.number || naturalCompare(a.file.path, b.file.path));
+
+  const tagAlbum = mostCommon(fromTags.map((t) => t?.album));
+  const tagArtist = mostCommon(fromTags.map((t) => t?.albumArtist)) ?? mostCommon(fromTags.map((t) => t?.artist));
+  const album = tagAlbum && (parseDisc(tagAlbum)?.rest || tagAlbum);
+  const own = stem ? parseFileName(`${stem}.x`) : null;
+  const title = own
+    ? (entries.length === 1 && useful(fromTags[0]?.title)) || numberedTitle(own)
+    : album || mostCommon(names.map((n) => n.album)) || folderInfo.title || 'Loose tracks';
+  const artist = tagArtist || own?.artist || folderInfo.artist || (own && shared && folderInfo.title)
+    || mostCommon(names.map((n) => n.artist)) || '';
+
+  // For finding the cover. File names of a whole album count tracks, so only single recordings use them.
+  const text = own ? `${stem} ${title}` : shared ? title : `${baseName(key)} ${title}`;
+  return {
+    album: { id: suffix ? `${key}#${suffix}` : key || '#', title, artist, tracks, cover: null, coverIsGuess: false },
+    folder: key,
+    name: parseName(text),
+    alone: !shared,
+  };
+}
+
 /** Episodes from one folder follow their file names, because tags often lack the number. */
 function compareInside(a: Album, b: Album): number {
   const [x, y] = [a.tracks[0].file.path, b.tracks[0].file.path];
-  const episodes = a.id.includes('#file:') && b.id.includes('#file:') && dirName(x) === dirName(y);
+  const episodes = a.id.includes('#') && b.id.includes('#') && dirName(x) === dirName(y);
   return episodes ? naturalCompare(x, y) : naturalCompare(a.title, b.title);
 }
 
-type Entry = { file: FileEntry; disc: number };
+// ---- Which picture belongs to it? ----------------------------------------------
 
-/** One folder is one album, except for collections of long episodes and mixed download folders. */
-function splitFolder(key: string, audio: Entry[], tags: Map<string, Tags>): [string, Entry[]][] {
-  const hasDiscs = audio.some((a) => a.disc);
-  if (audio.length === 1 || hasDiscs) return [['', audio]];
+const GENERIC = /^(?:cover|folder|front|frontcover|front cover|albumart.*|album|artwork|image|bild)[\s\-_]*\d{0,2}$/i;
+const EXTRA = /(?:^|[^a-z])(?:back|rueckseite|rückseite|inlay|booklet|inside|innen|label|tray|cd\s*\d*|disc\s*\d*)(?:[^a-z]|$)/i;
+const isGeneric = (f: FileEntry) => GENERIC.test(withoutExtension(f.path));
+const isExtra = (f: FileEntry) => EXTRA.test(withoutExtension(f.path));
 
-  const each = (list: Entry[]): [string, Entry[]][] => list.map((a) => [`file:${baseName(a.file.path)}`, [a]]);
-  const lengths = audio.map((a) => tags.get(a.file.path)?.duration);
-  if (lengths.every((d) => d !== undefined && d >= LONG)) return each(audio);
+function assignCovers(folders: Map<string, Folder>, found: Found[]) {
+  const inFolder = new Map<string, Found[]>();
+  for (const f of found) inFolder.set(f.folder, [...(inFolder.get(f.folder) ?? []), f]);
+  const left = new Map<string, FileEntry[]>();
 
-  const byTag = new Map<string, Entry[]>();
-  for (const a of audio) {
-    const t = albumTag(tags.get(a.file.path));
-    byTag.set(t, [...(byTag.get(t) ?? []), a]);
+  for (const [key, { images }] of folders) {
+    const albums = inFolder.get(key) ?? [];
+    if (!images.length) continue;
+    if (albums.length === 1) {
+      const [a] = albums;
+      a.album.cover = bestForOne(images, a.name);
+      left.set(key, []);
+      continue;
+    }
+    const named = images.filter((i) => !isGeneric(i) && !isExtra(i));
+    left.set(key, match(albums, named));
+    // One cassette and one picture remain: they most likely belong together.
+    const open = albums.filter((a) => !a.album.cover);
+    const rest = left.get(key)!;
+    if (albums.length > 1 && open.length === 1 && rest.length === 1) {
+      open[0].album.cover = rest[0];
+      open[0].album.coverIsGuess = true;
+      left.set(key, []);
+    }
+    // A general picture of the folder is better than nothing, but worse than one inside the file.
+    const general = images.filter(isGeneric).sort((a, b) => naturalCompare(a.path, b.path))[0];
+    for (const a of albums) if (!a.album.cover && general) Object.assign(a.album, { cover: general, coverIsGuess: true });
   }
-  const loose = byTag.get('') ?? [];
-  if (byTag.size > 1 || key === '') {
-    byTag.delete('');
-    // Untagged files beside one tagged album most likely belong to it.
-    if (key !== '' && byTag.size === 1) return [['', audio]];
-    return [...[...byTag].map(([t, list]): [string, Entry[]] => [`album:${t}`, list]), ...each(loose)];
+
+  // Pictures collected in a folder above, for example Series/covers/012.jpg.
+  for (const [key, images] of [...left].sort((a, b) => b[0].length - a[0].length)) {
+    if (!images.length) continue;
+    const below = found.filter((f) => (!f.album.cover || f.album.coverIsGuess) && f.folder !== key && (key === '' || f.folder.startsWith(`${key}/`)));
+    if (below.length) match(below, images);
   }
-  return [['', audio]];
+}
+
+/** Gives every album its most likely picture and returns the pictures nobody took. */
+function match(albums: Found[], images: FileEntry[]): FileEntry[] {
+  const pairs = pair(albums.map((a) => a.name), images.map((i) => parseName(withoutExtension(i.path))));
+  for (const [i, j] of pairs) Object.assign(albums[i].album, { cover: images[j], coverIsGuess: false });
+  const taken = new Set(pairs.values());
+  return images.filter((_, j) => !taken.has(j));
+}
+
+function bestForOne(images: FileEntry[], name: Name): FileEntry {
+  const weight = weigher([name]);
+  const score = (f: FileEntry) =>
+    (isGeneric(f) ? 2 : 0) + (/front|cover/i.test(baseName(f.path)) ? 1 : 0) - (isExtra(f) ? 4 : 0)
+    + likeness(name, parseName(withoutExtension(f.path)), weight);
+  return [...images].sort((a, b) => score(b) - score(a) || naturalCompare(a.path, b.path))[0];
 }

@@ -103,13 +103,13 @@ class Tape extends AudioWorkletProcessor {
           const gain = (fade * (speed > 1.5 ? Math.max(0.22, 1.5 / speed) : 1)) / taps;
           l *= gain;
           r *= gain;
-          if (this.effects && this.hiss && speed < 1.5) {
+          if (this.hiss && speed < 1.5) {
             this.noise += (Math.random() * 2 - 1 - this.noise) * 0.55;
             const h = this.noise * 0.0035 * fade;
             l += h;
             r += h;
           }
-          const wow = this.effects && speed < 1.5
+          const wow = this.hiss && speed < 1.5
             ? 1 + 0.0011 * Math.sin(this.clock * 4.1) + 0.0004 * Math.sin(this.clock * 41)
             : 1;
           this.pos += this.rate * wow * step;

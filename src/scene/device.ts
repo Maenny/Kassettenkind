@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { HAND_FONT, LOGO_FONT, handwritten } from '../fonts';
 
-export type ButtonId = 'rew' | 'play' | 'ff' | 'stop' | 'eject' | 'flip' | 'volume' | 'off';
+export type ButtonId = 'rew' | 'play' | 'ff' | 'stop' | 'eject' | 'flip' | 'volume' | 'off' | 'settings' | 'tone';
 
 /** What the tape is doing, so that reels and arrow can show it. */
 export interface TapeLook { rate: number; progress: number; sideB: boolean }
@@ -19,6 +19,7 @@ export interface Device {
   setCassette(label: { title: string; side: string } | null): void;
   setTape(look: TapeLook): void;
   setVolume(v: number): void;
+  setHover(id: ButtonId | null): void;
   /** Advances animations. Returns true while something is still moving. */
   update(dt: number): boolean;
 }
@@ -72,6 +73,19 @@ function twoLines(text: string): string[] {
     if (d < diff) { diff = d; best = i; }
   }
   return [words.slice(0, best).join(' '), words.slice(best).join(' ')];
+}
+
+function haloTexture(): THREE.Texture {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const c = canvas.getContext('2d')!;
+  const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,.9)');
+  g.addColorStop(0.35, 'rgba(255,255,255,.28)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = g;
+  c.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(canvas);
 }
 
 function hub(white: THREE.Material): THREE.Group {
@@ -153,7 +167,7 @@ export function createDevice(): Device {
   }).mesh, WX, 2.22, 1.67);
 
   // Controls
-  interface Control { mesh: THREE.Object3D; axis: 'y' | 'z'; up: number; down: number; on: boolean }
+  interface Control { mesh: THREE.Object3D; axis: 'x' | 'y' | 'z'; up: number; down: number; on: boolean }
   const controls = new Map<ButtonId, Control>();
   const owner = new Map<THREE.Object3D, ButtonId>();
   const caption = (text: string, x: number, y: number, z: number, color = '#2b2c30') =>
@@ -191,6 +205,42 @@ export function createDevice(): Device {
     owner.set(ridge, 'volume');
   }
   caption('VOLUME', 3.7, 3.75, 1.53);
+
+  // Right side: battery light (settings) and tape switch
+  const SX = 6.5;
+  const sideCaption = (text: string, y: number, h = 0.42) => {
+    const m = put(new Print(2.4, h, (c, w, hh) => { c.fillStyle = '#f4ecd8'; fitText(c, text, 'sans-serif', hh * 0.86, w, w / 2, hh / 2); }).mesh, SX + 0.01, y, 0);
+    m.rotation.y = Math.PI / 2;
+  };
+  const glow = new THREE.MeshStandardMaterial({ color: 0xa01410, emissive: 0xff2a18, emissiveIntensity: 0.25, roughness: 0.25 });
+  const led = put(new THREE.Group(), SX, 1.75, 0);
+  const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.14, 32), dark);
+  bezel.rotation.z = Math.PI / 2;
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.42, 32, 16), glow);
+  lamp.scale.x = 0.7;
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: haloTexture(), color: 0xff3a20, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending,
+  }));
+  halo.scale.setScalar(3.4);
+  halo.position.x = 0.5;
+  halo.raycast = () => {};
+  halo.visible = false;
+  led.add(bezel, lamp, halo);
+  controls.set('settings', { mesh: led, axis: 'x', up: SX, down: SX - 0.12, on: false });
+  owner.set(bezel, 'settings');
+  owner.set(lamp, 'settings');
+  sideCaption('BATT', 0.85);
+
+  const slot = put(box(0.1, 1.9, 0.75, 0.04, dark), SX, -1.75, 0);
+  const slider = put(new THREE.Group(), SX + 0.12, -2.25, 0);
+  slider.add(box(0.34, 0.8, 0.95, 0.08, silver));
+  for (const y of [-0.2, 0, 0.2]) put(box(0.06, 0.06, 0.8, 0.02, dark), 0.18, y, 0, slider);
+  controls.set('tone', { mesh: slider, axis: 'y', up: -2.25, down: -1.25, on: false });
+  owner.set(slot, 'tone');
+  slider.children.forEach((m) => owner.set(m, 'tone'));
+  sideCaption('CrO₂', -0.42);
+  sideCaption('NORMAL', -3.08);
+  let hover = 0, hoverGoal = 0;
 
   let look: TapeLook = { rate: 0, progress: 0, sideB: false };
   const wind = () => {
@@ -236,6 +286,7 @@ export function createDevice(): Device {
       arrow.rotation.z = look.sideB ? Math.PI : 0;
       wind();
     },
+    setHover(id) { hoverGoal = id === 'settings' ? 1 : 0; },
     setVolume(v) { wheel.rotation.z = 1.2 - v * 2.4; },
     update(dt) {
       let moving = false;
@@ -245,6 +296,14 @@ export function createDevice(): Device {
         p[c.axis] += (goal - p[c.axis]) * Math.min(1, dt * 28);
         if (Math.abs(goal - p[c.axis]) < 0.002) p[c.axis] = goal;
         else moving = true;
+      }
+      if (hover !== hoverGoal) {
+        hover += (hoverGoal - hover) * Math.min(1, dt * 14);
+        if (Math.abs(hoverGoal - hover) < 0.01) hover = hoverGoal;
+        glow.emissiveIntensity = 0.25 + hover * 2.6;
+        halo.material.opacity = hover * 0.75;
+        halo.visible = hover > 0;
+        moving = true;
       }
       // Tape speed is the same everywhere, so the fuller reel turns slower.
       const way = (look.sideB ? 1 : -1) * look.rate * dt * 1.9;

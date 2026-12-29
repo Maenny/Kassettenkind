@@ -31,4 +31,6 @@ export interface Album {
   artist: string;
   tracks: Track[];
   cover: FileEntry | null;
+  /** The picture may be wrong, so one inside the audio file is preferred. */
+  coverIsGuess: boolean;
 }

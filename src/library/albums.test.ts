@@ -99,3 +99,93 @@ describe('albums', () => {
     expect(new Set(list.map((a) => a.id)).size).toBe(3);
   });
 });
+
+describe('several radio plays in one folder', () => {
+  /** Shows which picture each cassette got. */
+  const covers = (paths: string[], tags: Record<string, Tags> = {}) =>
+    Object.fromEntries(build(paths, tags).map((a) => [a.title, a.cover?.path.split('/').pop() ?? null]));
+
+  it('matches pictures by title', () => {
+    expect(covers([
+      'H/Der grüne Reiter.mp3', 'H/Das Geisterschiff.mp3', 'H/Die Schlucht der Wölfe.mp3',
+      'H/geisterschiff_cover.jpg', 'H/Schlucht der Woelfe.png', 'H/der-gruene-reiter-front.jpg',
+    ])).toEqual({
+      'Der grüne Reiter': 'der-gruene-reiter-front.jpg', 'Das Geisterschiff': 'geisterschiff_cover.jpg',
+      'Die Schlucht der Wölfe': 'Schlucht der Woelfe.png',
+    });
+  });
+
+  it('matches pictures by episode number', () => {
+    expect(covers([
+      'S/Die Bande - Folge 1 - Der Turm.mp3', 'S/Die Bande - Folge 2 - Der See.mp3', 'S/Die Bande - Folge 11 - Das Moor.mp3',
+      'S/001.jpg', 'S/002.jpg', 'S/011.jpg',
+    ])).toEqual({ 'Folge 1 - Der Turm': '001.jpg', 'Folge 2 - Der See': '002.jpg', 'Folge 11 - Das Moor': '011.jpg' });
+  });
+
+  it('trusts the words when only they differ, not the series name', () => {
+    expect(covers([
+      'S/Die Bande - Der Turm.mp3', 'S/Die Bande - Der See.mp3', 'S/Die Bande - Das Moor.mp3',
+      'S/Die Bande - Das Moor (Cover).jpg', 'S/Die Bande - Der Turm (Cover).jpg',
+    ])).toEqual({ 'Der Turm': 'Die Bande - Der Turm (Cover).jpg', 'Das Moor': 'Die Bande - Das Moor (Cover).jpg', 'Der See': null });
+  });
+
+  it('forgives small typos', () => {
+    expect(covers(['H/Das Geisterschif.mp3', 'H/Der Leuchtturm.mp3', 'H/Geisterschiff.jpg', 'H/Leuchturm.jpg']))
+      .toEqual({ 'Das Geisterschif': 'Geisterschiff.jpg', 'Der Leuchtturm': 'Leuchturm.jpg' });
+  });
+
+  it('keeps the parts of one play together', () => {
+    const list = build([
+      'S/Folge 1 - Der Turm Teil 1.mp3', 'S/Folge 1 - Der Turm Teil 2.mp3', 'S/Folge 2 - Der See Teil 1.mp3',
+      'S/Folge 2 - Der See Teil 2.mp3', 'S/Folge 2.jpg', 'S/Folge 1.jpg',
+    ]);
+    expect(list.map((a) => [a.title, a.tracks.length, a.cover?.path])).toEqual([
+      ['Folge 1 - Der Turm', 2, 'S/Folge 1.jpg'], ['Folge 2 - Der See', 2, 'S/Folge 2.jpg'],
+    ]);
+  });
+
+  it('keeps long parts of one play together', () => {
+    const p = ['S/Der Turm - Teil 1.mp3', 'S/Der Turm - Teil 2.mp3', 'S/Der See.mp3'];
+    const list = build(p, Object.fromEntries(p.map((x) => [x, { duration: 2400 }])));
+    expect(list.map((a) => [a.title, a.tracks.length])).toEqual([['Der See', 1], ['Der Turm', 2]]);
+  });
+
+  it('uses the folder as the name of the series', () => {
+    expect(build(['Die Bande/Folge 1 - Der Turm.mp3', 'Die Bande/Folge 2 - Der See.mp3'])[0].artist).toBe('Die Bande');
+  });
+
+  it('finds pictures in a folder above', () => {
+    expect(covers([
+      'S/001 - Der Turm/01.mp3', 'S/001 - Der Turm/02.mp3', 'S/002 - Der See/01.mp3', 'S/002 - Der See/02.mp3',
+      'S/Covers/002.jpg', 'S/Covers/Der Turm.jpg',
+    ])).toEqual({ '001 - Der Turm': 'Der Turm.jpg', '002 - Der See': '002.jpg' });
+  });
+
+  it('gives the last picture to the last cassette, but only as a guess', () => {
+    const list = build(['H/Der Turm.mp3', 'H/Der See.mp3', 'H/Das Moor.mp3', 'H/Turm.jpg', 'H/Moor.jpg', 'H/scan0815.jpg']);
+    expect(list.find((a) => a.title === 'Der See')).toMatchObject({ cover: { path: 'H/scan0815.jpg' }, coverIsGuess: true });
+    expect(list.find((a) => a.title === 'Der Turm')?.coverIsGuess).toBe(false);
+  });
+
+  it('uses a general folder picture only as a guess', () => {
+    const list = build(['H/Folge 1 - A.mp3', 'H/Folge 2 - B.mp3', 'H/folder.jpg']);
+    expect(list.every((a) => a.cover?.path === 'H/folder.jpg' && a.coverIsGuess)).toBe(true);
+  });
+
+  it('does not split a music album because of booklet scans', () => {
+    const list = build(['LP/01 - A Song.mp3', 'LP/02 - Another.mp3', 'LP/1.jpg', 'LP/2.jpg', 'LP/front.jpg', 'LP/back.jpg']);
+    expect(list).toHaveLength(1);
+    expect(list[0].cover?.path).toBe('LP/front.jpg');
+  });
+
+  it('adds untagged files to the album they resemble', () => {
+    const p = ['D/a.mp3', 'D/b.mp3', 'D/Das Geisterschiff 2.mp3'];
+    const list = build(p, { [p[0]]: { album: 'Das Geisterschiff' }, [p[1]]: { album: 'Der Turm' } });
+    expect(list.map((a) => [a.title, a.tracks.length])).toEqual([['Das Geisterschiff', 2], ['Der Turm', 1]]);
+  });
+
+  it('ignores empty tag titles', () => {
+    expect(build(['H/Der Turm.mp3', 'H/Der See.mp3', 'H/Turm.jpg', 'H/See.jpg'], { 'H/Der Turm.mp3': { title: 'Track 01' } })
+      .map((a) => a.title)).toContain('Der Turm');
+  });
+});

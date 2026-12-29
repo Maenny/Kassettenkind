@@ -1,3 +1,4 @@
+import { invoke } from '@tauri-apps/api/core';
 import type { FileEntry } from '../library/types';
 import { isAudio, isImage } from '../library/albums';
 import { isDesktop } from './desktop';
@@ -106,18 +107,16 @@ const web: LibraryAccess = {
 
 interface Listing { name: string; files: { path: string; size: number }[] }
 
+/** A file in the chosen folder, read by the program. */
+export const desktopFile = ({ path, size }: { path: string; size: number }): FileEntry => ({
+  path,
+  size,
+  read: async (start, end) => new Uint8Array(await invoke<ArrayBuffer>('read_file', { path, start, end: Math.min(end, size) })),
+});
+
 async function desktopCall(command: string): Promise<Library | null> {
-  const { invoke } = await import('@tauri-apps/api/core');
   const list = await invoke<Listing | null>(command);
-  return list && {
-    name: list.name,
-    files: list.files.filter((f) => wanted(f.path)).map(({ path, size }) => ({
-      path,
-      size,
-      read: async (start: number, end: number) =>
-        new Uint8Array(await invoke<ArrayBuffer>('read_file', { path, start, end: Math.min(end, size) })),
-    })),
-  };
+  return list && { name: list.name, files: list.files.filter((f) => wanted(f.path)).map(desktopFile) };
 }
 
 const desktopAccess: LibraryAccess = {

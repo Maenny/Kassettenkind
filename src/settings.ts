@@ -1,14 +1,17 @@
 export interface Settings {
-  /** Speed ramps, flutter and other tape behaviour. */
+  /** Motor speeding up and winding down. */
   tapeEffects: boolean;
+  /** Hiss and flutter. Only in CrO2 position, NORMAL is untouched. */
   hiss: boolean;
+  /** Position of the tape switch: false is NORMAL, true the retro sound. */
+  retro: boolean;
   buttonSounds: boolean;
   /** Two sides with automatic direction change. Off: albums play straight through. */
   autoReverse: boolean;
   volume: number;
 }
 
-const DEFAULTS: Settings = { tapeEffects: true, hiss: true, buttonSounds: true, autoReverse: true, volume: 0.8 };
+const DEFAULTS: Settings = { tapeEffects: true, hiss: true, retro: false, buttonSounds: true, autoReverse: true, volume: 0.8 };
 
 /** Reading and writing can fail in private windows; the player must work anyway. */
 export const store = {
