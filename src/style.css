@@ -1,0 +1,12 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+body { display: flex; flex-direction: column; font: 15px/1.4 system-ui, sans-serif; user-select: none; }
+#stage { flex: 1; min-height: 0; display: grid; }
+#device { width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+
+/* Website only: the player lies on a table instead of the desktop. */
+body.web { background: radial-gradient(circle at 50% 40%, #7a5236, #3a2417 75%); color: #f4e6c8; }
+#bar { display: flex; gap: 16px; align-items: center; justify-content: center; flex-wrap: wrap; padding: 14px 20px 22px; }
+#bar[hidden] { display: none; }
+#bar p { margin: 0; opacity: .8; }
+#bar button { font: inherit; font-weight: 600; color: #2a1a10; background: #f0902f; border: 0; border-radius: 6px; padding: 9px 16px; cursor: pointer; }
+#bar button:focus-visible { outline: 3px solid #f4e6c8; outline-offset: 2px; }

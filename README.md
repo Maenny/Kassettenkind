@@ -1,2 +1,25 @@
 # Kassettenkind
-A fun radioplay and podcast player with a retro UI
+
+A fun radioplay and podcast player with a retro UI: a 3D cassette player that lies directly on your desktop, or runs in the browser.
+
+**Status:** early prototype (milestone 1). There is no music playback yet, only a rough block with a Play button and a placeholder motor sound.
+
+## Try it
+
+- **Rotate:** right-drag (in the browser, left-drag works too)
+- **Move the player:** left-drag (desktop app)
+- **Reset the view:** double-click
+- **Quit, always on top:** icon in the system tray (desktop app)
+
+## Development
+
+Needs Node.js 22 or newer. The desktop app also needs [Rust and the Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
+
+```sh
+npm install
+npm run dev          # website at http://localhost:5173
+npm run tauri dev    # desktop app
+npm run tauri build  # Windows installer
+```
+
+The requirements and all decisions are in [ANFORDERUNGEN.md](ANFORDERUNGEN.md) (German).
