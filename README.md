@@ -6,7 +6,7 @@ A fun radioplay and podcast player with a retro UI: a 3D cassette player that li
 
 ## Try it
 
-- **Rotate:** right-drag (in the browser, left-drag works too)
+- **Rotate:** right-drag or Ctrl + left-drag (in the browser, plain left-drag works too)
 - **Move the player:** left-drag (desktop app)
 - **Reset the view:** double-click
 - **Quit:** red OFF button on the player, or the system tray icon (desktop app)

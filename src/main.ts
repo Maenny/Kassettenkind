@@ -5,17 +5,13 @@ import { MiniPlayer } from './platform/miniplayer';
 import { createDevice } from './scene/device';
 import { DeviceView } from './scene/view';
 
-const text = navigator.language.startsWith('de')
-  ? {
-      out: 'Gerät herauslösen', back: 'Zurück auf den Tisch', blocked: 'Der Browser hat das Fenster blockiert.',
-      hint: 'Ziehen dreht das Gerät, Doppelklick stellt es zurück. Die orange Taste ist Play.',
-      open: 'Dieser Tab muss offen bleiben, solange der Mini-Player läuft.',
-    }
-  : {
-      out: 'Pop out player', back: 'Back to the table', blocked: 'Your browser blocked the window.',
-      hint: 'Drag to rotate, double-click to reset. The orange button is Play.',
-      open: 'Keep this tab open while the mini player is running.',
-    };
+const text = {
+  out: 'Pop out player',
+  back: 'Back to the table',
+  blocked: 'Your browser blocked the window.',
+  hint: 'Drag to rotate, double-click to reset.',
+  open: 'Keep this tab open while the mini player is running.',
+};
 
 await loadFonts();
 

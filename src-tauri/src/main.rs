@@ -34,14 +34,8 @@ fn main() {
             let window = builder.build()?;
             hit_test::watch(window.clone());
 
-            let german = sys_locale::get_locale().is_some_and(|l| l.starts_with("de"));
-            let (top_label, quit_label) = if german {
-                ("Immer im Vordergrund", "Beenden")
-            } else {
-                ("Always on top", "Quit")
-            };
-            let top = CheckMenuItem::with_id(app, "top", top_label, true, false, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", quit_label, true, None::<&str>)?;
+            let top = CheckMenuItem::with_id(app, "top", "Always on top", true, false, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&top, &quit])?;
             TrayIconBuilder::new()
                 .icon(app.default_window_icon().expect("icon").clone())

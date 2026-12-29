@@ -3,8 +3,8 @@
 Lebendes Arbeitsdokument. Es gilt immer der Stand in dieser Datei.
 
 - **Stand:** 29.12.2026
-- **Phase:** M1, Prototyp
-- **Nächster Schritt:** Prototyp auf einem echten Windows-PC testen (FEN-1, FEN-2, FEN-5)
+- **Phase:** M2, Ton und lokale Dateien
+- **Nächster Schritt:** Lokale Dateien einlesen und mit Bandeffekt abspielen
 - **Repository:** https://github.com/Maenny/Kassettenkind
 
 **Status:** `offen` · `in Arbeit` · `fertig` · `später`
@@ -67,7 +67,7 @@ Ein einfacher Audio-Player für lokale Hörspiele, Podcasts und Musik, dessen Ob
 | HSP-1 | Jede Kassette merkt sich ihre eigene Position. Nach dem Einlegen geht es genau dort weiter | M | offen |
 | HSP-2 | Lange Einzeldateien von mehreren Stunden starten sofort und bleiben beim Spulen flüssig | M | offen |
 | HSP-3 | Kapitelmarken aus MP3 und M4A/M4B lesen und wie Tracks behandeln. M4B ist ein unterstütztes Format | M | offen |
-| HSP-4 | Einzeldatei teilen: an der Kapitelmarke nahe der Mitte, sonst an einer Sprechpause nahe der Mitte, sonst genau in der Mitte | M | offen |
+| ~~HSP-4~~ | ~~Einzeldatei in zwei Seiten teilen~~ | entfällt, siehe BND-5 | |
 | HSP-5 | Kurz drücken bei Dateien ohne Kapitel: 30 Sekunden vor oder zurück | M | offen |
 | HSP-6 | Serien erkennen und nach Folgennummer sortieren (`Folge 012`, `012 - Titel`, Podcast-Datum) | M | offen |
 | HSP-7 | Am Bandwickel in der Hülle ist zu sehen, wie weit eine Kassette gehört ist | S | offen |
@@ -94,7 +94,7 @@ Ein einfacher Audio-Player für lokale Hörspiele, Podcasts und Musik, dessen Ob
 | BND-2 | Am Ende von Seite A: Klack, Laufrichtung dreht, Seite B startet automatisch | M | offen |
 | BND-3 | Am Ende von Seite B: Band stoppt, die Taste springt heraus | M | offen |
 | BND-4 | Seitenwechsel ist abschaltbar, dann läuft das Album ohne Pause durch | M | offen |
-| BND-5 | Alben mit nur einem Track (Mix, Hörspiel): siehe HSP-4 | S | offen |
+| BND-5 | Alben mit nur einem Track laufen am Stück durch, ohne Seiten und Richtungswechsel | M | offen |
 
 ### MOD – 3D-Modelle
 
@@ -127,11 +127,11 @@ Ein einfacher Audio-Player für lokale Hörspiele, Podcasts und Musik, dessen Ob
 
 | ID | Anforderung | Prio | Status |
 |---|---|---|---|
-| FEN-1 | Kein Rahmen, kein Hintergrund, nur das Gerät ist sichtbar | M | in Arbeit |
-| FEN-2 | Klicks neben dem Gerät gehen an den Desktop oder das Programm dahinter | M | in Arbeit |
+| FEN-1 | Kein Rahmen, kein Hintergrund, nur das Gerät ist sichtbar | M | fertig |
+| FEN-2 | Klicks neben dem Gerät gehen an den Desktop oder das Programm dahinter | M | fertig |
 | FEN-3 | Verhält sich wie ein normales Fenster und kann überdeckt werden | M | offen |
 | FEN-4 | Option „Immer im Vordergrund“, standardmäßig aus | M | in Arbeit |
-| FEN-5 | Gerät verschieben und drehen, ohne dass sich beides stört (F-2) | M | in Arbeit |
+| FEN-5 | Verschieben mit der linken Maustaste, Drehen mit der rechten oder mit Strg + linker Maustaste | M | fertig |
 | FEN-6 | Größe einstellbar, Position wird gemerkt | M | offen |
 | FEN-7 | Symbol im Infobereich: Anzeigen, Sammlung, Einstellungen, Beenden | S | in Arbeit |
 | FEN-8 | Off-Taste am Gerät beendet das Programm: Band läuft aus, dann schließt es. Löst erst beim Loslassen aus. Auf der Webseite stoppt sie die Wiedergabe und schließt den Mini-Player | M | in Arbeit |
@@ -142,22 +142,23 @@ Die Bibliothek ist eine Sammlung echter 3D-Kassetten, in der man stöbert. Sie i
 
 | ID | Anforderung | Prio | Status |
 |---|---|---|---|
-| REG-1 | Eigenes Fenster mit einer 3D-Szene, in der jedes Album als Kassettenhülle steht | M | offen |
+| REG-1 | Eigenes Fenster mit einer 3D-Szene: Die Kassetten liegen flach in schrägen Reihen auf einer dunklen Fläche, von oben gesehen, mit hartem Licht und Schatten (Stimmungsbild) | M | offen |
 | REG-2 | Front der Einlegekarte im Format 65 × 102 mm: oben das quadratische Cover, darunter rund 37 mm mit KASSETTENKIND-Logo | M | offen |
 | REG-3 | Farben des Logofelds werden aus dem Cover abgeleitet | M | offen |
-| REG-4 | Rücken mit Künstler und Album, im Regal lesbar | M | offen |
+| REG-4 | Rücken mit Künstler und Album, sichtbar beim Drehen der Hülle | M | offen |
 | REG-5 | Mehrere Layoutvarianten, je Album dauerhaft gleich zugeordnet | S | offen |
 | REG-6 | Das Kassettenetikett passt zur Hülle und zeigt Seite A oder B | S | offen |
-| REG-7 | Auswahl: Hülle öffnet sich, die Kassette kommt heraus und wird ins Gerät eingelegt (MOD-5) | M | offen |
+| REG-7 | Erster Klick: Die Kassette kommt nach vorne, alle anderen werden unscharf. Zweiter Klick: Sie wird ins Gerät geladen (MOD-5) | M | offen |
 | REG-8 | Suche sowie Sortierung nach Künstler, Album und Jahr. Die Kassetten ordnen sich in der Szene um | S | offen |
 | REG-9 | Bleibt auch bei 1.000 Alben flüssig | M | offen |
 | REG-10 | 3D-Modell der Hülle: durchsichtiger Kunststoff, beweglicher Deckel, Einlegekarte und Kassette als eigene Teile | M | offen |
 | REG-11 | Die Textur der Einlegekarte (Front, Rücken, Rückseite) wird je Album erzeugt, das Cover ersetzt darin einen festen Bereich | M | offen |
-| REG-12 | Stöbern: durch die Sammlung scrollen, die Hülle unter der Maus rückt ein Stück heraus | M | offen |
-| REG-13 | Hülle herausnehmen, drehen und von allen Seiten ansehen, dann zurückstellen oder einlegen | M | offen |
+| REG-12 | Stöbern: durch die liegende Sammlung scrollen, die Kassette unter der Maus hebt sich leicht an | M | offen |
+| REG-13 | Die nach vorne geholte Hülle lässt sich drehen. Klick daneben oder Esc legt sie zurück | M | offen |
 | REG-14 | Rückseite der Hülle mit Trackliste, getrennt nach Seite A und B | S | offen |
 | REG-15 | Die gerade eingelegte Kassette fehlt in ihrer Hülle, nach dem Auswerfen kehrt sie zurück | S | offen |
 | REG-16 | Der Albumtitel steht wie mit Filzstift geschrieben auf dem Kassettenetikett. Lange Titel werden kleiner oder zweizeilig, Umlaute und ß funktionieren | M | offen |
+| REG-17 | Abwechslung wie im Stimmungsbild: Alben mit Cover liegen als Hülle, Alben ohne Cover als farbige Kassette mit handschriftlichem Etikett (Vorschlag) | S | offen |
 
 ### EIN – Einstellungen
 
@@ -166,7 +167,7 @@ Die Bibliothek ist eine Sammlung echter 3D-Kassetten, in der man stöbert. Sie i
 | EIN-1 | Bibliotheksordner wählen und neu einlesen | M | offen |
 | EIN-2 | Schalter für die Effekte aus SND und BND | M | offen |
 | EIN-3 | Modell, Farbe, Größe und Vordergrund-Option | M | offen |
-| EIN-4 | Sprache: Deutsch und Englisch | S | offen |
+| EIN-4 | Alle Texte für Endnutzer auf Englisch (Programm, Webseite, README). Dieses Dokument bleibt deutsch | M | in Arbeit |
 
 ### DST – Auslieferung
 
@@ -251,7 +252,7 @@ kassettenkind/
 | ~~E-3~~ | 29.12.2026 | ~~Geräusche werden selbst aufgenommen~~ | Ersetzt durch E-13 |
 | E-4 | 29.12.2026 | Öffentliches GitHub-Repo | |
 | E-5 | 29.12.2026 | 3D-Modelle entstehen per Skript in Blender | Reproduzierbar, versionierbar |
-| E-6 | 29.12.2026 | **Vorschlag:** Tauri statt Electron, endgültig nach M1 | Electron 45 belegt leer 358 MB entpackt, rund 110 MB komprimiert. Tauri nutzt das vorhandene WebView2 |
+| E-6 | 29.12.2026 | Tauri statt Electron, bestätigt in E-19 | Electron 45 belegt leer 358 MB entpackt, rund 110 MB komprimiert. Tauri nutzt das vorhandene WebView2 |
 | E-7 | 29.12.2026 | Eigene Gerätedesigns, die Marke „Walkman“ wird nicht verwendet | Marke und Designs von Sony |
 | E-8 | 29.12.2026 | Die Bibliothek besteht aus 3D-Kassetten, das Cover ersetzt einen Teil der Textur | Soll sich anfühlen wie das Stöbern in der eigenen Sammlung |
 | E-9 | 29.12.2026 | Die Webseite ist fester Bestandteil, deshalb three.js statt Godot | Musikformate, Ton und Dateizugriff sind im Browser direkt nutzbar. Godot bräuchte eine Erweiterung für FLAC/AAC/Opus und eigenes JavaScript für die Ordnerwahl |
@@ -263,6 +264,8 @@ kassettenkind/
 | E-15 | 29.12.2026 | Hörspiele und Podcasts sind der Schwerpunkt, Musik ohne Abstriche | siehe HSP |
 | E-16 | 29.12.2026 | Logo in Righteous, Etiketten in TrashHand (Ersatz: Permanent Marker) | |
 | E-17 | 29.12.2026 | Webseite geht erst mit der Beta online | |
+| E-18 | 29.12.2026 | Die Sammlung besteht aus schräg angeordneten, liegenden Kassetten. Klick holt nach vorne, zweiter Klick lädt | Stimmungsbild |
+| E-19 | 29.12.2026 | Tauri ist bestätigt, das transparente Fenster funktioniert unter Windows | Test auf echtem PC |
 
 ---
 
@@ -270,16 +273,16 @@ kassettenkind/
 
 | Nr. | Frage | Vorschlag |
 |---|---|---|
-| ~~F-1~~ | ~~Wie teilen wir Alben mit nur einem langen Track?~~ | Entschieden, siehe HSP-4 |
-| F-2 | Wie unterscheiden wir Verschieben und Drehen? | Linke Maustaste verschiebt, rechte dreht |
+| ~~F-1~~ | ~~Wie teilen wir Alben mit nur einem langen Track?~~ | Entschieden, siehe BND-5 |
+| ~~F-2~~ | ~~Wie unterscheiden wir Verschieben und Drehen?~~ | Entschieden, siehe FEN-5 |
 | F-3 | Welche Lizenz? | MIT für den Code, CC BY 4.0 für die selbst erstellten Modelle und Texturen. Ausdrücklich ausgenommen: Geräusche und Schriften, sie behalten ihre eigenen Lizenzen |
 | F-4 | Projektsprache im Repo? | README auf Englisch, dieses Dokument auf Deutsch |
 | ~~F-5~~ | ~~Godot 4 statt three.js + Tauri?~~ | Entschieden, siehe E-9 |
-| F-6 | Wie wird die Sammlung präsentiert? | Regal mit sichtbaren Rücken. Alternativen: Kassettenkoffer oder Schublade zum Durchblättern |
-| F-7 | Enthält TrashHand Umlaute und ß? | Prüfen, sobald die Datei in `src/fonts` liegt. Fehlende Zeichen kommen automatisch aus Permanent Marker |
+| ~~F-6~~ | ~~Wie wird die Sammlung präsentiert?~~ | Entschieden, siehe E-18 |
+| ~~F-7~~ | ~~Enthält TrashHand Umlaute und ß?~~ | Umlaute ja. ß und æ werden als „ss“ und „ae“ geschrieben. ø, # und + sind leer und kommen aus Permanent Marker |
 | ~~F-8~~ | ~~Sind Hörspiele und Podcasts der Schwerpunkt?~~ | Entschieden, siehe E-15 |
-| F-9 | Podcasts nur als lokale Dateien oder auch per Abo (RSS)? | Version 1.0 nur lokale Dateien. Abos später und zunächst nur im Programm, da viele Feeds im Browser gesperrt sind |
-| F-10 | Welche SFX-Bibliothek, und erlaubt sie die Dateien in einem öffentlichen Repo? | Lizenztext prüfen, bevor die erste Datei hochgeladen wird (R-10) |
+| ~~F-9~~ | ~~Podcasts nur als lokale Dateien oder auch per Abo?~~ | Entschieden: zuerst lokale Dateien, Abos und Streaming später |
+| F-10 | Woher kommen die Geräusche, und erlaubt die Lizenz ein öffentliches Repo? | Freie Geräusche (am besten CC0) oder eigene Aufnahmen. Bis dahin synthetische Platzhalter |
 
 ---
 
@@ -292,7 +295,7 @@ kassettenkind/
 | R-3 | Tauri zeigt unter Linux Darstellungsfehler (WebKitGTK) | Vor dem Linux-Start eigener Test. Rückfallebene: Electron nur für Linux |
 | R-4 | Windows warnt vor dem unsignierten Programm | In der README erklären, Signatur später prüfen |
 | R-5 | Lange Tracks brauchen dekodiert viel Speicher | Abschnittsweise dekodieren, in M2 prüfen |
-| R-6 | Viele Hüllen mit eigener Textur überlasten die Grafikkarte (1.000 Texturen mit 512 × 800 Pixeln brauchen unkomprimiert über 2 GB) | Im Regal nur kleine Rückentexturen, gesammelt in wenigen großen Bildern. Volle Auflösung nur für nahe oder herausgenommene Hüllen. Gleiche Modelle gemeinsam zeichnen (Instancing) |
+| R-6 | Viele Hüllen mit eigener Textur überlasten die Grafikkarte (1.000 Texturen mit 512 × 800 Pixeln brauchen unkomprimiert über 2 GB) | In der Übersicht nur kleine Covertexturen, gesammelt in wenigen großen Bildern, und nur für sichtbare Kassetten. Volle Auflösung nur für nahe oder herausgenommene Hüllen. Gleiche Modelle gemeinsam zeichnen (Instancing) |
 | R-7 | Sammlung und Gerät liegen in zwei Fenstern, die Kassette kann nicht sichtbar hinüberfliegen | Sie verlässt die Szene im Sammlungsfenster und erscheint direkt danach am Gerät. Auf der Webseite entfällt das Problem (WEB-12), außer bei offenem Mini-Player |
 | R-8 | Der Mini-Player hängt am Browser-Tab: Wird der Tab geschlossen, endet die Wiedergabe | Hinweis auf der Seite. Beim Schließen während der Wiedergabe nachfragen |
 | R-9 | Browser bremsen Tabs im Hintergrund, Animationen im Mini-Player könnten stocken | Zeichentakt vom Mini-Player-Fenster nehmen, in M1 testen |
@@ -304,8 +307,8 @@ kassettenkind/
 
 | Nr. | Inhalt | Fertig, wenn | Status |
 |---|---|---|---|
-| M1 | Fenster-Prototyp: drehbarer Klotz mit einer Taste | FEN-1, FEN-2 und FEN-5 funktionieren auf einem Windows-PC, E-6 ist bestätigt. Derselbe Klotz läuft auf der Webseite und im Mini-Player (WEB-6) | in Arbeit |
-| M2 | Ton: Bandeffekt, Spulen, Seitenwechsel | Ein Testalbum läuft komplett über beide Seiten | offen |
+| M1 | Fenster-Prototyp: drehbarer Klotz mit einer Taste | FEN-1, FEN-2 und FEN-5 funktionieren auf einem Windows-PC, E-6 ist bestätigt. Derselbe Klotz läuft auf der Webseite und im Mini-Player (WEB-6) | fertig |
+| M2 | Lokale Dateien und Ton: Ordner wählen, Bandeffekt, Spulen, Seitenwechsel | Alben aus einem eigenen Ordner laufen komplett über beide Seiten | offen |
 | M3 | Erstes Gerätemodell mit Kassette und Animationen | Alle Tasten bedienbar, Eject vollständig animiert | offen |
 | M4 | Bibliothek und 3D-Kassettensammlung | Deine echte Sammlung wird korrekt eingelesen, und du kannst darin stöbern und eine Kassette einlegen | offen |
 | M5 | Einstellungen, weitere Modelle und Farben | Alle Muss-Anforderungen erfüllt, im Programm und auf der Webseite | offen |
@@ -358,3 +361,4 @@ kassettenkind/
 | 29.12.2026 | Stimmungsbilder eingearbeitet: fünf Modelle (MOD-6, MOD-7, MOD-9 bis MOD-12), Filzstift-Etiketten (REG-16), E-11, E-12, F-7, F-8. M1 begonnen, Transparenz und Durchklicken unter Linux (X11) erfolgreich getestet |
 | 29.12.2026 | Schwerpunkt Hörspiele und Podcasts (HSP neu), portables Programm (DST neu), E-13 bis E-17, F-9, F-10 und R-10 ergänzt, E-3 ersetzt, F-1 und F-8 entschieden, Logo in Righteous |
 | 29.12.2026 | Off-Taste ergänzt (FEN-8) |
+| 29.12.2026 | M1 abgeschlossen. Sammlung als liegende Kassetten (REG-1, 7, 12, 13, 17), Einzeltracks ohne Seitenwechsel, Texte auf Englisch, F-2, F-6, F-7 und F-9 entschieden, E-18, E-19 |

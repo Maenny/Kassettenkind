@@ -138,7 +138,7 @@ export class DeviceView {
     const target = this.hit(e);
     if (!target) return;
     this.goingHome = false;
-    const mode = e.button === 2 ? 'rotate' : target === 'body' ? 'pending' : target;
+    const mode = e.button === 2 || e.ctrlKey ? 'rotate' : target === 'body' ? 'pending' : target;
     this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, mode };
     this.canvas.setPointerCapture(e.pointerId);
     this.opts.onCapture?.(true);
