@@ -183,34 +183,46 @@ function cardFront(album: Album, { image, scan }: Cover, colors: Palette, px: nu
   return c;
 }
 
-/** Back of the card with the tracks of both sides. */
-export function trackList(album: Album, colors: Palette, sides: { first: number; count: number }[], px: number): HTMLCanvasElement {
-  const { c, ctx, w, h } = canvas(FRONT.w, FRONT.h, px);
-  ctx.fillStyle = '#efe7d2';
+/** The narrow flap on the back: bar code and tracks, readable with the spine at the bottom. */
+function flap(album: Album, colors: Palette, px: number): HTMLCanvasElement {
+  const { c, ctx, w, h } = canvas(CARD.h, CARD.spine, px);
+  const fill = ctx.createLinearGradient(0, 0, w, 0);
+  fill.addColorStop(0, css(colors.below.far));
+  fill.addColorStop(1, css(colors.above.near));
+  ctx.fillStyle = fill;
   ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = css(colors.base);
-  ctx.fillRect(0, 0, w, h * 0.075);
-  ctx.fillStyle = '#efe7d2';
-  fit(ctx, 'KASSETTENKIND', LOGO_FONT, h * 0.04, w * 0.8, w / 2, h * 0.04);
-  const rows = album.tracks.length + (sides.length > 1 ? 2 : 0);
-  const row = Math.min(h * 0.045, (h * 0.87) / (rows + 1));
-  let y = h * 0.075 + row;
+
+  const box = { x: w * 0.025, y: h * 0.12, w: w * 0.24, h: h * 0.76 };
+  ctx.fillStyle = '#f4efe2';
+  ctx.beginPath();
+  ctx.roundRect(box.x, box.y, box.w, box.h, h * 0.05);
+  ctx.fill();
+  ctx.fillStyle = '#17181c';
+  const code = String(hash(album.id)).padStart(10, '0').slice(0, 10);
+  let x = box.x + box.w * 0.09, seed = hash(`${album.id}|`);
+  while (x < box.x + box.w * 0.9) {
+    const bar = box.w * (0.008 + (seed % 3) * 0.008);
+    ctx.fillRect(x, box.y + box.h * 0.1, bar, box.h * 0.62);
+    x += bar + box.w * (0.01 + ((seed >> 3) % 3) * 0.008);
+    seed = hash(String(seed));
+  }
+  fit(ctx, `${code[0]} ${code.slice(1, 6)} ${code.slice(6)}`, 'Arial, sans-serif', box.h * 0.17, box.w * 0.84, box.x + box.w / 2, box.y + box.h * 0.86);
+
+  // As many tracks as fit, the type gets smaller for long lists.
+  const left = w * 0.29, room = w * 0.685;
+  const text = album.tracks.length > 1 ? album.tracks.map((t, i) => `${i + 1} ${t.title}`).join('  ·  ') : album.title;
+  ctx.fillStyle = '#f4ecd8';
   ctx.textAlign = 'left';
-  sides.forEach((s, i) => {
-    if (sides.length > 1) {
-      ctx.fillStyle = '#c8402f';
-      ctx.font = `${row * 0.8}px ${LOGO_FONT}`;
-      ctx.fillText(`SIDE ${'AB'[i]}`, w * 0.06, y);
-      y += row;
-    }
-    for (const t of album.tracks.slice(s.first, s.first + s.count)) {
-      ctx.fillStyle = '#22233a';
-      fit(ctx, handwritten(t.title), HAND_FONT, row * 0.92, w * 0.88, w * 0.06, y);
-      ctx.fillStyle = 'rgb(80 110 140 / .35)';
-      ctx.fillRect(w * 0.06, y + row * 0.45, w * 0.88, Math.max(1, px / 60));
-      y += row;
-    }
-  });
+  fit(ctx, [album.artist, album.title].filter(Boolean).join(' – '), 'Arial, sans-serif', h * 0.18, room, left, h * 0.2);
+  for (const lines of [2, 3, 4, 5, 6]) {
+    const size = (h * 0.6) / lines;
+    ctx.font = `${size * 0.82}px Arial, sans-serif`;
+    const out = wrap(ctx, text, room, 99);
+    if (out.length > lines && lines < 6) continue;
+    if (out.length > lines) { out.length = lines; out[lines - 1] += ' …'; }
+    out.forEach((l, i) => ctx.fillText(l, left, h * 0.36 + (i + 0.5) * size));
+    break;
+  }
   return c;
 }
 
@@ -238,11 +250,15 @@ function spine(album: Album, { image, scan }: Cover, colors: Palette, px: number
 export function card(album: Album, cover: Cover, colors: Palette, px: number): HTMLCanvasElement {
   const { c, ctx, w, h } = canvas(CARD.w, CARD.h, px);
   const at = (x: number) => (x / CARD.w) * w;
-  const flap = ctx.createLinearGradient(0, 0, 0, h);
-  flap.addColorStop(0, css(colors.above.near));
-  flap.addColorStop(1, css(colors.below.far));
-  ctx.fillStyle = flap;
-  ctx.fillRect(0, 0, at(CARD.spine) + 1, h);
+  const { flap: scanned } = cover.scan ?? {};
+  if (scanned) ctx.drawImage(cover.image, scanned.x, scanned.y, scanned.w, scanned.h, 0, 0, at(CARD.spine), h);
+  else {
+    ctx.save();
+    ctx.translate(0, h);
+    ctx.rotate(-Math.PI / 2);
+    ctx.drawImage(flap(album, colors, px), 0, 0, h, at(CARD.spine));
+    ctx.restore();
+  }
   ctx.save();
   ctx.translate(at(CARD.spine), h);
   ctx.rotate(-Math.PI / 2);

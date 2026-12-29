@@ -12,18 +12,41 @@ export type ButtonId = 'rew' | 'play' | 'ff' | 'stop' | 'eject' | 'flip' | 'volu
 /** What the tape is doing, so that reels and arrow can show it. */
 export interface TapeLook { rate: number; progress: number; sideB: boolean }
 
-/** All players to choose from. Each model marks where cassette, arrow and type plate belong. */
-export const MODELS = {
-  'blue-silver': { name: 'Blue & silver', url: blueSilver },
-  'clear-grey': { name: 'Clear grey', url: clearGrey },
-} as const;
-export type ModelId = keyof typeof MODELS;
+type Axis = 'x' | 'y' | 'z';
+interface Model {
+  name: string;
+  url: string;
+  /** Tilt and turn in the resting position. */
+  home: [number, number, number];
+  /** Axis of the volume wheel, and the side the battery light looks to. */
+  wheel: Axis;
+  lamp: Axis;
+  /** How far each control travels when pressed. Keys go down unless stated otherwise. */
+  travel: Partial<Record<ButtonId, [axis: Axis, distance: number]>>;
+}
+export type ModelId = 'blue-silver' | 'clear-grey';
+
+/**
+ * All players to choose from. The controls may sit anywhere, only their names
+ * count. Each model marks where cassette, arrow and type plate belong.
+ */
+export const MODELS: Record<ModelId, Model> = {
+  'blue-silver': {
+    name: 'Blue & silver', url: blueSilver, home: [0.3, -0.6, 0.05], wheel: 'z', lamp: 'x',
+    travel: { flip: ['z', -0.14], tone: ['y', 1.0], settings: ['x', -0.05] },
+  },
+  'clear-grey': {
+    name: 'Clear grey', url: clearGrey, home: [0.6, -0.5, 0.1], wheel: 'x', lamp: 'y',
+    travel: { off: ['x', -0.14], tone: ['y', 1.0], settings: ['y', -0.05] },
+  },
+};
 
 export interface CassetteLook { id: string; title: string; side: string }
 
 /** A player model from Blender, brought to life. 1 unit = 1 cm. See models/ for how it is made. */
 export interface Device {
   root: THREE.Group;
+  home: THREE.Quaternion;
   buttonOf(o: THREE.Object3D): ButtonId | null;
   setPressed(id: ButtonId, on: boolean): void;
   /**
@@ -96,10 +119,6 @@ const KEYS: Partial<Record<string, ButtonId>> = {
   btn_rew: 'rew', btn_play: 'play', btn_ff: 'ff', btn_stop: 'stop', btn_eject: 'eject', btn_off: 'off',
   btn_flip: 'flip', volume: 'volume', slider: 'tone', lamp: 'settings',
 };
-/** How far each control travels when pressed. */
-const TRAVEL: Partial<Record<ButtonId, [axis: 'x' | 'y' | 'z', distance: number]>> = {
-  flip: ['z', -0.14], tone: ['y', 1.0], settings: ['x', -0.05],
-};
 
 const OPEN = 0.52; // angle of the open door
 
@@ -107,7 +126,8 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
 export async function createDevice(model: ModelId): Promise<Device> {
-  const { scene } = await new GLTFLoader().loadAsync(MODELS[model].url);
+  const { url, home, wheel: wheelAxis, lamp: lampAxis, travel } = MODELS[model];
+  const { scene } = await new GLTFLoader().loadAsync(url);
   const root = new THREE.Group();
   root.add(scene);
   root.updateMatrixWorld(true);
@@ -182,7 +202,7 @@ export async function createDevice(model: ModelId): Promise<Device> {
     const mesh = part(name);
     owner.set(mesh, id);
     if (id === 'volume') continue;
-    const [axis, distance] = TRAVEL[id] ?? ['y', -0.3];
+    const [axis, distance] = travel[id] ?? ['y', -0.3];
     controls.set(id, { mesh, axis, up: mesh.position[axis], down: mesh.position[axis] + distance, on: false });
   }
   const wheel = part('volume');
@@ -194,13 +214,14 @@ export async function createDevice(model: ModelId): Promise<Device> {
     map: haloTexture(), color: 0xff3a20, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending,
   }));
   halo.scale.setScalar(2.2);
-  halo.position.copy(lamp.position).add(new THREE.Vector3(0.3, 0, 0));
+  halo.position.copy(lamp.position);
+  halo.position[lampAxis] += 0.3;
   halo.visible = false;
   halo.raycast = () => {};
   root.add(halo);
   // The lamp is small, so its surroundings count as well.
   const around = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.48, 0.48, 0.2, 20).rotateZ(Math.PI / 2),
+    lampAxis === 'x' ? new THREE.CylinderGeometry(0.48, 0.48, 0.2, 20).rotateZ(Math.PI / 2) : new THREE.CylinderGeometry(0.4, 0.4, 0.2, 20),
     new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }),
   );
   around.position.copy(lamp.position);
@@ -299,6 +320,7 @@ export async function createDevice(model: ModelId): Promise<Device> {
 
   return {
     root,
+    home: new THREE.Quaternion().setFromEuler(new THREE.Euler(...home)),
     buttonOf: (o) => owner.get(o) ?? null,
     setPressed(id, on) { const c = controls.get(id); if (c) c.on = on; },
     setCassette(info) {
@@ -336,7 +358,7 @@ export async function createDevice(model: ModelId): Promise<Device> {
       });
     },
     setHover(id) { hoverGoal = id === 'settings' ? 1 : 0; },
-    setVolume(v) { wheel.rotation.z = 1.2 - v * 2.4; },
+    setVolume(v) { wheel.rotation[wheelAxis] = 1.2 - v * 2.4; },
     update(dt) {
       let moving = false;
       for (const c of controls.values()) {

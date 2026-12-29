@@ -114,7 +114,7 @@ Ein einfacher Audio-Player für lokale Hörspiele, Podcasts und Musik, dessen Ob
 | MOD-9 | Gebrauchte Oberflächen: abgeriebener Lack an den Kanten, Kratzer, leichte Verfärbungen, stumpfe Tasten | M | in Arbeit |
 | MOD-10 | Aufschrift nur „KASSETTENKIND“ in der Schrift Righteous. Farbe, Verlauf und Streifen unterscheiden sich je Modell. Keine fremden Marken wie „WALKMAN“ oder „SONY“ | M | in Arbeit |
 | MOD-11 | Pfeil auf dem Gerät zeigt die Laufrichtung (Seite A oder B) | S | in Arbeit |
-| MOD-12 | Tasten sind schlüssig beschriftet, jede Funktion kommt genau einmal vor. Die Stimmungsbilder sind hier fehlerhaft | M | in Arbeit |
+| MOD-12 | Tasten sind schlüssig beschriftet, jede Funktion kommt genau einmal vor. Form und Anordnung folgen dem Stimmungsbild und dürfen sich von Modell zu Modell unterscheiden | M | in Arbeit |
 | MOD-13 | Glatte Flächen zeigen keine sichtbaren Netzkanten: flächengewichtete Normalen bei allen Modellen | M | in Arbeit |
 
 **Die fünf Modelle**
@@ -159,12 +159,12 @@ Die Bibliothek ist eine Sammlung echter 3D-Kassetten, in der man stöbert. Sie i
 | REG-11 | Die Textur der Einlegekarte (Front, Rücken, Rückseite) wird je Album erzeugt, das Cover ersetzt darin einen festen Bereich | M | in Arbeit |
 | REG-12 | Stöbern: mit der Maus ziehen (mit Schwung), Mausrad zoomt, die Kassette unter der Maus hebt sich leicht an | M | in Arbeit |
 | REG-13 | Die nach vorne geholte Kassette lässt sich drehen. Klick daneben, Rechtsklick oder Esc legt sie zurück | M | in Arbeit |
-| REG-14 | Rückseite der Hülle mit Trackliste, getrennt nach Seite A und B | S | in Arbeit |
+| REG-14 | Rückseite der Hülle wie bei echten Kassetten: Die Kassette ist durch den klaren Kunststoff zu sehen, nur die schmale Lasche des Inlays liegt am Rücken an. Darauf stehen Strichcode und Trackliste. Bei gescannten Einlegern wird deren Lasche verwendet | M | in Arbeit |
 | REG-15 | Die gerade eingelegte Kassette fehlt in ihrer Hülle, nach dem Auswerfen kehrt sie zurück | S | offen |
 | REG-16 | Der Albumtitel steht wie mit Filzstift geschrieben auf dem Kassettenetikett. Lange Titel werden kleiner oder zweizeilig, Umlaute und ß funktionieren | M | in Arbeit |
 | REG-17 | Kassetten mit gefundenem Cover haben eine Hülle, Kassetten ohne Cover liegen ohne Hülle auf dem Tisch, mit handschriftlichem Etikett | M | in Arbeit |
 | REG-18 | Scans echter Kassettencover erkennen (nur Front, Front mit Rücken, ganzer Einleger) und die Hülle komplett damit bedecken, ohne Logo. Gibt es mehrere Bilder, hat das echte Kassettencover Vorrang | M | in Arbeit |
-| REG-19 | Erscheint die Sammlung zum ersten Mal, fallen die Kassetten nacheinander von oben auf den Tisch | S | in Arbeit |
+| REG-19 | Erscheint die Sammlung zum ersten Mal, fallen die Kassetten nacheinander von oben herein, der Reihe nach und schon in dem Muster, in dem sie auf dem Tisch liegen | S | in Arbeit |
 | REG-20 | Kassette, Hülle und gefalteter Einleger sind Blender-Modelle. Dieselbe Kassette mit derselben Farbe und demselben Etikett liegt auf dem Tisch und im Gerät. Einige Gehäuse sind durchsichtig | M | in Arbeit |
 
 ### EIN – Einstellungen
@@ -175,7 +175,7 @@ Die Bibliothek ist eine Sammlung echter 3D-Kassetten, in der man stöbert. Sie i
 | EIN-2 | Schalter für die Effekte aus SND und BND | M | in Arbeit |
 | EIN-3 | Gerätemodell in den Einstellungen wählen, der Wechsel geschieht im laufenden Betrieb. Größe und Vordergrund-Option folgen | M | in Arbeit |
 | EIN-4 | Alle Texte für Endnutzer auf Englisch (Programm, Webseite, README). Dieses Dokument bleibt deutsch | M | in Arbeit |
-| EIN-5 | Einstellungen öffnen sich über die rote Batterie-LED an der Geräteseite. Sie leuchtet auf, wenn die Maus darüber ist | M | in Arbeit |
+| EIN-5 | Einstellungen öffnen sich über die rote Batterie-LED am Gerät. Ihr Platz hängt vom Modell ab. Sie leuchtet auf, wenn die Maus darüber ist | M | in Arbeit |
 
 ### DST – Auslieferung
 
@@ -379,3 +379,4 @@ kassettenkind/
 | 29.12.2026 | Versionsnummer auf der Rückseite und in Dateinamen (DST-5, DST-6), E-20 |
 | 29.12.2026 | ABS-7, ABS-8, REG-3, REG-17, REG-18 nach Rückmeldung. Modell 1 (Blau-Silber) in erster Fassung aus Blender, mit Klappe und Kassettenwechsel |
 | 29.12.2026 | Batterie-LED halbiert, MOD-13, REG-19, REG-20 und Modellwahl (EIN-3) ergänzt, Modell 4 (Glasklar) in erster Fassung |
+| 29.12.2026 | Hülle mit sichtbarer Kassette und Lasche (REG-14), Einfallen im Muster (REG-19), eigene Tasten für Modell 4 (MOD-12, EIN-5) |

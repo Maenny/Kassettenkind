@@ -20,7 +20,6 @@ export type ButtonPhase = 'down' | 'up' | 'cancel';
 
 const MASK = 96;
 const DRAG_THRESHOLD = 4;
-const HOME = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.3, -0.6, 0.05));
 
 /** The raycaster also finds hidden parts. */
 function shown(o: THREE.Object3D | null): boolean {
@@ -52,7 +51,7 @@ export class DeviceView {
     const key = new THREE.DirectionalLight(0xfff0dc, 1.5);
     key.position.set(-6, 10, 12);
     this.scene.add(key, device.root);
-    device.root.quaternion.copy(HOME);
+    device.root.quaternion.copy(device.home);
 
     canvas.addEventListener('pointerdown', this.down);
     canvas.addEventListener('pointermove', this.move);
@@ -68,13 +67,14 @@ export class DeviceView {
     this.attach();
   }
 
-  /** Shows another player in the same position. */
+  /** Shows another player and lets it turn to its own resting position. */
   setDevice(next: Device) {
     next.root.quaternion.copy(this.device.root.quaternion);
     this.scene.remove(this.device.root);
     this.device.dispose();
     this.device = next;
     this.scene.add(next.root);
+    this.goingHome = true;
     this.maskDirty = true;
     this.invalidate();
   }
@@ -123,9 +123,10 @@ export class DeviceView {
     let busy = this.device.update(dt);
     if (this.goingHome) {
       const q = this.device.root.quaternion;
-      q.slerp(HOME, Math.min(1, dt * 9));
+      const { home } = this.device;
+      q.slerp(home, Math.min(1, dt * 9));
       this.maskDirty = true;
-      if (q.angleTo(HOME) < 0.002) { q.copy(HOME); this.goingHome = false; }
+      if (q.angleTo(home) < 0.002) { q.copy(home); this.goingHome = false; }
       busy = true;
     }
     this.renderer.render(this.scene, this.camera);

@@ -5,7 +5,7 @@ import { loadCover } from '../library/cover';
 import type { Album } from '../library/types';
 import * as art from './art';
 import { Blur } from './blur';
-import { CASE, TAPE, makeCase, makeTape, printed, texture, type Case } from '../scene/cassette';
+import { CASE, IN_CASE, TAPE, makeCase, makeTape, texture, type Case } from '../scene/cassette';
 
 export type LibraryState = 'none' | 'locked' | 'reading' | 'ready';
 
@@ -44,7 +44,7 @@ interface Item {
   /** 1 is in the air, 0 lies on the table. */
   drop: number;
   /** Falls onto the table when the collection appears for the first time. */
-  fall: { t: number; height: number; spin: number } | null;
+  fall: { t: number; height: number } | null;
   lift: number;
   used: number;
   close: THREE.Texture[] | null;
@@ -95,7 +95,7 @@ export class TapeBrowser {
   private jobs = 0;
   private placed = false;
   private current = '';
-  /** While it rains cassettes: seconds until the next one may fall, otherwise null. */
+  /** While cassettes fall in: seconds until the next one may start, otherwise null. */
   private rain: number | null = null;
 
   constructor(container: HTMLElement, private events: BrowserEvents) {
@@ -289,9 +289,8 @@ export class TapeBrowser {
       item.holder = holder;
       item.drop = 1;
       if (this.rain !== null) {
-        this.rain = Math.max(this.rain, 0) + 0.06;
         item.drop = 0;
-        item.fall = { t: -this.rain, height: this.view.z * 0.9, spin: (art.hash(`${album.id}!`) % 200) / 100 - 1 };
+        item.fall = { t: -1, height: this.view.z * 0.9 }; // waits for its turn
       }
       this.scene.add(holder);
     } finally {
@@ -323,6 +322,8 @@ export class TapeBrowser {
     const ry = this.reach + 9, rx = this.reach * this.camera.aspect + 9;
     const near = this.order.filter((i) => !Number.isNaN(i.pos.x) && Math.abs(i.goal.x - this.view.x) < rx && Math.abs(i.goal.y - this.view.y) < ry);
     near.sort((a, b) => a.goal.distanceToSquared(this.view as unknown as THREE.Vector2) - b.goal.distanceToSquared(this.view as unknown as THREE.Vector2));
+    // Falling in they come row by row, so the covers are loaded in the same order.
+    if (this.rain !== null) near.sort((a, b) => this.order.indexOf(a) - this.order.indexOf(b));
     for (const i of near) {
       i.used = now;
       if (!i.holder && !i.loading && this.jobs < 5) void this.build(i);
@@ -353,8 +354,22 @@ export class TapeBrowser {
       Object.assign(document.createElement('small'), { textContent: 'Click again to play · click beside it to put it back · drag to turn it' }),
     );
     this.root.classList.add('focused');
+    if (item.kind === 'case') this.fill(this.focus);
     void this.sharpen(item);
     this.invalidate();
+  }
+
+  /** Puts the cassette into the case as soon as it is picked up. On the table nobody sees it. */
+  private fill(f: Focus) {
+    const holder = (f.tape = new THREE.Group());
+    f.item.model!.paper.visible = true;
+    f.item.model!.root.add(holder);
+    void makeTape(art.styleOf(f.item.album), texture(art.label(f.item.album, CLOSE_PX)), true).then(({ root }) => {
+      root.rotation.z = IN_CASE;
+      root.traverse((o) => o.layers.set(1));
+      holder.add(root);
+      this.invalidate();
+    });
   }
 
   /** Close up the overview prints would look soft, so better ones are made. */
@@ -383,15 +398,6 @@ export class TapeBrowser {
     if (!cover) return;
     if (item.model?.card === front && !item.close) {
       const colors = art.paletteOf(cover.image);
-      const half = Math.ceil(album.tracks.length / 2);
-      const sides = album.tracks.length > 1
-        ? [{ first: 0, count: half }, { first: half, count: album.tracks.length - half }]
-        : [{ first: 0, count: 1 }];
-      const back = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 10.2), printed(texture(art.trackList(album, colors, sides, CLOSE_PX * 0.8))));
-      back.rotation.y = Math.PI;
-      back.position.z = -0.67;
-      back.layers.set(1);
-      item.model.root.add(back);
       item.close = [
         this.swap(front, Object.assign(texture(art.card(album, cover, colors, CLOSE_PX)), { flipY: false })),
       ];
@@ -417,16 +423,6 @@ export class TapeBrowser {
     if (!f || f.load >= 0) return;
     f.goal = 1;
     f.load = 0;
-    if (f.item.kind === 'case') {
-      const holder = (f.tape = new THREE.Group());
-      f.item.model!.root.add(holder);
-      void makeTape(art.styleOf(f.item.album), texture(art.label(f.item.album, CLOSE_PX)), true).then(({ root }) => {
-        root.rotation.z = Math.PI / 2;
-        root.traverse((o) => o.layers.set(1));
-        holder.add(root);
-        this.invalidate();
-      });
-    }
     this.invalidate();
   }
 
@@ -633,7 +629,7 @@ export class TapeBrowser {
 
   private moveItems(dt: number): boolean {
     let moving = false;
-    if (this.rain !== null) this.rain -= dt;
+    if (this.rain !== null) this.nextInLine(dt);
     const approach = (from: number, to: number, rate: number) => {
       const next = from + (to - from) * Math.min(1, dt * rate);
       if (Math.abs(to - next) < 0.004) return to;
@@ -646,7 +642,7 @@ export class TapeBrowser {
       i.pos.set(approach(i.pos.x, i.goal.x, 8), approach(i.pos.y, i.goal.y, 8));
       if (i.fall) {
         moving = true;
-        i.fall.t += dt;
+        if (i.fall.t >= 0) i.fall.t += dt;
         this.falling(i, i.fall);
         continue;
       }
@@ -660,16 +656,26 @@ export class TapeBrowser {
     return moving;
   }
 
-  /** Drops a cassette from above the camera, with one small bounce. */
-  private falling(i: Item, { t, height, spin }: NonNullable<Item['fall']>) {
+  /** Lets the cassettes start one after the other, in the order in which they will lie on the table. */
+  private nextInLine(dt: number) {
+    this.rain! -= dt;
+    if (this.rain! > 0) return;
+    const ry = this.reach + 9, rx = this.reach * this.camera.aspect + 9;
+    const next = this.order.find((i) => (!i.holder || (i.fall && i.fall.t < 0))
+      && !Number.isNaN(i.pos.x) && Math.abs(i.goal.x - this.view.x) < rx && Math.abs(i.goal.y - this.view.y) < ry);
+    if (!next?.fall) return; // still being made, the others wait for it
+    next.fall.t = 0;
+    this.rain = 0.065;
+  }
+
+  /** Straight down from above the camera to the final place, with one small bounce. */
+  private falling(i: Item, { t, height }: NonNullable<Item['fall']>) {
     const DOWN = 0.62, BOUNCE = 0.24;
     const holder = i.holder!;
     holder.visible = t > 0;
     const p = clamp(t / DOWN, 0, 1), b = clamp((t - DOWN) / BOUNCE, 0, 1);
-    const away = 1 - p * p; // falls faster and faster
-    const hop = Math.sin(b * Math.PI) * 0.9;
-    holder.position.set(i.pos.x, i.pos.y, away * height + hop);
-    holder.rotation.set(away * spin * 0.9 + hop * 0.05 * spin, away * (0.6 - Math.abs(spin)) * 1.1, TILT + i.angle + away * spin * 1.4);
+    holder.position.set(i.pos.x, i.pos.y, (1 - p * p) * height + Math.sin(b * Math.PI) * 0.8); // faster and faster
+    holder.rotation.set(0, 0, TILT + i.angle);
     if (b >= 1) i.fall = null;
   }
 
@@ -709,7 +715,7 @@ export class TapeBrowser {
         item.model.lid.rotation.y = -part(0, 0.45) * 2.2;
         f.tape.position.z = part(0.35, 0.7) * 6;
         f.tape.position.y = part(0.6, 1) ** 2 * 16;
-        f.tape.rotation.z = -part(0.4, 0.9) * (Math.PI / 2);
+        f.tape.rotation.z = -part(0.4, 0.9) * IN_CASE;
       } else {
         holder.position.y += part(0.25, 1) ** 2 * 16;
         holder.position.z += Math.sin(part(0, 0.6) * Math.PI) * 2;

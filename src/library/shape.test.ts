@@ -13,11 +13,13 @@ it('finds front and spine', () => {
   const s = cardScan(777, 1020)!;
   expect(Math.round(s.front.x)).toBe(127);
   expect(Math.round(s.spine!.w)).toBe(127);
+  expect(s.flap).toBeNull();
 });
 it('finds the front of a whole unfolded card', () => {
   const s = cardScan(937, 1020)!;
   expect(Math.round(s.front.x)).toBe(287);
   expect(Math.round(s.spine!.x)).toBe(160);
+  expect(Math.round(s.flap!.w)).toBe(160);
 });
 it('trusts the file name for nearly square cards', () => {
   expect(cardScan(1027, 1020, 'Folge 1 MC.jpg')?.front.w).toBeCloseTo(650);

@@ -19,7 +19,7 @@ Press **EJECT** and choose the folder with your radio plays, podcasts or music. 
 | Volume | Mouse wheel, drag the knob, or arrow up and down |
 | Turn the cassette over | SIDE A/B |
 | Sound | Slide switch on the side: NORMAL is untouched, CrO₂ sounds retro |
-| Settings | Red battery light on the side |
+| Settings | Red battery light |
 | Always on top | System tray icon (desktop app) |
 | Quit | OFF, or the system tray icon (desktop app) |
 

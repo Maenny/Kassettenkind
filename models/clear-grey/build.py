@@ -13,11 +13,11 @@ wear = scratches(seed=11)
 art = {v: bpy.data.images.load(os.path.join(HERE, 'print', f'{v}.png')) for v in ('front', 'back', 'left', 'right', 'top', 'door')}
 prints = {k: v for k, v in art.items() if k != 'door'}
 
-grey = Surface('grey', (0.165, 0.190, 0.205), wear, prints, metallic=0.25, rough=0.44, under=(0.52, 0.53, 0.52), under_metal=0.3, edge=0.9, scratch=0.8)
-deck = Surface('deck', (0.060, 0.066, 0.072), wear, {}, rough=0.60, under=(0.20, 0.21, 0.21), under_metal=0.0, under_rough=0.55, edge=0.8, scratch=0.6, grain=0.25)
-keys = Surface('keys', (0.085, 0.088, 0.092), wear, {'top': art['top']}, rough=0.55, under=(0.30, 0.30, 0.29), under_metal=0.0, under_rough=0.5, edge=0.9, scratch=0.5)
-red = Surface('red', (0.50, 0.022, 0.016), wear, {'top': art['top']}, rough=0.42, under=(0.70, 0.22, 0.16), under_metal=0.0, under_rough=0.6, edge=0.8, scratch=0.6)
-orange = Surface('orange', (0.80, 0.20, 0.022), wear, {'top': art['top']}, rough=0.42, under=(0.86, 0.46, 0.20), under_metal=0.0, under_rough=0.6, edge=0.8, scratch=0.6)
+grey = Surface('grey', (0.215, 0.240, 0.252), wear, prints, metallic=0.35, rough=0.40, under=(0.52, 0.53, 0.52), under_metal=0.3, edge=0.9, scratch=0.8)
+deck = Surface('deck', (0.048, 0.056, 0.062), wear, {'top': art['top']}, rough=0.60, under=(0.20, 0.21, 0.21), under_metal=0.0, under_rough=0.55, edge=0.8, scratch=0.6, grain=0.25)
+keys = Surface('keys', (0.085, 0.088, 0.092), wear, {'top': art['top']}, rough=0.55, under=(0.30, 0.30, 0.29), under_metal=0.0, under_rough=0.5, edge=0.9, scratch=0.5, grain=0.35)
+red = Surface('red', (0.50, 0.022, 0.016), wear, {}, rough=0.42, under=(0.70, 0.22, 0.16), under_metal=0.0, under_rough=0.6, edge=0.8, scratch=0.6)
+orange = Surface('orange', (0.80, 0.20, 0.022), wear, {}, rough=0.42, under=(0.86, 0.46, 0.20), under_metal=0.0, under_rough=0.6, edge=0.8, scratch=0.6)
 steel = Surface('steel', (0.60, 0.59, 0.56), wear, {}, metallic=1.0, rough=0.32, under=(0.38, 0.33, 0.25), under_rough=0.5, edge=0.4, scratch=0.5)
 brass = Surface('brass', (0.62, 0.42, 0.16), wear, {}, metallic=1.0, rough=0.34, under=(0.40, 0.26, 0.10), under_rough=0.5, edge=0.4, scratch=0.4)
 white = Surface('white', (0.74, 0.72, 0.66), wear, {}, rough=0.5, under=(0.55, 0.52, 0.46), under_metal=0.0, under_rough=0.6, edge=0.4, scratch=0.3)
@@ -44,18 +44,28 @@ cap = cut(hull('cap', G), block('t', (20, 10, 10), (0, 2.88 + 5, 0), D), keep=Tr
 core = block('core', (W - 0.35, 0.4, DEPTH - 0.35), (0, 2.85, 0), D, corner=0.1)
 cut(back,
     block('t', (0.85, 2.1, 0.3), (6.7, -1.75, -0.85), D, corner=0.12, axis='x'),
-    cylinder('t', 0.28, 0.3, (6.7, 1.75, -0.85), D, 'x'),
+    cylinder('t', 0.47, 0.4, (6.7, 1.75, -0.85), D, 'x'),
     cylinder('t', 0.30, 1.0, (-6.7, 1.05, -0.85), D, 'x'),
     cylinder('t', 0.22, 1.0, (-6.7, -1.25, -0.85), D, 'x'))
+# Controls as on the reference: two staggered rows, a long bar behind, a large knurled key at the end
+KEY_Y = 4.62
+LAYOUT = {  # x, z, width, depth
+    'play': (0.50, -0.66, 3.00, 0.80), 'flip': (2.85, -0.66, 1.24, 0.80),
+    'stop': (-0.25, 0.34, 1.50, 0.84), 'rew': (1.32, 0.34, 1.22, 0.84), 'ff': (2.72, 0.34, 1.22, 0.84),
+    'eject': (4.75, -0.16, 1.50, 1.64),
+}
+VOLUME = (-4.35, 3.92, 1.17)
 cut(cap,
-    block('t', (12.3, 2.3, 0.2), (0.1, 4.5, 0), D, corner=0.35, axis='y'),  # sunk deck
-    *[block('t', (w + 0.14, 1.36, 1.2), (x, 4.4, 0), D, corner=0.12, axis='y') for x, w in ((-4.25, 1.3), (-2.65, 1.7), (-1.05, 1.3), (0.32, 1.24), (1.82, 1.56), (5.55, 1.1))],
-    block('t', (2.0, 1.25, 1.4), (3.7, 4.4, 0), D, corner=0.1, axis='y'),
-    cylinder('t', 0.47, 0.3, (-5.62, 3.78, 1.6), D))
+    block('t', (12.5, 2.50, 0.07), (0.02, 4.5, 0), D, corner=0.34, axis='y'),  # sunk deck
+    *[block('t', (w + 0.13, d + 0.13, 1.2), (x, 4.4, z), D, corner=0.1, axis='y') for x, z, w, d in LAYOUT.values()],
+    cylinder('t', 0.24, 0.3, (-1.52, 4.42, 0.40), D, 'y'),
+    block('t', (1.24, 1.25, 1.0), (VOLUME[0], 4.0, 1.25), D, corner=0.06))  # the wheel sits in the front edge
+cover = block('cover', (4.0, 1.72, 0.12), (-4.18, 4.50, -0.33), D, corner=0.3, edge=0.04, axis='y')  # battery cover
+seam = block('seam', (0.045, 2.48, 0.03), (-2.05, 4.47, 0), K, axis='y')
 for p in (back, cap):
     soften(p, 0.025, 2, 38)
 
-parts = [back, cap, core]
+parts = [back, cap, core, cover, seam]
 for r, y in ((0.30, 1.05), (0.22, -1.25)):
     ring = cylinder('ring', r + 0.12, 0.10, (-6.7, y, -0.85), S, 'x', 0.03)
     parts.append(cut(ring, cylinder('t', r, 1, (-6.7, y, -0.85), D, 'x')))
@@ -63,8 +73,8 @@ parts.append(block('battery', (7.6, 2.3, 0.10), (0, -2.85, -1.62), G, corner=0.2
 parts += [block('rib', (1.7, 0.07, 0.1), (0, -2.75 + i * 0.17, -1.68), G, edge=0.02) for i in range(3)]
 parts.append(block('plate', (6.4, 2.6, 0.05), (0, 0.55, -1.61), S, corner=0.18, edge=0.015))
 parts += [screw((x, y, -1.60), '-z', S, D) for x in (-6.0, 6.0) for y in (-3.8, 1.9)]
-bezel = cylinder('bezel', 0.30, 0.12, (6.73, 1.75, -0.85), S, 'x', 0.03)
-parts.append(cut(bezel, cylinder('t', 0.21, 1, (6.73, 1.75, -0.85), D, 'x')))
+bezel = cylinder('bezel', 0.25, 0.08, (-1.52, 4.48, 0.40), S, 'y', 0.02)
+parts.append(cut(bezel, cylinder('t', 0.175, 1, (-1.52, 4.48, 0.40), D, 'y')))
 
 # ---- Mechanics on a chassis behind the cassette
 Z = -0.22
@@ -129,36 +139,44 @@ rim = cut(block('rim', (11.6, 6.75, 0.05), (0, -0.78, 1.36), clear, corner=0.3),
 door = join('door', door, rim)
 lettering = decal('door_print', art['door'], 12, 2.2, (0, -3.12, 1.612), wear)
 
-# ---- Controls
-KEY_Y = 4.62
-KEYS = (-4.25, -2.65, -1.05, 0.32, 1.82, 5.55)
+# ---- Keys
+TOP = KEY_Y + 0.475
 
 
-def key(name, x, width, material):
-    k = block(name, (width, 1.22, 0.95), (x, KEY_Y, 0), material, corner=0.09, edge=0.08, axis='y')
-    # Ribs for the finger at the front and back of the key
-    cut(k, *[block('t', (width - 0.24, 0.05, 0.06), (x, KEY_Y + 0.475, z), material, axis='y') for z in (-0.5, -0.4, 0.4, 0.5)])
-    return k
+def knurl(k, x0, x1, z0, z1, step=0.155):
+    """Crossed grooves that leave small studs."""
+    nx, nz = round((x1 - x0) / step), round((z1 - z0) / step)
+    cut(k, *[block('t', (0.055, z1 - z0, 0.09), (x0 + (x1 - x0) * i / nx, TOP, (z0 + z1) / 2), K, axis='y') for i in range(nx + 1)],
+        *[block('t', (x1 - x0, 0.055, 0.09), ((x0 + x1) / 2, TOP, z0 + (z1 - z0) * i / nz), K, axis='y') for i in range(nz + 1)])
 
 
-controls = [key(f'btn_{n}', x, w, m) for n, x, w, m in zip(('rew', 'play', 'ff', 'stop', 'eject', 'off'), KEYS, (1.3, 1.7, 1.3, 1.24, 1.56, 1.1), (K, O, K, K, K, R))]
-ridges = 44
-outline = [(math.cos(math.pi * i / ridges) * (0.86 if i % 2 else 0.80), math.sin(math.pi * i / ridges) * (0.86 if i % 2 else 0.80)) for i in range(ridges * 2)]
-VOLUME = (3.7, 3.98, 0)
-volume = join('volume', prism('wheel', outline, 0.95, VOLUME, K, edge=0.02, segments=1), block('mark', (0.11, 0.12, 0.97), (VOLUME[0], VOLUME[1] + 0.83, 0), O, edge=0.01))
-FLIP = (-5.62, 3.78, 1.6)
-flip = cylinder('btn_flip', 0.37, 0.4, FLIP, S, edge=0.06)
+controls = []
+for name, (x, z, w, d) in LAYOUT.items():
+    k = block(f'btn_{name}', (w, d, 0.95), (x, KEY_Y, z), K, corner=0.09, edge=0.07, axis='y')
+    if name in ('rew', 'ff'):
+        knurl(k, x - w / 2 + 0.12, x + w / 2 - 0.12, z - d / 2 + 0.1, z - d / 2 + 0.26)
+    if name == 'eject':
+        knurl(k, x - w / 2 + 0.12, x + w / 2 - 0.12, z - d / 2 + 0.12, z + d / 2 - 0.12)
+        k = join('btn_eject', k, cylinder('dot', 0.17, 0.06, (x - 0.36, TOP, z - 0.42), R, 'y', 0.02, 24))
+    pivot(k, (x, KEY_Y, z))
+    controls.append(k)
+OFF = (6.76, 1.75, -0.85)
+off = cylinder('btn_off', 0.38, 0.42, OFF, R, 'x', 0.06)
+cut(off, cylinder('t', 0.26, 0.04, (OFF[0] + 0.21, OFF[1], OFF[2]), R, 'x'))
+controls.append(off)
+
+ridges = 34
+outline = [(math.cos(math.pi * i / ridges) * (0.46 if i % 2 else 0.42), math.sin(math.pi * i / ridges) * (0.46 if i % 2 else 0.42)) for i in range(ridges * 2)]
+volume = join('volume', prism('wheel', outline, 1.08, VOLUME, K, 'x', edge=0.015, segments=1),
+              block('mark', (1.10, 0.09, 0.07), (VOLUME[0], VOLUME[1] + 0.29, VOLUME[2] + 0.34), W_, edge=0.01))
 SLIDER = (6.72, -2.25, -0.85)
 thumb = block('thumb', (0.64, 0.86, 0.5), SLIDER, S, corner=0.05, edge=0.05, axis='x')
 cut(thumb, *[block('t', (0.5, 0.07, 0.12), (6.97, -2.25 + dy, -0.85), D, axis='x') for dy in (-0.24, -0.08, 0.08, 0.24)])
 slider = join('slider', thumb)
-LAMP = (6.75, 1.75, -0.85)
-lamp = cylinder('lamp', 0.195, 0.13, LAMP, plain('lamp', (0.6, 0.02, 0.015), rough=0.2), 'x', 0.05)
-baked = [body, *controls, volume, flip, slider]
-
-for k, x in zip(controls, KEYS):
-    pivot(k, (x, KEY_Y, 0))
-for o, at in ((volume, VOLUME), (flip, FLIP), (slider, SLIDER), (lamp, LAMP)):
+LAMP = (-1.52, 4.52, 0.40)
+lamp = cylinder('lamp', 0.165, 0.20, LAMP, plain('lamp', (0.6, 0.02, 0.015), rough=0.2), 'y', 0.09)
+baked = [body, *controls, volume, slider]
+for o, at in ((off, OFF), (volume, VOLUME), (slider, SLIDER), (lamp, LAMP)):
     pivot(o, at)
 HINGE = (0, -4.35, 1.38)
 for o in (door, lettering):

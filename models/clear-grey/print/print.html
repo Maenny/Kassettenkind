@@ -7,26 +7,29 @@ text{font-family:"Liberation Sans",Arial,sans-serif}
 </style>
 <!-- 1 unit = 1 cm, y points down. Each view is what you see when looking straight at that side. -->
 <svg id="front" viewBox="-7 -5 14 10" width="1960" height="1400">
-  <g fill="#f1ead8" font-size=".33" font-weight="600" text-anchor="middle" letter-spacing=".015">
-    <text x="-5.62" y="-3.0">A/B</text>
-    <text x="-4.25" y="-3.28">REW</text><text x="-2.65" y="-3.28">PLAY</text><text x="-1.05" y="-3.28">FF</text>
-    <text x=".32" y="-3.28">STOP</text><text x="1.82" y="-3.28">EJECT</text><text x="3.7" y="-3.28">VOLUME</text><text x="5.55" y="-3.28">OFF</text>
-  </g>
+  <text x="-3.3" y="-3.72" fill="#f1ead8" font-size=".3" font-weight="600" letter-spacing=".02">VOLUME</text>
 </svg>
 <svg id="right" viewBox="-2 -5 4 10" width="560" height="1400">
   <g fill="#f1ead8" text-anchor="middle" font-weight="600">
-    <text x=".85" y="-1.12" font-size=".27">BATT</text><text x=".85" y=".62" font-size=".33">CrO₂</text><text x=".85" y="3.42" font-size=".27">NORMAL</text>
+    <text x=".85" y="-.98" font-size=".3">OFF</text><text x=".85" y=".62" font-size=".33">CrO₂</text><text x=".85" y="3.42" font-size=".27">NORMAL</text>
   </g>
 </svg>
 <svg id="left" viewBox="-2 -5 4 10" width="560" height="1400">
   <g fill="#f1ead8" text-anchor="middle" font-weight="600"><text x="-.85" y="-.35" font-size=".27">PHONES</text><text x="-.85" y="1.95" font-size=".27">DC 3V</text></g>
 </svg>
 <svg id="top" viewBox="-7 -2 14 4" width="1960" height="560">
-  <g fill="#f1ead8">
-    <path d="M-4.17 -.2v.4l-.32 -.2zM-3.85 -.2v.4l-.32 -.2z"/><path d="M-1.13 -.2v.4l.32 -.2zM-1.45 -.2v.4l.32 -.2z"/>
-    <rect x=".14" y="-.18" width=".36" height=".36"/><path d="M1.59 .06h.46l-.23 -.3zM1.59 .13h.46v.09h-.46z"/><path d="M-2.81 -.24v.48l.4 -.24z"/>
+  <!-- captions on the deck, a little taller because one looks at them from the side -->
+  <g fill="#f1ead8" font-weight="600" text-anchor="middle" letter-spacing=".02">
+    <g transform="scale(1 1.25)" font-size=".28"><text x="-.25" y=".93">STOP</text><text x="1.32" y=".93">REW</text><text x="2.72" y=".93">FF</text><text x="4.75" y=".93">EJECT</text></g>
+    <text x="-1.52" y=".93" font-size=".23">BATT</text>
   </g>
-  <g fill="none" stroke="#fff4e0" stroke-width=".075"><path d="M5.45 -.12a.18 .18 0 1 0 .2 0M5.55 -.24v.24"/></g>
+  <!-- symbols pressed into the keys -->
+  <g fill="#c9c7bd">
+    <path d="M-.7 -.88v.44l.4 -.22z"/><text x=".62" y="-.54" font-size=".34" font-weight="600" text-anchor="middle" letter-spacing=".04">PLAY</text>
+    <text x="2.85" y="-.54" font-size=".34" font-weight="600" text-anchor="middle">A/B</text>
+    <rect x="-.41" y=".18" width=".32" height=".32"/>
+    <path d="M1.34 .2v.38l-.31 -.19zM1.65 .2v.38l-.31 -.19z"/><path d="M2.7 .2v.38l.31 -.19zM2.39 .2v.38l.31 -.19z"/>
+  </g>
 </svg>
 <svg id="back" viewBox="-7 -5 14 10" width="1960" height="1400">
   <g fill="#c9c4b4"><text x="0" y="1.95" font-size=".26" text-anchor="middle">BATTERIES 2 × R6 · NOT INCLUDED, NOT NEEDED</text></g>

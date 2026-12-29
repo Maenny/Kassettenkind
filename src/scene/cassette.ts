@@ -42,6 +42,8 @@ interface Kit {
   label: THREE.BufferGeometry;
   clearCase: THREE.Material;
   window: THREE.Material;
+  caster: THREE.BufferGeometry;
+  unseen: THREE.Material;
   shells: Map<string, THREE.MeshStandardMaterial>;
 }
 
@@ -84,6 +86,8 @@ export function cassetteKit(): Promise<Kit> {
       label: new THREE.PlaneGeometry(LABEL.w, LABEL.h).translate(0, LABEL.y, 0.411),
       clearCase: clearPlastic(0xe6eef0, 0.1, 0.42, 0.3),
       window: clearPlastic(0xe6eef0, 0.14, 0.3),
+      caster: new THREE.BoxGeometry(TAPE.w - 0.1, TAPE.h - 0.1, 0.6),
+      unseen: new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }),
       shells: new Map(),
     };
   });
@@ -121,6 +125,9 @@ export interface Tape {
   packs: [Mesh, Mesh];
 }
 
+/** How the cassette lies in its case: open edge at the hinge, as in a real one. */
+export const IN_CASE = -Math.PI / 2;
+
 /** `close` adds the small parts nobody sees on the table. */
 export async function makeTape(style: ShellStyle, map: THREE.Texture, close: boolean): Promise<Tape> {
   const kit = await cassetteKit();
@@ -134,7 +141,13 @@ export async function makeTape(style: ShellStyle, map: THREE.Texture, close: boo
     root.add(m);
     return m;
   };
-  add('tape_shell', { material: shellMaterial(kit, style), shadow: true, order: style.clear ? 2 : 0 });
+  const shell = add('tape_shell', { material: shellMaterial(kit, style), order: style.clear ? 2 : 0 });
+  shell.receiveShadow = true;
+  // A plain box throws the shadow. The fine relief of the shell would cover itself with dotted lines.
+  const shadow = new THREE.Mesh(kit.caster, kit.unseen);
+  shadow.castShadow = true;
+  shadow.raycast = () => {};
+  root.add(shadow);
   const label = new THREE.Mesh(kit.label, printed(map)) as unknown as Mesh;
   label.receiveShadow = true;
   root.add(label);
@@ -157,6 +170,8 @@ export interface Case {
   /** Turns around the hinge on the left and takes the inlay along. */
   lid: THREE.Group;
   card: Mesh;
+  /** Inside of the inlay. Hidden on the table, where it would shine past the edge. */
+  paper: Mesh;
 }
 
 export async function makeCase(map: THREE.Texture): Promise<Case> {
@@ -171,11 +186,13 @@ export async function makeCase(map: THREE.Texture): Promise<Case> {
   lid.position.copy(kit.part('case_lid').position);
   map.flipY = false; // the shape comes from a glTF file, where pictures start at the top
   const card = mesh('case_card', printed(map), true);
-  lid.add(card, mesh('case_paper'), mesh('case_lid', kit.clearCase, false, 3));
+  const paper = mesh('case_paper');
+  paper.visible = false;
+  lid.add(card, paper, mesh('case_lid', kit.clearCase, false, 3));
   const base = mesh('case_base', kit.clearCase, false, 1);
   base.position.copy(kit.part('case_base').position);
   root.add(base, lid);
-  return { root, lid, card };
+  return { root, lid, card, paper };
 }
 
 export function texture(c: HTMLCanvasElement): THREE.CanvasTexture {
