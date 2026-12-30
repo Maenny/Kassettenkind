@@ -17,6 +17,7 @@ import { HelpPanel, introduction } from './ui/help';
 import { PlayerMenu } from './ui/player-menu';
 import { SettingsPanel } from './ui/settings-panel';
 import { StartHere } from './ui/start-here';
+import { VERSION } from './version';
 
 /** Side of the window on the desktop at size M, in pixels. */
 const WINDOW = 420;
@@ -154,7 +155,13 @@ async function runPlayer() {
   /** Everything on the website around the player. */
   function dressPage() {
     introduce();
-    $('#home').append(status, about);
+    const download = document.createElement('div');
+    download.id = 'download';
+    const link = Object.assign(document.createElement('a'), { href: `./download/Kassettenkind-${VERSION}.exe`, textContent: 'Download' });
+    link.setAttribute('download', '');
+    link.setAttribute('aria-describedby', 'download-note');
+    download.append(link, Object.assign(document.createElement('p'), { id: 'download-note', textContent: 'You can download Kassettenkind as a portable App for Windows!' }));
+    $('#home').append(download, status, about);
     stage.append(start.root);
     document.body.append(message); // also seen while the collection is open
     paintPage();
@@ -165,11 +172,17 @@ async function runPlayer() {
     Object.assign(about, { textContent: text, lang });
   }
 
+  /** 0 is black, 1 is white. */
+  function brightness(hex: string) {
+    return [0.2126, 0.7152, 0.0722].reduce((sum, w, i) => sum + w * (parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255) ** 2.2, 0);
+  }
+
   function paintPage() {
     if (isDesktop) return;
     const [near, far] = MODELS[settings.model].page;
     document.documentElement.style.setProperty('--near', near);
     document.documentElement.style.setProperty('--far', far);
+    document.body.classList.toggle('bright', brightness(near) > 0.7); // dark ink on it
   }
 
   function notify(text: string) {

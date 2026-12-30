@@ -58,11 +58,14 @@ parts += [screw((x, y, -1.50), '-z', S, D) for x in (-5.5, 5.5) for y in (-3.8, 
 bezel = cylinder('bezel', 0.23, 0.07, (-5.40, 3.88, FRONT + 0.01), S, 'z', 0.02)
 parts.append(cut(bezel, cylinder('t', 0.16, 1, (-5.40, 3.88, FRONT), D)))
 # Drive behind the cassette
-for x in HUBS:
-    parts += [cylinder('disc', 0.75, 0.12, (x, HUB_Y, -0.04), K, edge=0.03), cylinder('spindle', 0.26, 1.15, (x, HUB_Y, 0.46), D, edge=0.06, steps=24)]
+drives = []  # they turn with the reels
+for side, x in zip('lr', HUBS):
+    turning = [cylinder('disc', 0.75, 0.12, (x, HUB_Y, -0.04), K, edge=0.03), cylinder('spindle', 0.26, 1.15, (x, HUB_Y, 0.46), D, edge=0.06, steps=24)]
     for i in range(3):
         a = math.radians(120 * i + 90)
-        parts.append(block('fin', (0.12, 0.12, 1.0), (x + math.cos(a) * 0.29, HUB_Y + math.sin(a) * 0.29, 0.46), D))
+        turning.append(block('fin', (0.12, 0.12, 1.0), (x + math.cos(a) * 0.29, HUB_Y + math.sin(a) * 0.29, 0.46), D))
+    drives.append(join(f'drive_{side}', *turning))
+    pivot(drives[-1], (x, HUB_Y, 0))
 parts += [block('head', (1.3, 0.3, 0.6), (0, -3.36, 0.0), S, corner=0.06, edge=0.04)]
 body = join('body', *parts)
 
@@ -145,7 +148,7 @@ HINGE = (0, -3.60, 1.20)
 for o in (door, glass, lettering):
     pivot(o, HINGE)
 
-baked = [body, door, *controls, volume, slider]
+baked = [body, *drives, door, *controls, volume, slider]
 places = [anchor('at_cassette', CASSETTE), anchor('at_arrow', (0, 2.275, FRONT + 0.012)), anchor('at_plate', (0, 0.55, -1.542))]
 rest = [light, glass, lettering, lamp]
 finish([*baked, *rest, *places])

@@ -9,17 +9,24 @@ button { cursor: pointer; }
 :focus-visible { outline: 3px solid #f0902f; outline-offset: 2px; }
 
 /* Browser only: the player in the middle of the page, on a background in its colour. The collection opens above it. */
-@property --near { syntax: '<color>'; inherits: true; initial-value: #4f8dbd; }
-@property --far { syntax: '<color>'; inherits: true; initial-value: #15304a; }
+@property --near { syntax: '<color>'; inherits: true; initial-value: #d9f4fd; }
+@property --far { syntax: '<color>'; inherits: true; initial-value: #335167; }
 html:has(> .web) { color-scheme: dark; overflow: hidden auto; background: var(--far); transition: --near .7s, --far .7s; }
-.web { display: block; height: auto; min-height: 100%; overflow: visible; color: #f8f1e0; background: radial-gradient(ellipse max(62vw, 420px) 74vh at 50% 38vh, var(--near), var(--far)); }
+.web { display: block; height: auto; min-height: 100%; overflow: visible; color: #f8f1e0; background: radial-gradient(ellipse max(58vw, 420px) 50vh at 50% 34vh, var(--near), var(--far)); }
 .web #home { min-height: 100vh; min-height: 100dvh; box-sizing: border-box; padding: 34px 24px 32px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .web #stage { height: clamp(320px, 64vh, 820px); overflow: visible; }
 .web #device { touch-action: pan-y; }
 .web .panel { position: fixed; z-index: 3; }
 .web #menu { z-index: 3; }
-#status { min-height: 1.4em; margin: 0 0 16px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
-#about { max-width: 640px; margin: 0; font-size: 16px; line-height: 1.55; text-align: center; text-wrap: pretty; user-select: text; }
+#status, #about, #download p { font-family: Georgia, 'Times New Roman', serif; }
+#status { min-height: 1.4em; font-size: 17px; margin: 0 0 16px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+#about { max-width: 640px; margin: 0; font-size: 17px; line-height: 1.6; text-align: center; text-wrap: pretty; user-select: text; }
+#download { position: absolute; top: 22px; right: 24px; width: 210px; display: grid; justify-items: end; gap: 9px; text-align: right; z-index: 1; }
+#download a { padding: 9px 18px; font-weight: 600; color: #2a1a10; background: #f0902f; border-radius: 6px; text-decoration: none; }
+#download a:hover { background: #ffa449; }
+#download p { margin: 0; font-size: 14px; line-height: 1.4; }
+@media (max-width: 760px) { #download { display: none; } } /* no use on a phone */
+.bright #start { color: #1d2b33; }
 #start { position: absolute; left: 6px; top: -98px; width: 110px; height: 92px; padding: 0; background: none; border: 0; color: #fff6dc; z-index: 1; animation: nudge 1.6s ease-in-out infinite; }
 #start[hidden] { display: none; }
 #start span { position: absolute; left: 62px; bottom: calc(100% - 2px); font: 34px/1 TrashHand, 'Permanent Marker', cursive; white-space: nowrap; rotate: -5deg; }

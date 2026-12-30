@@ -73,11 +73,14 @@ parts += [block('holder', (0.9, 0.5, 0.7), (2.2, -H / 2 - 0.12, -0.95), S, corne
           block('clip', (6.6, 0.09, 0.62), (-0.7, -H / 2 - 0.42, -0.95), S, edge=0.03),
           cylinder('pin', 0.13, 0.86, (2.2, -H / 2 - 0.30, -0.95), S, 'z', 0.03, 20),
           cylinder('curl', 0.16, 0.62, (-3.98, -H / 2 - 0.36, -0.95), S, 'z', 0.03, 20)]
-for x in HUBS:
-    parts += [cylinder('disc', 0.75, 0.12, (x, HUB_Y, 0.12), B, edge=0.03), cylinder('spindle', 0.26, 1.15, (x, HUB_Y, 0.60), B, edge=0.06, steps=24)]
+drives = []  # they turn with the reels
+for side, x in zip('lr', HUBS):
+    turning = [cylinder('disc', 0.75, 0.12, (x, HUB_Y, 0.12), B, edge=0.03), cylinder('spindle', 0.26, 1.15, (x, HUB_Y, 0.60), B, edge=0.06, steps=24)]
     for i in range(3):
         a = math.radians(120 * i + 90)
-        parts.append(block('fin', (0.12, 0.12, 1.0), (x + math.cos(a) * 0.29, HUB_Y + math.sin(a) * 0.29, 0.60), B))
+        turning.append(block('fin', (0.12, 0.12, 1.0), (x + math.cos(a) * 0.29, HUB_Y + math.sin(a) * 0.29, 0.60), B))
+    drives.append(join(f'drive_{side}', *turning))
+    pivot(drives[-1], (x, HUB_Y, 0))
 body = join('body', *parts)
 
 # ---- Lid with the dark window
@@ -120,7 +123,7 @@ HINGE = (0, -H / 2 + 0.15, SPLIT)
 for o in (door, glass):
     pivot(o, HINGE)
 
-baked = [body, door, *controls, volume, slider]
+baked = [body, *drives, door, *controls, volume, slider]
 places = [anchor('at_cassette', CASSETTE), anchor('at_arrow', (0.90, -2.72, 1.712)), anchor('at_plate', (3.6, -0.62, -FRONT - 0.042))]
 rest = [glass, lamp]
 finish([*baked, *rest, *places])

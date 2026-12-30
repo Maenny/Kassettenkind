@@ -81,14 +81,18 @@ Z = -0.22
 chassis = block('chassis', (10.7, 6.7, 0.12), (0, -0.8, Z - 0.06), D, corner=0.3, edge=0.03)
 cut(chassis, block('t', (2.2, 1.3, 1), (0, -0.52, Z), D, corner=0.2))
 parts.append(chassis)
-for x in HUBS:
-    parts += [gear('gear', 1.35, 46, 0.12, (x, HUB_Y, Z + 0.10), W_), cylinder('disc', 0.75, 0.14, (x, HUB_Y, Z + 0.18), D, edge=0.03),
-              cylinder('spindle', 0.26, 1.3, (x, HUB_Y, 0.45), D, edge=0.06, steps=24)]
+drives = []  # they turn with the reels
+for side, x in zip('lr', HUBS):
+    turning = [gear('gear', 1.35, 46, 0.12, (x, HUB_Y, Z + 0.10), W_), cylinder('disc', 0.75, 0.14, (x, HUB_Y, Z + 0.18), D, edge=0.03),
+               cylinder('spindle', 0.26, 1.3, (x, HUB_Y, 0.45), D, edge=0.06, steps=24)]
     for i in range(3):
         a = math.radians(120 * i + 90)
-        parts.append(block('fin', (0.12, 0.12, 1.1), (x + math.cos(a) * 0.29, HUB_Y + math.sin(a) * 0.29, 0.45), D))
+        turning.append(block('fin', (0.12, 0.12, 1.1), (x + math.cos(a) * 0.29, HUB_Y + math.sin(a) * 0.29, 0.45), D))
+    drives.append(join(f'drive_{side}', *turning))
+    pivot(drives[-1], (x, HUB_Y, 0))
+drives.append(join('drive_m', gear('gear', 0.62, 22, 0.16, (0.0, HUB_Y + 0.35, Z + 0.12), B), cylinder('hub', 0.2, 0.3, (0.0, HUB_Y + 0.35, Z + 0.15), S, edge=0.03)))
+pivot(drives[-1], (0.0, HUB_Y + 0.35, 0))
 parts += [
-    gear('gear', 0.62, 22, 0.16, (0.0, HUB_Y + 0.35, Z + 0.12), B), cylinder('hub', 0.2, 0.3, (0.0, HUB_Y + 0.35, Z + 0.15), S, edge=0.03),
     # flywheel and pulley, seen through the cassette
     cylinder('flywheel', 1.05, 0.10, (3.6, -3.0, Z + 0.08), B, edge=0.04), cylinder('pulley', 0.4, 0.14, (-3.9, -2.9, Z + 0.1), B, edge=0.04),
     # heads below the cassette's openings
@@ -167,7 +171,7 @@ cut(thumb, *[block('t', (0.5, 0.07, 0.12), (5.97, -2.25 + dy, -0.85), D, axis='x
 slider = join('slider', thumb)
 LAMP = (-1.50, 4.52, 0.40)
 lamp = cylinder('lamp', 0.165, 0.20, LAMP, plain('lamp', (0.6, 0.02, 0.015), rough=0.2), 'y', 0.09)
-baked = [body, *controls, volume, slider]
+baked = [body, *drives, *controls, volume, slider]
 for o, at in ((off, OFF), (volume, VOLUME), (slider, SLIDER), (lamp, LAMP)):
     pivot(o, at)
 HINGE = (0, -4.35, 1.38)

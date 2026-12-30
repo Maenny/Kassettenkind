@@ -24,19 +24,36 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      # The website carries the number of the newest finished Windows build.
-      - name: Set version
+      # The newest finished Windows build of something that was merged. Builds of open pull requests,
+      # perhaps from strangers, are never offered.
+      - name: Find the Windows build
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          run=$(gh run list --workflow windows.yml --status success --limit 1 --json number --jq '.[0].number')
-          echo "KK_VERSION=$(node scripts/version.mjs "$run")" >> "$GITHUB_ENV"
+          gh run list --workflow windows.yml --status success --limit 50 --json number,databaseId,headSha --jq '.[] | "\(.number) \(.databaseId) \(.headSha)"' > runs
+          while read -r run id sha; do
+            if git merge-base --is-ancestor "$sha" HEAD 2>/dev/null; then
+              echo "KK_VERSION=$(node scripts/version.mjs "$run")" >> "$GITHUB_ENV"
+              echo "KK_RUN=$id" >> "$GITHUB_ENV"
+              exit 0
+            fi
+          done < runs
+          echo "No Windows build of this branch found"; exit 1
       - run: npm run build
+      # Files of a build can only be loaded with a GitHub account, so the program is offered on the website itself.
+      - name: Add the Windows program
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$KK_RUN" --name "Kassettenkind-$KK_VERSION-Windows" --dir dist/download
+          test -f "dist/download/Kassettenkind-$KK_VERSION.exe"
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

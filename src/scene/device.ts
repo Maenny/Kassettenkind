@@ -44,27 +44,27 @@ export type ModelId = 'blue-silver' | 'clear-grey' | 'neon' | 'silver' | 'yellow
  */
 export const MODELS: Record<ModelId, Model> = {
   'blue-silver': {
-    name: 'Ocean Blue Deluxe', color: '#2f73b3', page: ['#4f8dbd', '#15304a'], url: blueSilver, home: [0.3, -0.6, 0.05], wheel: 'z', lamp: 'x',
+    name: 'Ocean Blue Deluxe', color: '#2f73b3', page: ['#d9f4fd', '#335167'], url: blueSilver, home: [0.3, -0.6, 0.05], wheel: 'z', lamp: 'x',
     travel: { flip: ['z', -0.14], tone: ['y', 1.0], settings: ['x', -0.05] },
   },
   'clear-grey': {
-    name: 'See-through Elegance', color: '#8b989c', page: ['#82908f', '#272f30'], url: clearGrey, home: [0.6, -0.5, 0.1], wheel: 'x', lamp: 'y',
+    name: 'See-through Elegance', color: '#8b989c', page: ['#20dfba', '#2d3e41'], url: clearGrey, home: [0.6, -0.5, 0.1], wheel: 'x', lamp: 'y',
     travel: { off: ['x', -0.14], tone: ['y', 1.0], settings: ['y', -0.05] },
   },
   neon: {
-    name: 'Neon Dreams', color: '#7a5cf0', page: ['#6b4cc2', '#1f1340'], url: neon, home: [0.36, 0.42, -0.05], wheel: 'y', lamp: 'z',
+    name: 'Neon Dreams', color: '#7a5cf0', page: ['#514077', '#0d0814'], url: neon, home: [0.36, 0.42, -0.05], wheel: 'y', lamp: 'z',
     travel: { flip: ['x', 0.14], off: ['x', 0.14], tone: ['x', 0.8], settings: ['z', -0.05] },
   },
   silver: {
-    name: 'Silver Bullet Supra', color: '#d5d8dc', page: ['#8c95a3', '#282d38'], url: silver, home: [0.44, 0.42, -0.07], wheel: 'y', lamp: 'y',
+    name: 'Silver Bullet Supra', color: '#d5d8dc', page: ['#718fa7', '#2b4c61'], url: silver, home: [0.44, 0.42, -0.07], wheel: 'y', lamp: 'y',
     travel: { flip: ['x', 0.1], off: ['x', 0.14], tone: ['y', 1.0], settings: ['y', -0.05] },
   },
   yellow: {
-    name: 'Beach Banana', color: '#f2b21c', page: ['#d8982c', '#50300a'], url: yellow, home: [0.34, 0.5, Math.PI / 2 - 0.12], upright: true, wheel: 'z', lamp: 'z',
+    name: 'Beach Banana', color: '#f2b21c', page: ['#292929', '#000000'], url: yellow, home: [0.34, 0.5, Math.PI / 2 - 0.12], upright: true, wheel: 'z', lamp: 'z',
     travel: { off: ['x', -0.14], tone: ['y', 1.04], settings: ['z', -0.05] },
   },
   white: {
-    name: 'Pearl White Bliss', color: '#f1eee4', page: ['#a3b1cb', '#33436a'], url: white, home: [0.40, -0.44, 0.07], wheel: 'z', lamp: 'z', arrow: '#2b4a86',
+    name: 'Pearl White Bliss', color: '#f1eee4', page: ['#fb6ad0', '#7f1099'], url: white, home: [0.40, -0.44, 0.07], wheel: 'z', lamp: 'z', arrow: '#2b4a86',
     travel: { flip: ['x', 0.12], off: ['x', -0.12], tone: ['y', 1.0], settings: ['z', -0.05] },
   },
 };
@@ -257,6 +257,9 @@ export async function createDevice(model: ModelId): Promise<Device> {
   }
   owner.set(plate, 'help'); // the type plate opens the instructions
   const wheel = part('volume');
+  /** The pins under the cassette and how far they have turned. The reels sit on them, so both always turn together. */
+  const drives = [part('drive_l'), part('drive_r')], turned = [0, 0];
+  const between = scene.getObjectByName('drive_m'); // a small gear of the see-through player
 
   const lamp = part('lamp');
   const glow = new THREE.MeshStandardMaterial({ color: 0x8f100c, emissive: 0xff2414, emissiveIntensity: 0.22, roughness: 0.2 });
@@ -348,6 +351,7 @@ export async function createDevice(model: ModelId): Promise<Device> {
     shown = next;
     if (!made) return;
     tape.add(made.tape.root);
+    made.tape.hubs.forEach((h, i) => { h.rotation.z = turned[i]; });
     wind();
   };
   const fade = (made: Made, opacity: number) => {
@@ -485,7 +489,13 @@ export async function createDevice(model: ModelId): Promise<Device> {
       }
       // Tape speed is the same everywhere, so the fuller reel turns slower.
       const way = (look.sideB ? 1 : -1) * look.rate * dt * 2.6;
-      inside?.tape.hubs.forEach((h, i) => { h.rotation.z += Math.max(-0.45, Math.min(0.45, way / inside!.radii[i])); });
+      if (inside && way) {
+        inside.radii.forEach((r, i) => {
+          turned[i] = (turned[i] + Math.max(-0.45, Math.min(0.45, way / r))) % (Math.PI * 2);
+          drives[i].rotation.z = inside!.tape.hubs[i].rotation.z = turned[i];
+        });
+        if (between) between.rotation.z -= Math.max(-0.45, Math.min(0.45, way / 0.62));
+      }
       return moving || look.rate !== 0;
     },
   };
