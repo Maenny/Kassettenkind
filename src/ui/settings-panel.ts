@@ -1,3 +1,4 @@
+import { isDesktop } from '../platform/desktop';
 import { MODELS, type ModelId } from '../scene/device';
 import { settings, type Settings } from '../settings';
 
@@ -8,13 +9,14 @@ export interface PanelEvents {
   onSettings(): void;
 }
 
-type Switch = 'tapeEffects' | 'hiss' | 'buttonSounds' | 'autoReverse';
+type Switch = 'tapeEffects' | 'hiss' | 'buttonSounds' | 'autoReverse' | 'onTop';
 const OPTIONS: [keyof Settings & Switch, string, string][] = [
   ['autoReverse', 'Auto reverse', 'Splits albums into side A and B'],
   ['tapeEffects', 'Motor effect', 'Speeds up and winds down on play and stop'],
   ['hiss', 'Hiss and flutter', 'Only heard with the tape switch on CrO₂'],
   ['buttonSounds', 'Button sounds', 'Clicks and clacks of the player'],
 ];
+if (isDesktop) OPTIONS.push(['onTop', 'Always on top', 'The player stays above all other windows']);
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, unknown> = {}, ...children: (Node | string)[]): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -28,6 +30,7 @@ export class SettingsPanel {
   readonly root = el('section', { id: 'panel', hidden: true });
   private folder = el('span');
   private models = el('select');
+  private boxes = new Map<Switch, HTMLInputElement>();
   private button = el('button', { type: 'button', className: 'main-button' });
 
   constructor(events: PanelEvents) {
@@ -39,7 +42,8 @@ export class SettingsPanel {
     const options = OPTIONS.map(([key, title, info]) => {
       const box = el('input', { type: 'checkbox', checked: settings[key] });
       box.onchange = () => { settings[key] = box.checked; events.onSettings(); };
-      return el('label', {}, box, el('span', {}, title, el('small', { textContent: info })));
+      this.boxes.set(key, box);
+      return el('label', { title: info }, box, title);
     });
     this.models.append(...(Object.entries(MODELS) as [ModelId, { name: string }][]).map(([id, { name }]) => el('option', { value: id, textContent: name })));
     this.models.onchange = () => { settings.model = this.models.value as ModelId; events.onModel(); };
@@ -49,7 +53,13 @@ export class SettingsPanel {
   }
 
   get open() { return !this.root.hidden; }
-  toggle(open: boolean) { this.models.value = settings.model; this.root.hidden = !open; }
+  toggle(open: boolean) { this.refresh(); this.root.hidden = !open; }
+
+  /** Some things can be changed elsewhere, for example in the menu of the tray. */
+  refresh() {
+    this.models.value = settings.model;
+    for (const [key, box] of this.boxes) box.checked = settings[key];
+  }
 
   setFolder(name: string, locked: boolean) {
     this.folder.replaceChildren('Music folder', el('small', { textContent: name || (locked ? 'Needs a click to open again' : 'None chosen yet') }));

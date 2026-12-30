@@ -8,7 +8,7 @@ use hit_test::HitTest;
 use tauri::{
     menu::{CheckMenuItem, Menu, MenuItem},
     tray::TrayIconBuilder,
-    Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent,
+    Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent, Wry,
 };
 
 #[tauri::command]
@@ -47,6 +47,19 @@ fn hide_tapes(app: tauri::AppHandle) {
     }
 }
 
+/// The same switch exists in the settings and in the tray menu.
+struct OnTop(CheckMenuItem<Wry>);
+
+#[tauri::command]
+fn set_on_top(app: tauri::AppHandle, active: bool) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.set_always_on_top(active);
+    }
+    if let Some(item) = app.try_state::<OnTop>() {
+        let _ = item.0.set_checked(active);
+    }
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -60,6 +73,7 @@ fn main() {
             library::read_file,
             show_tapes,
             hide_tapes,
+            set_on_top,
             quit
         ])
         .setup(|app| {
@@ -83,6 +97,7 @@ fn main() {
             let top = CheckMenuItem::with_id(app, "top", "Always on top", true, false, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&top, &quit])?;
+            app.manage(OnTop(top.clone()));
             TrayIconBuilder::new()
                 .icon(app.default_window_icon().expect("icon").clone())
                 .tooltip("Kassettenkind")
@@ -91,6 +106,7 @@ fn main() {
                     "top" => {
                         let on = top.is_checked().unwrap_or(false);
                         let _ = window.set_always_on_top(on);
+                        let _ = app.emit_to("main", "on-top", on);
                     }
                     "quit" => app.exit(0),
                     _ => {}

@@ -227,7 +227,8 @@ export class TapeBrowser {
       const old = this.items.get(album.id);
       if (old) {
         // Tags arrive step by step, so title or cover may have changed.
-        const changed = old.album.title !== album.title || old.album.artist !== album.artist || old.album.cover?.path !== album.cover?.path;
+        const changed = old.album.title !== album.title || old.album.artist !== album.artist || old.album.cover?.path !== album.cover?.path
+          || art.inlayNumber(old.album) !== art.inlayNumber(album);
         old.album = album;
         if (changed) old.stale = true;
         continue;
@@ -322,9 +323,9 @@ export class TapeBrowser {
       const holder = new THREE.Group();
       let model: Case | null = null, label: THREE.Mesh | null = null, print: THREE.Texture;
       if (cover) { // only cassettes with a cover have a case
-        const colors = art.paletteOf(cover.image);
+        const inlay = await art.inlayOf(album);
         item.inks = art.labelColors(cover.image);
-        print = texture(art.card(album, cover, colors, OVERVIEW_PX));
+        print = texture(art.card(album, cover, inlay, OVERVIEW_PX));
         cover.image.close();
         model = await makeCase(print);
         model.root.position.z = CASE.d / 2;
@@ -483,10 +484,11 @@ export class TapeBrowser {
     } else {
       const cover = await loadCover(album).catch(() => null);
       if (!cover) return;
+      const inlay = await art.inlayOf(album);
       if (this.focus === f && item.model) {
         const m = item.model.card.material;
         item.far = { map: m.map! };
-        m.map = Object.assign(texture(art.card(album, cover, art.paletteOf(cover.image), CLOSE_PX)), { flipY: false });
+        m.map = Object.assign(texture(art.card(album, cover, inlay, CLOSE_PX)), { flipY: false });
       }
       cover.image.close();
     }

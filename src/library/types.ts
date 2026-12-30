@@ -30,6 +30,8 @@ export interface Album {
   title: string;
   artist: string;
   tracks: Track[];
+  /** The same for all releases of a series. */
+  series: string;
   cover: FileEntry | null;
   /** The picture may be wrong, so one inside the audio file is preferred. */
   coverIsGuess: boolean;

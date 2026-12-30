@@ -66,9 +66,17 @@ async function runPlayer() {
     onChooseFolder: () => void chooseFolder(),
     onClose: () => openPanel(false),
     onModel: () => void changeModel(),
-    onSettings() { saveSettings(); player.applySettings(); },
+    onSettings() {
+      saveSettings();
+      player.applySettings();
+      if (isDesktop) desktop.setOnTop(settings.onTop);
+    },
   });
   stage.append(panel.root, message);
+  if (isDesktop) {
+    desktop.setOnTop(settings.onTop);
+    desktop.onTopChanged((on) => { settings.onTop = on; saveSettings(); panel.refresh(); });
+  }
   const menu = new ModelMenu(stage, (id) => { settings.model = id; void changeModel(); }, (open) => { if (isDesktop) desktop.setCapture(open); });
 
   interface Collection { setAlbums(a: Album[], s: LibraryState): void; setCurrent(id: string): void; show(): void }

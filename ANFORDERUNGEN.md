@@ -4,7 +4,7 @@ Lebendes Arbeitsdokument. Es gilt immer der Stand in dieser Datei.
 
 - **Stand:** 29.12.2026
 - **Phase:** M3, erstes Gerätemodell
-- **Nächster Schritt:** Rückmeldung zu Version 0.10, danach offen: Modell 2, 5 und 6 oder Kapitelmarken
+- **Nächster Schritt:** Rückmeldung zu Version 0.12, danach offen: Modell 2, 5 und 6 oder Kapitelmarken
 - **Repository:** https://github.com/Maenny/Kassettenkind
 
 **Status:** `offen` · `in Arbeit` · `fertig` · `später`
@@ -178,6 +178,8 @@ Die Bibliothek ist eine Sammlung echter 3D-Kassetten, in der man stöbert. Sie i
 | REG-24 | Leichte Vignette über der Szene, nicht über der Bedienoberfläche | S | in Arbeit |
 | REG-25 | Suchfeld mit dem Text „Search [X] cassettes“, keine weitere Anzeige daneben. Kein eigener Schließen-Knopf im Programm; nur die Webseite hat „Back to the player“ | M | in Arbeit |
 | REG-26 | Klare Hüllen spiegeln die Fenster und Lampen des Raums, die Spiegelungen wandern beim Schieben | S | in Arbeit |
+| REG-27 | Fünf gezeichnete Inlay-Layouts mit Fenster für das Cover. Die Farben bleiben, wie sie gezeichnet sind. Das Programm schreibt Titel und Künstler auf den Rücken und die Trackliste auf die Lasche | M | in Arbeit |
+| REG-28 | Das Layout wird zufällig verteilt und bleibt bei jedem Start gleich. Alle Ausgaben einer Serie bekommen dasselbe. Eine Serie wird am Künstler oder am Namen vor der Folgennummer erkannt | M | in Arbeit |
 
 ### EIN – Einstellungen
 
@@ -189,6 +191,8 @@ Die Bibliothek ist eine Sammlung echter 3D-Kassetten, in der man stöbert. Sie i
 | EIN-4 | Alle Texte für Endnutzer auf Englisch (Programm, Webseite, README). Dieses Dokument bleibt deutsch | M | in Arbeit |
 | EIN-5 | Einstellungen öffnen sich über die rote Batterie-LED am Gerät. Ihr Platz hängt vom Modell ab. Sie leuchtet auf, wenn die Maus darüber ist | M | in Arbeit |
 | EIN-6 | Rechtsklick auf das Gerät ohne Ziehen öffnet ein Menü mit den fünf Geräten: Ocean Blue Deluxe, See-through Elegance, Neon Dreams, Silver Bullet Supra, Beach Banana | M | in Arbeit |
+| EIN-7 | „Always on top“ in den Einstellungen und im Tray-Menü, wird gespeichert (nur Programm) | M | in Arbeit |
+| EIN-8 | Die Einstellungen sind klein und durchscheinend, das Gerät bleibt dahinter sichtbar | M | in Arbeit |
 
 ### DST – Auslieferung
 
@@ -295,6 +299,7 @@ kassettenkind/
 | E-20 | 29.12.2026 | Versionszählung über die Nummer des Build-Laufs, Start bei 0.1 | Kein Handgriff nötig, keine Nummer doppelt. Fehlgeschlagene Builds hinterlassen Lücken |
 | E-21 | 30.12.2026 | Neon ist das dritte Modell. Nachtblau rückt auf Platz 6 | Neue Vorlage |
 | E-22 | 30.12.2026 | Raumlicht aus einer 360°-Aufnahme von Poly Haven (CC0), Farben abgeschwächt | Realistische Spiegelungen, freie Lizenz, nur 190 KB |
+| E-23 | 30.12.2026 | Raumlicht ist die Lagerhalle („warehouse“), um 180° gedreht, in ihren echten Farben, für Gerät und Sammlung. Ersetzt die Halle aus E-22 | Auswahl aus der Vorschau |
 
 ---
 
@@ -402,3 +407,4 @@ kassettenkind/
 | 30.12.2026 | Fehler behoben: Auf langsamen Rechnern blieb das Gerät leer, wenn die Kassette erst nach der Klappenanimation fertig geladen war. Die Klappe wartet jetzt |
 | 30.12.2026 | Raumlicht (MOD-15, E-22), Drehen überall mit rechts (FEN-5, REG-13), Hüllenanimation (REG-7), Milchglas-Kassetten (REG-21), Modelle 7 (Silber) und 8 (Gelb) in erster Fassung |
 | 30.12.2026 | Beschriftungen aller Geräte überarbeitet (MOD-16), Modellnamen und Rechtsklick-Menü (EIN-6), Sammlung mit Tischfarben, Vignette und neuem Suchfeld (REG-23 bis REG-26), flüssigerer Start (QUA-6 bis QUA-8) |
+| 30.12.2026 | Fünf Inlay-Layouts und Serienerkennung (REG-27, REG-28), neues Raumlicht (E-23), Einstellungen (EIN-7, EIN-8). Fehler behoben: Kassetten-Scans neben einem anderen Cover fehlten im Sammlungsfenster des Programms |

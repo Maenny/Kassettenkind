@@ -32,7 +32,7 @@ export function clearPlastic(color = 0xe6eef0, opacity = 0.12, rim = 0.5, polish
       // Reflections lie on top of the plastic at full strength, however clear it is.
       vec3 gloss = max(outgoingLight - totalDiffuse, vec3(0.0));
       // Faint ones would only look like fog, bright windows and lamps should stand out.
-      gloss *= mix(0.2, 0.6, smoothstep(0.05, 0.4, max(gloss.r, max(gloss.g, gloss.b))));
+      gloss *= mix(0.06, 0.6, smoothstep(0.05, 0.4, max(gloss.r, max(gloss.g, gloss.b))));
       #ifdef TONE_MAPPING // Drawn straight to the screen, adding light counts for much more.
         gloss *= gloss / (gloss + 0.6);
       #endif
@@ -99,7 +99,7 @@ export function cassetteKit(): Promise<Kit> {
       part,
       packs: { l: reel(l), r: reel(r) },
       label: new THREE.PlaneGeometry(LABEL.w, LABEL.h).translate(0, LABEL.y, 0.411),
-      clearCase: clearPlastic(0xe6eef0, 0.045, 0.42, 0.3),
+      clearCase: clearPlastic(0xe6eef0, 0.02, 0.42, 0.3),
       window: clearPlastic(0xe6eef0, 0.14, 0.3),
       caster: new THREE.BoxGeometry(TAPE.w - 0.1, TAPE.h - 0.1, 0.6),
       unseen: new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }),
