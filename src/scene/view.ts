@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { room } from './light';
 import type { ButtonId, Device } from './device';
 
 export interface ViewOptions {
-  /** Set on the desktop: left-dragging the body moves the window. Otherwise it rotates. */
+  /** Set on the desktop: left-dragging the body moves the window. Turning is always on the right button. */
   onMoveWindow?: () => void;
   onButton: (id: ButtonId, phase: ButtonPhase) => void;
   /** Volume knob: positive is louder. */
@@ -45,12 +45,8 @@ export class DeviceView {
   constructor(private canvas: HTMLCanvasElement, private device: Device, private opts: ViewOptions) {
     this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = 0.55;
-    const key = new THREE.DirectionalLight(0xfff0dc, 1.5);
-    key.position.set(-6, 10, 12);
-    this.scene.add(key, device.root);
+    void room(this.renderer, this.scene, 'player').then(() => this.invalidate());
+    this.scene.add(device.root);
     device.root.quaternion.copy(device.home);
 
     canvas.addEventListener('pointerdown', this.down);
@@ -165,7 +161,7 @@ export class DeviceView {
     const target = this.hit(e);
     if (!target) return;
     this.goingHome = false;
-    const mode = e.button === 2 || e.ctrlKey ? 'rotate' : target === 'body' ? 'pending' : target;
+    const mode = e.button === 2 || e.ctrlKey || (e.pointerType === 'touch' && target === 'body') ? 'rotate' : target === 'body' ? 'pending' : target;
     this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, mode };
     this.canvas.setPointerCapture(e.pointerId);
     this.opts.onCapture?.(true);
@@ -191,13 +187,11 @@ export class DeviceView {
     if (d.mode !== 'pending' && d.mode !== 'rotate') return;
     if (d.mode === 'pending') {
       if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
-      if (this.opts.onMoveWindow) {
-        // The system takes over the mouse from here, so no pointerup will arrive.
-        this.end();
-        this.opts.onMoveWindow();
-        return;
-      }
-      d.mode = 'rotate';
+      if (!this.opts.onMoveWindow) return;
+      // The system takes over the mouse from here, so no pointerup will arrive.
+      this.end();
+      this.opts.onMoveWindow();
+      return;
     }
     d.x = e.clientX;
     d.y = e.clientY;

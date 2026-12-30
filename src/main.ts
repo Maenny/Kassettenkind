@@ -129,7 +129,7 @@ async function runPlayer() {
 
   function caption() {
     if (popped) hint.textContent = 'Keep this tab open while the mini player is running.';
-    else if (!state?.album) hint.textContent = 'Press EJECT to choose a cassette. Drag to rotate, double-click to reset.';
+    else if (!state?.album) hint.textContent = 'Press EJECT to choose a cassette. Turn the player with the right mouse button, double-click to reset.';
     else hint.textContent = [state.sides > 1 && `Side ${'AB'[state.side]}`, state.track, clock(state.pos)].filter(Boolean).join(' · ');
   }
 
