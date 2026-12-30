@@ -168,8 +168,8 @@ async function runPlayer() {
 
   const looks = (s: PlayerState): CassetteLook | null => {
     if (!s.album) return null;
-    const { id, title } = s.album;
-    return { id, title, side: s.sides > 1 ? 'AB'[s.side] : '', colors: inks.get(id) ?? null };
+    const { id, title, lines } = s.album;
+    return { id, title, lines, side: s.sides > 1 ? 'AB'[s.side] : '', colors: inks.get(id) ?? null };
   };
 
   function show(s: PlayerState) {

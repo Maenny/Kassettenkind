@@ -64,6 +64,7 @@ export function buildAlbums(files: FileEntry[], tags: Map<string, Tags> = new Ma
   }
   assignCovers(folders, found);
   nameEpisodes(found);
+  for (const f of found) f.album.lines = linesFor(f);
   nameSeries(found.map((f) => f.album));
   const lead = (f: Found) => (f.episode?.number !== undefined && f.episode.series) || f.album.artist;
   const count = (f: Found) => (f.episode?.season ?? 0) * 10000 + (f.episode?.number ?? 0);
@@ -211,7 +212,7 @@ function makeAlbum(key: string, { suffix, stem, entries }: Release, shared: bool
   // File names of a whole album count tracks, so only single recordings use them.
   const text = own ? `${stem || fileName} ${tagTitle ?? ''}` : shared ? title : `${baseName(key)} ${title}`;
   return {
-    album: { id: suffix ? `${key}#${suffix}` : key || '#', title, artist, tracks, series: '', cover: null, coverIsGuess: false, alternates: [] },
+    album: { id: suffix ? `${key}#${suffix}` : key || '#', title, artist, lines: [], tracks, series: '', cover: null, coverIsGuess: false, alternates: [] },
     folder: key,
     name: parseName(text),
     alone: !shared,
@@ -222,6 +223,13 @@ function makeAlbum(key: string, { suffix, stem, entries }: Release, shared: bool
 
 /** Pictures often say of what kind they are. */
 const PICTURE_WORD = /[\s_\-–(\[]*\b(?:front ?cover|covers?|front|mc|kassette|cassette|tape|scan|hq|hd)\b[)\]]*/gi;
+
+/** What stands on the cassette itself. */
+function linesFor({ album, episode: e }: Found): string[] {
+  if (!e) return [album.artist, album.title].filter(Boolean);
+  // Without a title the number tells the episodes apart, without a series the whole name does.
+  return e.series ? [e.series, e.title ?? displayName({ ...e, series: undefined })] : [album.title];
+}
 
 /**
  * Gathers series, number and title of every episode from file name, folder,

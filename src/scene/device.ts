@@ -67,7 +67,7 @@ export const MODELS: Record<ModelId, Model> = {
   },
 };
 
-export interface CassetteLook { id: string; title: string; side: string; colors: LabelColors | null }
+export interface CassetteLook { id: string; title: string; lines: string[]; side: string; colors: LabelColors | null }
 
 /** A player model from Blender, brought to life. 1 unit = 1 cm. See models/ for how it is made. */
 export interface Device {

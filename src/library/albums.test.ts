@@ -281,6 +281,12 @@ describe('Series - Number - Title', () => {
     const p = ['O/Klassiker - 01 - 1984.mp3', 'O/Klassiker - 02 - Teil 2.mp3'];
     expect(titles(p, long(p, () => ({ title: 'Something', album: 'Else' })))).toEqual(['Klassiker - 01 - 1984', 'Klassiker - 02 - Teil 2']);
   });
+  it('writes the series above the title', () => {
+    const p = ['E/Erdsee - 01 - Der wahre Name.mp3', 'E/Erdsee - 02.mp3'];
+    expect(build(p, long(p)).map((a) => a.lines)).toEqual([['Erdsee', 'Der wahre Name'], ['Erdsee', '02']]);
+    expect(build(['The Band - LP/01 - A.mp3', 'The Band - LP/02 - B.mp3'])[0].lines).toEqual(['The Band', 'LP']);
+    expect(build(['Mein Mix.mp3'])[0].lines).toEqual(['Mein Mix']);
+  });
   it('sorts by number and knows seasons', () => {
     const p = ['P/Nacht S01E10 - Zehn.mp3', 'P/Nacht S01E02 - Zwei.mp3', 'P/Nacht S02E01 - Neu.mp3'];
     expect(titles(p, long(p))).toEqual(['Nacht - S01E02 - Zwei', 'Nacht - S01E10 - Zehn', 'Nacht - S02E01 - Neu']);
