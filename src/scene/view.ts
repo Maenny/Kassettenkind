@@ -15,12 +15,16 @@ export interface ViewOptions {
   onMenu?: (x: number, y: number) => void;
   /** Fires with a new silhouette whenever the outline changed. */
   onMask?: (width: number, height: number, solid: Uint8Array) => void;
+  /** After every picture. */
+  onDrawn?: () => void;
   /** True while a drag needs every mouse event. */
   onCapture?: (active: boolean) => void;
 }
 
 /** `cancel` means the mouse was released somewhere else. */
 export type ButtonPhase = 'down' | 'up' | 'cancel';
+
+export interface Spot { x: number; y: number; side: 'top' | 'left' | 'right' }
 
 const MASK = 96;
 const DRAG_THRESHOLD = 4;
@@ -39,11 +43,10 @@ export class DeviceView {
   private maskTarget = new THREE.WebGLRenderTarget(MASK, MASK);
   private maskMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
   private maskDirty = true;
-  private frame: { host: Window; id: number } | null = null;
+  private frame = 0;
   private last = 0;
   private goingHome = false;
   private drag: { id: number; x: number; y: number; mode: 'pending' | 'rotate' | ButtonId; menu: boolean } | null = null;
-  private observer: ResizeObserver | null = null;
   private hovered: ButtonId | null = null;
   /** Nothing is drawn before the light is there, otherwise the player would be black at first. */
   private lit = false;
@@ -72,7 +75,8 @@ export class DeviceView {
       this.opts.onVolume(-Math.sign(e.deltaY) * 0.05);
     }, { passive: false });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-    this.attach();
+    new ResizeObserver(() => this.resize()).observe(canvas);
+    this.resize();
   }
 
   /** Gets everything onto the graphics card, so that the first picture is complete and smooth. */
@@ -105,17 +109,39 @@ export class DeviceView {
     this.invalidate();
   }
 
-  /** Call after the canvas moved to another window (mini player). */
-  attach() {
-    // Frames must come from the window that shows the canvas: a hidden tab stops ticking.
-    if (this.frame) this.frame.host.cancelAnimationFrame(this.frame.id);
-    this.frame = null;
-    this.drag = null;
-    this.observer?.disconnect();
-    const Observer = (this.host as Window & typeof globalThis).ResizeObserver;
-    this.observer = new Observer(() => this.resize());
-    this.observer.observe(this.canvas);
-    this.resize();
+  /**
+   * Where a button is seen, in pixels of the canvas: the middle of its edge on
+   * the side where it is closest to the outline of the player. `null` if it is turned away.
+   */
+  locate(id: ButtonId): Spot | null {
+    const { clientWidth: w, clientHeight: h } = this.canvas, { device, camera } = this;
+    if (!w || !h) return null;
+    const button = new THREE.Box2(), whole = new THREE.Box2(), p = new THREE.Vector3(), q = new THREE.Vector2();
+    device.root.updateWorldMatrix(true, true);
+    device.root.traverse((o) => {
+      const { geometry } = o as THREE.Mesh;
+      if (!geometry || !shown(o)) return;
+      if (!geometry.boundingBox) geometry.computeBoundingBox();
+      const { min, max } = geometry.boundingBox!, mine = device.buttonOf(o) === id;
+      for (let i = 0; i < 8; i++) {
+        p.set(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z).applyMatrix4(o.matrixWorld).project(camera);
+        whole.expandByPoint(q.set(p.x, p.y));
+        if (mine) button.expandByPoint(q);
+      }
+    });
+    if (button.isEmpty()) return null;
+    const { min, max } = button, middle = button.getCenter(new THREE.Vector2());
+    // Other buttons may stand in front of a part of it.
+    const seen = [0.5, 0.75, 0.25].some((v) => [0.5, 0.25, 0.75].some((u) => {
+      this.ray.setFromCamera(q.set(min.x + (max.x - min.x) * u, min.y + (max.y - min.y) * v), camera);
+      const first = this.ray.intersectObject(device.root, true).find((hit) => shown(hit.object));
+      return !!first && device.buttonOf(first.object) === id;
+    }));
+    if (!seen) return null;
+    const gaps: [Spot['side'], number][] = [['top', (whole.max.y - max.y) * h], ['left', (min.x - whole.min.x) * w], ['right', (whole.max.x - max.x) * w]];
+    const side = gaps.reduce((a, b) => (b[1] < a[1] ? b : a))[0];
+    const x = side === 'top' ? middle.x : side === 'left' ? min.x : max.x, y = side === 'top' ? max.y : middle.y;
+    return { x: ((x + 1) / 2) * w, y: ((1 - y) / 2) * h, side };
   }
 
   /** 1 fits in every position. */
@@ -123,17 +149,13 @@ export class DeviceView {
 
   /** Draws only while something moves, so an idle player costs nothing. */
   invalidate() {
-    if (this.frame) return;
-    const host = this.host;
-    this.frame = { host, id: host.requestAnimationFrame(this.tick) };
+    this.frame ||= requestAnimationFrame(this.tick);
   }
-
-  private get host(): Window { return this.canvas.ownerDocument.defaultView ?? window; }
 
   private resize() {
     const { clientWidth: w, clientHeight: h } = this.canvas;
     if (!w || !h) return;
-    this.renderer.setPixelRatio(Math.min(this.host.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     // Fit the bounding sphere so that no rotation is ever cut off at the window edge.
@@ -146,7 +168,7 @@ export class DeviceView {
   }
 
   private tick = (now: number) => {
-    this.frame = null;
+    this.frame = 0;
     if (!this.lit) return;
     const dt = Math.min(0.05, this.last ? (now - this.last) / 1000 : 0.016);
     this.last = now;
@@ -160,6 +182,7 @@ export class DeviceView {
       busy = true;
     }
     this.renderer.render(this.scene, this.camera);
+    this.opts.onDrawn?.();
     if (this.maskDirty && !this.drag && !this.goingHome) this.sendMask();
     if (busy) this.invalidate(); else this.last = 0;
   };

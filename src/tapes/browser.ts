@@ -22,8 +22,8 @@ export interface BrowserEvents {
   onClose(): void;
   /** A cassette is on its way into the player. Still inside the click, so a browser may ask for permission. */
   onTake?(album: Album): void;
-  /** For the website: always there as a part of the page, which scrolls with the mouse wheel. */
-  embedded?: boolean;
+  /** For the website, which has no window to close: shows a button for it. */
+  closable?: boolean;
 }
 
 const TILT = -0.52; // the rows lie at an angle, as on the reference picture
@@ -171,7 +171,7 @@ export class TapeBrowser {
 
   constructor(container: HTMLElement, private events: BrowserEvents) {
     this.root.className = 'tapes';
-    this.root.hidden = !events.embedded;
+    this.root.hidden = true;
     this.root.setAttribute('aria-label', 'Your cassettes');
     this.canvas.tabIndex = 0;
     Object.assign(this.search, { type: 'search', placeholder: 'Search' });
@@ -185,7 +185,7 @@ export class TapeBrowser {
     this.reopen.textContent = 'Reopen my folder';
     this.reopen.onclick = () => events.onChooseFolder();
     top.append(this.reopen);
-    if (events.embedded) {
+    if (events.closable) {
       const close = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Back to the player' });
       close.onclick = () => events.onClose();
       top.append(close);
@@ -222,7 +222,7 @@ export class TapeBrowser {
       b.onclick = () => this.paint(id);
       this.swatches.append(b);
     }
-    if (events.embedded) {
+    if (events.closable && matchMedia('(pointer: coarse)').matches) { // no mouse wheel
       for (const [sign, name, k] of [['−', 'Zoom out', 1.25], ['+', 'Zoom in', 0.8]] as const) {
         const b = Object.assign(document.createElement('button'), { type: 'button', title: name, textContent: sign, className: 'zoom' });
         b.setAttribute('aria-label', name);
@@ -300,14 +300,14 @@ export class TapeBrowser {
   /** `keep` leaves the view where it was last time. */
   show(open: boolean, keep = false) {
     this.active = open;
-    if (!this.events.embedded) this.root.hidden = !open;
+    this.root.hidden = !open;
     if (!open) return;
     this.last = 0;
     this.dropFocus();
     this.resize();
     if (!keep || !this.shown) this.goTo(this.current);
     this.shown = true;
-    if (!this.events.embedded) this.canvas.focus();
+    this.canvas.focus();
     this.invalidate();
   }
 
@@ -924,7 +924,6 @@ export class TapeBrowser {
   };
 
   private wheel = (e: WheelEvent) => {
-    if (this.events.embedded && !e.ctrlKey) return; // the page scrolls
     e.preventDefault();
     if (this.focus?.goal) return;
     this.zoomGoal = clamp(this.zoomGoal * Math.exp(Math.sign(e.deltaY) * Math.min(120, Math.abs(e.deltaY)) * 0.0016), ZOOM.min, ZOOM.max);

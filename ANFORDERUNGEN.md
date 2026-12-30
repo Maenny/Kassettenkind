@@ -4,7 +4,7 @@ Lebendes Arbeitsdokument. Es gilt immer der Stand in dieser Datei.
 
 - **Stand:** 30.12.2026
 - **Phase:** M3, erstes Gerätemodell
-- **Nächster Schritt:** Vorschau der Webseite auf GitHub Pages, danach Rückmeldung zu Version 0.18
+- **Nächster Schritt:** Rückmeldung zur Webseite und zu Version 0.19
 - **Repository:** https://github.com/Maenny/Kassettenkind
 
 **Status:** `offen` · `in Arbeit` · `fertig` · `später`
@@ -208,7 +208,7 @@ Die Bibliothek ist eine Sammlung echter 3D-Kassetten, in der man stöbert. Sie i
 | EIN-6 | Rechtsklick auf das Gerät ohne Ziehen öffnet ein Menü: oben eine Reihe mit S, M, L, XL, darunter die sechs Geräte Ocean Blue Deluxe, See-through Elegance, Neon Dreams, Silver Bullet Supra, Beach Banana, Pearl White Bliss | M | in Arbeit |
 | EIN-7 | „Always on top“ in den Einstellungen und im Tray-Menü, wird gespeichert (nur Programm) | M | in Arbeit |
 | EIN-8 | Die Einstellungen sind klein und durchscheinend, das Gerät bleibt dahinter sichtbar | M | in Arbeit |
-| EIN-9 | Ein Klick auf das Schild an der Rückseite öffnet die Hilfe: Einleitung, Anleitung, Umgang mit Covern und Benennung von Dateien. Zwei Flaggen wechseln zwischen Englisch (Standard) und Deutsch, die Wahl wird gemerkt. Jede Empfehlung zur Benennung ist durch einen Test abgesichert. Auch über „?“ in den Einstellungen erreichbar | M | in Arbeit |
+| EIN-9 | Ein Klick auf das Schild an der Rückseite öffnet die Hilfe: Einleitung, Anleitung, Umgang mit Covern und Benennung von Dateien. Zwei Flaggen wechseln zwischen Englisch und Deutsch, die Wahl wird gemerkt. Vorauswahl siehe WEB-17. Jede Empfehlung zur Benennung ist durch einen Test abgesichert. Auch über „?“ in den Einstellungen erreichbar | M | in Arbeit |
 
 ### DST – Auslieferung
 
@@ -227,20 +227,23 @@ Fester Bestandteil des Projekts, für alle, die nichts installieren wollen oder 
 
 | ID | Anforderung | Prio | Status |
 |---|---|---|---|
-| WEB-1 | Gleicher Funktionskern, das Gerät liegt auf einer gestalteten Fläche | M | offen |
+| WEB-1 | Gleicher Funktionskern wie das Programm. Das Gerät steht mittig auf der Seite, darunter der Einleitungstext aus der Hilfe | M | in Arbeit |
 | WEB-2 | Musik bleibt lokal im Browser, nichts wird hochgeladen | M | in Arbeit |
 | WEB-3 | Die Sammlung wird gemerkt und liegt beim nächsten Besuch sofort auf dem Tisch. Chrome und Edge: Beim Einlegen genügt eine Bestätigung, oder keine, wenn der Zugriff dauerhaft erlaubt wurde | M | in Arbeit |
 | WEB-4 | Firefox und Safari: Die Sammlung wird ebenso gemerkt, beim Einlegen muss der Ordner einmal je Besuch neu gewählt werden | M | in Arbeit |
 | WEB-5 | Demo-Kassette mit frei lizenzierter Musik zum Ausprobieren | S | offen |
-| WEB-6 | Mini-Player: Eine Taste löst das Gerät aus der Seite und öffnet es in einem kleinen, schwebenden Fenster (Document Picture-in-Picture; Chrome/Edge ab 116, Firefox ab 151) | M | in Arbeit |
-| WEB-7 | Im Mini-Player sind Drehen, alle Tasten und Animationen nutzbar. Der Ton läuft beim Wechsel ohne Unterbrechung weiter | M | in Arbeit |
-| WEB-8 | Safari: Ersatz über ein normales kleines Browserfenster, das nicht im Vordergrund bleibt | S | offen |
-| WEB-9 | Beim Schließen des Mini-Players kehrt das Gerät auf die Seite zurück | M | in Arbeit |
-| WEB-10 | Hintergrund des Mini-Players: Farbe oder Material passend zum Gerät, da Browserfenster nicht durchsichtig sein können | M | in Arbeit |
+| ~~WEB-6~~ | ~~Mini-Player: Eine Taste löst das Gerät aus der Seite und öffnet es in einem kleinen, schwebenden Fenster (Document Picture-in-Picture; Chrome/Edge ab 116, Firefox ab 151)~~ | entfällt, siehe E-27 | |
+| ~~WEB-7~~ | ~~Im Mini-Player sind Drehen, alle Tasten und Animationen nutzbar. Der Ton läuft beim Wechsel ohne Unterbrechung weiter~~ | entfällt, siehe E-27 | |
+| ~~WEB-8~~ | ~~Safari: Ersatz über ein normales kleines Browserfenster, das nicht im Vordergrund bleibt~~ | entfällt, siehe E-27 | |
+| ~~WEB-9~~ | ~~Beim Schließen des Mini-Players kehrt das Gerät auf die Seite zurück~~ | entfällt, siehe E-27 | |
+| ~~WEB-10~~ | ~~Hintergrund des Mini-Players: Farbe oder Material passend zum Gerät, da Browserfenster nicht durchsichtig sein können~~ | entfällt, siehe E-27 | |
 | WEB-11 | Funktioniert unter Windows, macOS und Linux in aktuellen Desktop-Browsern | M | offen |
 | WEB-12 | Sammlung und Gerät teilen sich eine Szene, die Kassette fliegt sichtbar von der Hülle ins Gerät | S | offen |
-| WEB-13 | Eine Seite zum Scrollen: oben mittig das Gerät, darunter die Sammlung. Das Mausrad scrollt die Seite, gezoomt wird mit + und − oder Strg und Mausrad. EJECT führt zur Sammlung, eine gewählte Kassette zurück zum Gerät | M | in Arbeit |
+| WEB-13 | EJECT öffnet die Sammlung als Modal über der Seite, mit derselben Bedienung wie im Programm. „Back to the player“, Esc oder ein Klick daneben schließt sie | M | in Arbeit |
 | WEB-14 | Vorschau auf GitHub Pages: https://maenny.github.io/Kassettenkind/. Sie wird bei jedem Zusammenführen in `main` neu veröffentlicht | M | in Arbeit |
+| WEB-15 | Ist keine Sammlung geladen, zeigt ein handgezeichneter Pfeil mit „Start here!“ auf EJECT, bei jedem Gerät an der richtigen Stelle. Er folgt beim Drehen und lässt sich anklicken | M | in Arbeit |
+| WEB-16 | Der Hintergrund hat die Farbe des gewählten Geräts und wechselt weich mit | M | in Arbeit |
+| WEB-17 | Einleitung und Hilfe erscheinen auf Deutsch, wenn Deutsch die erste Sprache des Browsers ist oder die Zeitzone in Deutschland liegt. Die Wahl über die Flaggen hat Vorrang | M | in Arbeit |
 
 ### QUA – Qualität
 
@@ -321,6 +324,8 @@ kassettenkind/
 | E-24 | 30.12.2026 | Builds entstehen nur noch im Pull Request, nicht beim Zusammenführen | Beim Zusammenführen entstünde dasselbe Programm ein zweites Mal |
 | E-25 | 30.12.2026 | Datei- und Ordnernamen vor Metadaten | Nutzer benennen ihre Dateien bewusst, Metadaten sind oft falsch oder unvollständig |
 | E-26 | 30.12.2026 | Webseite schon vor der Beta als Vorschau online | Wunsch nach einer Vorschau zum Ausprobieren und Zeigen |
+| E-27 | 30.12.2026 | Kein Mini-Player, Sammlung auf der Webseite als Modal | Einfacher und gleiche Bedienung wie im Programm |
+| E-28 | 30.12.2026 | Deutschland wird an der Zeitzone erkannt, nicht an der IP-Adresse | GitHub Pages kennt die Adresse der Besucher nicht. Ein fremder Dienst müsste sie bekommen, das wäre ein Datenschutzproblem |
 
 ---
 
@@ -353,8 +358,8 @@ kassettenkind/
 | ~~R-5~~ | ~~Lange Tracks brauchen dekodiert viel Speicher~~ | Gelöst: stückweise Dekodierung, 3-Stunden-Datei getestet |
 | R-6 | Viele Hüllen mit eigener Textur überlasten die Grafikkarte (1.000 Texturen mit 512 × 800 Pixeln brauchen unkomprimiert über 2 GB) | In der Übersicht nur kleine Covertexturen, gesammelt in wenigen großen Bildern, und nur für sichtbare Kassetten. Volle Auflösung nur für nahe oder herausgenommene Hüllen. Gleiche Modelle gemeinsam zeichnen (Instancing) |
 | R-7 | Sammlung und Gerät liegen im Programm in zwei Fenstern, die Kassette kann nicht sichtbar hinüberfliegen | Sie fliegt aus dem Sammlungsfenster heraus, das Fenster schließt sich und die Kassette liegt im Gerät |
-| R-8 | Der Mini-Player hängt am Browser-Tab: Wird der Tab geschlossen, endet die Wiedergabe | Hinweis auf der Seite. Beim Schließen während der Wiedergabe nachfragen |
-| R-9 | Browser bremsen Tabs im Hintergrund, Animationen im Mini-Player könnten stocken | Zeichentakt vom Mini-Player-Fenster nehmen, in M1 testen |
+| ~~R-8~~ | ~~Der Mini-Player hängt am Browser-Tab: Wird der Tab geschlossen, endet die Wiedergabe~~ (entfällt mit E-27) | Hinweis auf der Seite. Beim Schließen während der Wiedergabe nachfragen |
+| ~~R-9~~ | ~~Browser bremsen Tabs im Hintergrund, Animationen im Mini-Player könnten stocken~~ (entfällt mit E-27) | Zeichentakt vom Mini-Player-Fenster nehmen, in M1 testen |
 | R-10 | SFX-Lizenzen verbieten oft, die Dateien einzeln weiterzugeben. Ein öffentliches Repo und eine Webseite tun genau das | Originaldateien nicht ins Repo legen, sondern privat ablegen und erst beim Bauen einfügen, gebündelt in einer Datei. Alternative: CC0-Geräusche |
 
 ---
@@ -435,3 +440,4 @@ kassettenkind/
 | 30.12.2026 | Kapitelmarken (HSP-3), Bandweg (REG-34), Licht der Batterie-LED (EIN-5), Hilfe zweisprachig mit Covern und Dateinamen (EIN-9), Webseite neu aufgeteilt und Sammlung gemerkt (WEB-3, WEB-4, WEB-13). Fehler behoben: In kleinen Ordnern fehlte ein Cover trotz gleichen Namens |
 | 30.12.2026 | Namen vor Metadaten und einheitliches Format (BIB-3, BIB-11, E-25), Seriencover (BIB-12), Kassetten verschieben (REG-35), Sammlung aktualisieren (REG-36) |
 | 30.12.2026 | Etikett zweizeilig (REG-16), neue Einleitung der deutschen Hilfe (EIN-9), Vorschau der Webseite (WEB-14, E-26) |
+| 30.12.2026 | Webseite neu aufgeteilt (WEB-1, WEB-13), Mini-Player entfernt (E-27), Pfeil (WEB-15), Hintergründe (WEB-16), automatische Sprache (WEB-17, E-28) |

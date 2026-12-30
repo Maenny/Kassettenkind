@@ -2,15 +2,15 @@
 
 A fun radioplay and podcast player with a retro UI: a 3D cassette player that lies directly on your desktop, or runs in the browser.
 
-**Status:** early prototype (milestone 2). It plays your own audio files. Five of eight player models are in place, choose between them in the settings.
+**Status:** early prototype. It plays your own audio files with six different players. Try the preview: https://maenny.github.io/Kassettenkind/
 
 ## Using it
 
-Press **EJECT** and choose the folder with your radio plays, podcasts or music. Your cassettes lie on a table: drag between them to look around, drag a cassette to give it another place, click one to pick it up, and click it again to play it (or double-click right away). Click beside it or right-click to put it back. Every cassette remembers where you stopped.
+Press **EJECT** and choose the folder with your radio plays, podcasts or music. Your cassettes lie on a table: drag between them to look around, drag a cassette to give it another place, click one to pick it up, and click it again to play it (or double-click right away). Click beside it to put it back. Every cassette remembers where you stopped.
 
 | | |
 |---|---|
-| Rotate | Right-drag or Ctrl + left-drag (in the browser, plain left-drag works too) |
+| Rotate | Right-drag or Ctrl + left-drag |
 | Move | Left-drag (desktop app) |
 | Reset the view | Double-click |
 | Play, stop | Buttons or space bar |
