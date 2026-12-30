@@ -4,7 +4,7 @@ Lebendes Arbeitsdokument. Es gilt immer der Stand in dieser Datei.
 
 - **Stand:** 30.12.2026
 - **Phase:** M3, erstes Gerätemodell
-- **Nächster Schritt:** Rückmeldung zur Webseite und zu Version 0.19
+- **Nächster Schritt:** Rückmeldung zur Webseite und zu Version 0.20
 - **Repository:** https://github.com/Maenny/Kassettenkind
 
 **Status:** `offen` · `in Arbeit` · `fertig` · `später`
@@ -125,6 +125,7 @@ Ein einfacher Audio-Player für lokale Hörspiele, Podcasts und Musik, dessen Ob
 | MOD-17 | Einlegen ins leere Gerät: Klappe auf, Kassette erscheint und gleitet hinein, Klappe zu, Play-Taste. Die Kassette wird vorher fertig geladen | M | in Arbeit |
 | MOD-18 | Beim Modellwechsel bleibt alles stehen: gleiche Drehung, Kassette liegt schon drin, keine Animation, der Ton läuft weiter | M | in Arbeit |
 | MOD-19 | Jede sichtbar gedrückte Taste löst ihre Funktion aus, auch am Rand und wenn sie unter der Maus wegsinkt. Nur deutliches Wegziehen bricht ab | M | in Arbeit |
+| MOD-20 | Die Antriebspins drehen sich genauso schnell wie das jeweilige Zahnrad der Kassette, die Zähne greifen dabei zwischen die Stege. Bei See-through Elegance drehen sich auch die sichtbaren Zahnräder | M | in Arbeit |
 
 **Die acht Modelle**
 
@@ -242,8 +243,10 @@ Fester Bestandteil des Projekts, für alle, die nichts installieren wollen oder 
 | WEB-13 | EJECT öffnet die Sammlung als Modal über der Seite, mit derselben Bedienung wie im Programm. „Back to the player“, Esc oder ein Klick daneben schließt sie | M | in Arbeit |
 | WEB-14 | Vorschau auf GitHub Pages: https://maenny.github.io/Kassettenkind/. Sie wird bei jedem Zusammenführen in `main` neu veröffentlicht | M | in Arbeit |
 | WEB-15 | Ist keine Sammlung geladen, zeigt ein handgezeichneter Pfeil mit „Start here!“ auf EJECT, bei jedem Gerät an der richtigen Stelle. Er folgt beim Drehen und lässt sich anklicken | M | in Arbeit |
-| WEB-16 | Der Hintergrund hat die Farbe des gewählten Geräts und wechselt weich mit | M | in Arbeit |
+| WEB-16 | Jedes Gerät hat eigene Hintergrundfarben (Mitte, Rand): Ocean Blue Deluxe #d9f4fd/#335167, See-through Elegance #20dfba/#2d3e41, Neon Dreams #514077/#0d0814, Silver Bullet Supra #718fa7/#2b4c61, Beach Banana #292929/#000000, Pearl White Bliss #fb6ad0/#7f1099. Der Wechsel ist weich | M | in Arbeit |
 | WEB-17 | Einleitung und Hilfe erscheinen auf Deutsch, wenn Deutsch die erste Sprache des Browsers ist oder die Zeitzone in Deutschland liegt. Die Wahl über die Flaggen hat Vorrang | M | in Arbeit |
+| WEB-18 | Download-Knopf oben rechts mit dem Hinweis „You can download Kassettenkind as a portable App for Windows!“. Er lädt ohne Anmeldung das neueste zusammengeführte Windows-Programm. Auf schmalen Bildschirmen ausgeblendet | M | in Arbeit |
+| WEB-19 | Fließtext, Titel und Zeit auf der Webseite in Georgia | M | in Arbeit |
 
 ### QUA – Qualität
 
@@ -326,6 +329,7 @@ kassettenkind/
 | E-26 | 30.12.2026 | Webseite schon vor der Beta als Vorschau online | Wunsch nach einer Vorschau zum Ausprobieren und Zeigen |
 | E-27 | 30.12.2026 | Kein Mini-Player, Sammlung auf der Webseite als Modal | Einfacher und gleiche Bedienung wie im Programm |
 | E-28 | 30.12.2026 | Deutschland wird an der Zeitzone erkannt, nicht an der IP-Adresse | GitHub Pages kennt die Adresse der Besucher nicht. Ein fremder Dienst müsste sie bekommen, das wäre ein Datenschutzproblem |
+| E-29 | 30.12.2026 | Das Windows-Programm liegt mit auf der Webseite | Dateien aus einem Build-Lauf bekommt man nur mit GitHub-Konto. Angeboten werden nur Builds, die in `main` stecken |
 
 ---
 
@@ -441,3 +445,4 @@ kassettenkind/
 | 30.12.2026 | Namen vor Metadaten und einheitliches Format (BIB-3, BIB-11, E-25), Seriencover (BIB-12), Kassetten verschieben (REG-35), Sammlung aktualisieren (REG-36) |
 | 30.12.2026 | Etikett zweizeilig (REG-16), neue Einleitung der deutschen Hilfe (EIN-9), Vorschau der Webseite (WEB-14, E-26) |
 | 30.12.2026 | Webseite neu aufgeteilt (WEB-1, WEB-13), Mini-Player entfernt (E-27), Pfeil (WEB-15), Hintergründe (WEB-16), automatische Sprache (WEB-17, E-28) |
+| 30.12.2026 | Drehende Antriebspins (MOD-20), Download-Knopf (WEB-18, E-29), Georgia (WEB-19), neue Hintergrundfarben (WEB-16) |

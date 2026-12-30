@@ -83,11 +83,14 @@ parts.append(block('battery', (7.6, 2.3, 0.10), (0, -2.85, -FRONT - 0.02), B, co
 parts += [block('rib', (1.7, 0.07, 0.1), (0, -2.75 + i * 0.17, -FRONT - 0.08), B, edge=0.02) for i in range(3)]
 parts.append(block('plate', (6.4, 2.6, 0.05), (0, 0.55, -FRONT - 0.01), A, corner=0.18, edge=0.015))
 parts += [screw((x, y, -FRONT), '-z', C, B) for x in (-5.2, 5.2) for y in (-3.7, 3.7)]
-for x in HUBS:
-    parts += [cylinder('disc', 0.75, 0.12, (x, HUB_Y, 0.12), B, edge=0.03), cylinder('spindle', 0.26, 1.15, (x, HUB_Y, 0.62), B, edge=0.06, steps=24)]
+drives = []  # they turn with the reels
+for side, x in zip('lr', HUBS):
+    turning = [cylinder('disc', 0.75, 0.12, (x, HUB_Y, 0.12), B, edge=0.03), cylinder('spindle', 0.26, 1.15, (x, HUB_Y, 0.62), B, edge=0.06, steps=24)]
     for i in range(3):
         a = math.radians(120 * i + 90)
-        parts.append(block('fin', (0.12, 0.12, 1.0), (x + math.cos(a) * 0.29, HUB_Y + math.sin(a) * 0.29, 0.62), B))
+        turning.append(block('fin', (0.12, 0.12, 1.0), (x + math.cos(a) * 0.29, HUB_Y + math.sin(a) * 0.29, 0.62), B))
+    drives.append(join(f'drive_{side}', *turning))
+    pivot(drives[-1], (x, HUB_Y, 0))
 body = join('body', *parts)
 
 # ---- Door: brushed plate with a black window
@@ -133,7 +136,7 @@ HINGE = (0, -4.10, 1.34)
 for o in (door, glass):
     pivot(o, HINGE)
 
-baked = [body, door, *controls, volume, slider]
+baked = [body, *drives, door, *controls, volume, slider]
 places = [anchor('at_cassette', CASSETTE), anchor('at_arrow', (0.50, 1.40, 1.752)), anchor('at_plate', (0, 0.55, -FRONT - 0.042))]
 rest = [glass, lamp]
 finish([*baked, *rest, *places])

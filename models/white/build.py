@@ -70,11 +70,14 @@ parts.append(block('battery', (7.6, 2.3, 0.10), (0, -2.85, BACK - 0.02), Y, corn
 parts += [block('rib', (1.7, 0.07, 0.1), (0, -2.75 + i * 0.17, BACK - 0.08), Y, edge=0.02) for i in range(3)]
 parts.append(block('plate', (6.4, 2.6, 0.05), (0, 0.55, BACK - 0.01), S, corner=0.18, edge=0.015))
 parts += [screw((x, y, BACK), '-z', S, B) for x in (-5.2, 5.2) for y in (-3.9, 3.9)]
-for x in HUBS:
-    parts += [cylinder('disc', 0.75, 0.12, (x, HUB_Y, -0.02), B, edge=0.03), cylinder('spindle', 0.26, 1.15, (x, HUB_Y, 0.46), B, edge=0.06, steps=24)]
+drives = []  # they turn with the reels
+for side, x in zip('lr', HUBS):
+    turning = [cylinder('disc', 0.75, 0.12, (x, HUB_Y, -0.02), B, edge=0.03), cylinder('spindle', 0.26, 1.15, (x, HUB_Y, 0.46), B, edge=0.06, steps=24)]
     for i in range(3):
         a = math.radians(120 * i + 90)
-        parts.append(block('fin', (0.12, 0.12, 1.0), (x + math.cos(a) * 0.29, HUB_Y + math.sin(a) * 0.29, 0.46), B))
+        turning.append(block('fin', (0.12, 0.12, 1.0), (x + math.cos(a) * 0.29, HUB_Y + math.sin(a) * 0.29, 0.46), B))
+    drives.append(join(f'drive_{side}', *turning))
+    pivot(drives[-1], (x, HUB_Y, 0))
 body = join('body', *parts)
 
 # ---- Lid with the wide window, whose lower edge is slightly bent
@@ -133,7 +136,7 @@ HINGE = (0, -H / 2 + 0.15, SPLIT)
 for o in (door, glass):
     pivot(o, HINGE)
 
-baked = [body, door, *controls, volume, slider]
+baked = [body, *drives, door, *controls, volume, slider]
 places = [anchor('at_cassette', CASSETTE), anchor('at_arrow', (4.30, -2.72, FRONT + 0.012)), anchor('at_plate', (0, 0.55, BACK - 0.042))]
 rest = [glass, lamp]
 finish([*baked, *rest, *places])

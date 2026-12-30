@@ -61,16 +61,18 @@ plate = block('plate', (6.4, 2.6, 0.05), (0, 0.55, -1.61), K, corner=0.18, edge=
 screws = [screw((x, y, -1.60), '-z', K, D) for x in (-6.0, 6.0) for y in (-3.8, 1.9)]
 screws += [screw((sx * 6.7, y, 0.95), axis, K, D, 0.15) for sx, axis in ((1, 'x'), (-1, '-x')) for y in (-3.9,)]
 screws.append(screw((6.27, 3.42, 1.6), 'z', K, D, 0.17))
-spindles = []
-for x in HUBS:
-    spindles.append(cylinder('spindle', 0.27, 1.2, (x, HUB_Y, 0.42), D, edge=0.06, steps=24))
+drives = []  # they turn with the reels
+for side, x in zip('lr', HUBS):
+    spindles = [cylinder('spindle', 0.27, 1.2, (x, HUB_Y, 0.42), D, edge=0.06, steps=24)]
     for i in range(3):
         a = math.radians(120 * i + 90)
         fin = block('fin', (0.13, 0.13, 1.0), (x + math.cos(a) * 0.3, HUB_Y + math.sin(a) * 0.3, 0.42), D)
         spindles.append(fin)
+    drives.append(join(f'drive_{side}', *spindles))
+    pivot(drives[-1], (x, HUB_Y, 0))
 bezel = cylinder('bezel', 0.30, 0.12, (6.73, 1.75, 0), K, 'x', 0.03)
 cut(bezel, cylinder('t', 0.21, 1, (6.74, 1.75, 0), D, 'x'))
-body = join('body', lower, cap, core, *rings, battery, *ribs, plate, *screws, *spindles, bezel)
+body = join('body', lower, cap, core, *rings, battery, *ribs, plate, *screws, bezel)
 
 # ---- Door with window
 door = block('door', (DOOR['w'], DOOR['h'], 0.50), (DOOR['x'], DOOR['y'], 1.34), B, corner=0.2, edge=0.05)
@@ -106,7 +108,7 @@ soften(flip, 0.015, 1, 40)
 thumb = block('thumb', (0.74, 0.86, 0.5), (6.72, -2.25, 0), K, corner=0.05, edge=0.05, axis='x')
 cut(thumb, *[block('t', (0.6, 0.07, 0.12), (6.97, -2.25 + dy, 0), D, axis='x') for dy in (-0.24, -0.08, 0.08, 0.24)])
 slider = join('slider', thumb)
-baked = [body, door, *controls, volume, flip, slider]
+baked = [body, *drives, door, *controls, volume, flip, slider]
 
 # ---- Light: a simple material, the program lets it glow
 lamp = cylinder('lamp', 0.195, 0.13, (6.75, 1.75, 0), plain('lamp', (0.6, 0.02, 0.015), rough=0.2), 'x', 0.05)
