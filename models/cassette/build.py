@@ -43,7 +43,7 @@ cut(nose, block('t', (6.0, 0.9, 0.72), (0, -2.55, 0), P), *through())
 frame = cut(block('t', (W + 0.4, H + 0.4, 0.028), (0, 0, 0), P), block('t', (W - 0.07, H - 0.07, 1), (0, 0, 0), P, corner=0.25))
 cut(shell,
     block('t', (9.56, 5.1, 0.62), (0, 0.22, 0), P, corner=0.2),  # hollow inside
-    block('t', (8.6, 0.75, 0.62), (0, -2.6, 0), P),
+    block('t', (9.16, 0.75, 0.62), (0, -2.6, 0), P),
     *[block('t', (9.14, 4.42, 0.06), (0, 0.79, s * T / 2), P, corner=0.22) for s in (-1, 1)],  # recess for the label
     *[cylinder('t', 0.52, 3, (x, HUB_Y, 0), P) for x in HUBS],
     block('t', (2.35, 1.12, 3), (0, HUB_Y, 0), P, corner=0.16),  # window
@@ -71,10 +71,9 @@ screws.append(screw((0, -2.05, 0.6 - 0.02), 'z', metal, dark, 0.15))
 screws = join('tape_screws', *screws)
 panes = join('tape_window', *[block('pane', (2.33, 1.10, 0.04), (0, HUB_Y, s * 0.36), plain('clear_window', (0.9, 0.95, 1), rough=0.05, alpha=0.2), corner=0.15) for s in (-1, 1)])
 
-# Inside: rollers, tape path and pressure pad, seen through clear shells and openings
-rollers = join('tape_rollers', *[cylinder('roller', 0.30, 0.52, (x, -2.5, 0), hub_mat, edge=0.03, steps=24) for x in (-4.15, 4.15)])
-path = join('tape_path', block('path', (8.3, 0.02, 0.38), (0, -2.81, 0), pack_mat),
-            *[tube('run', [(s * 4.44, -2.5, 0), (s * 4.40, 0.2, 0)], 0.02, pack_mat, 2) for s in (-1, 1)])
+# Inside: rollers and pressure pad, seen through clear shells and openings. The rollers are
+# narrower than the tape. The tape itself is made in the program, because it follows the reels.
+rollers = join('tape_rollers', *[cylinder('roller', 0.30, 0.36, (x, -2.5, 0), hub_mat, edge=0.03, steps=24) for x in (-4.15, 4.15)])
 pad = join('tape_pad', block('spring', (1.5, 0.03, 0.34), (0, -2.62, 0), plain('tape_copper', (0.72, 0.38, 0.16), 1.0, 0.3)), block('felt', (0.42, 0.13, 0.30), (0, -2.72, 0), plain('tape_felt', (0.60, 0.50, 0.34), rough=1.0)))
 
 packs, hubs = [], []
@@ -139,7 +138,7 @@ HINGE = (-CW / 2, 0, -0.1)
 for o in (lid, card, paper):
     pivot(o, HINGE)
 
-rest = [screws, pill, panes, rollers, path, pad, *packs, *hubs, base, lid, card, paper]
+rest = [screws, pill, panes, rollers, pad, *packs, *hubs, base, lid, card, paper]
 finish([shell, *rest])
 bake([shell], [surface], SIZE, hidden=rest, name='tape_shell')
 # The same shape again with the other surfaces, only the materials are used

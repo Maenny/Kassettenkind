@@ -3,7 +3,7 @@ import { room } from '../scene/light';
 import './browser.css';
 import { loadCover } from '../library/cover';
 import { store } from '../settings';
-import type { Album } from '../library/types';
+import { contents, type Album } from '../library/types';
 import * as art from './art';
 import { Blur } from './blur';
 import { keepPrint, keptPrint, tidyPrints } from './prints';
@@ -16,8 +16,10 @@ export interface BrowserEvents {
   onChooseFolder(): void;
   /** Leave the collection without choosing. */
   onClose(): void;
-  /** For the website. On the desktop the window itself can be closed. */
-  backButton?: boolean;
+  /** A cassette is on its way into the player. Still inside the click, so a browser may ask for permission. */
+  onTake?(album: Album): void;
+  /** For the website: always there as a part of the page, which scrolls with the mouse wheel. */
+  embedded?: boolean;
 }
 
 const TILT = -0.52; // the rows lie at an angle, as on the reference picture
@@ -47,6 +49,8 @@ interface Item {
   loading: boolean;
   /** Title or cover changed. The old model stays on the table until the new one is ready. */
   stale: boolean;
+  /** Made while the files could not be read, so a cover may be missing. */
+  unsure: boolean;
   /** Printing inks for the label, taken from the cover. */
   inks: art.LabelColors | null;
   /** 1 is in the air, 0 lies on the table. */
@@ -94,6 +98,8 @@ export class TapeBrowser {
   private emptyText = document.createElement('p');
   private choose = document.createElement('button');
   private waiting = document.createElement('div');
+  private reopen = document.createElement('button');
+  private active = false;
 
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
@@ -137,7 +143,7 @@ export class TapeBrowser {
 
   constructor(container: HTMLElement, private events: BrowserEvents) {
     this.root.className = 'tapes';
-    this.root.hidden = true;
+    this.root.hidden = !events.embedded;
     this.root.setAttribute('aria-label', 'Your cassettes');
     this.canvas.tabIndex = 0;
     Object.assign(this.search, { type: 'search', placeholder: 'Search' });
@@ -146,7 +152,12 @@ export class TapeBrowser {
     const top = document.createElement('div');
     top.className = 'top';
     top.append(this.search);
-    if (events.backButton) {
+    this.reopen.type = 'button';
+    this.reopen.className = 'reopen';
+    this.reopen.textContent = 'Reopen my folder';
+    this.reopen.onclick = () => events.onChooseFolder();
+    top.append(this.reopen);
+    if (events.embedded) {
       const close = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Back to the player' });
       close.onclick = () => events.onClose();
       top.append(close);
@@ -163,6 +174,14 @@ export class TapeBrowser {
       b.style.background = color;
       b.onclick = () => this.paint(id);
       this.swatches.append(b);
+    }
+    if (events.embedded) {
+      for (const [sign, name, k] of [['−', 'Zoom out', 1.25], ['+', 'Zoom in', 0.8]] as const) {
+        const b = Object.assign(document.createElement('button'), { type: 'button', title: name, textContent: sign, className: 'zoom' });
+        b.setAttribute('aria-label', name);
+        b.onclick = () => { this.zoomGoal = clamp(this.zoomGoal * k, ZOOM.min, ZOOM.max); this.invalidate(); };
+        this.swatches.append(b);
+      }
     }
     this.empty.className = 'empty';
     this.choose.type = 'button';
@@ -224,24 +243,26 @@ export class TapeBrowser {
     this.setAlbums([], 'none');
   }
 
-  get open() { return !this.root.hidden; }
+  get open() { return this.active; }
 
   /** `keep` leaves the view where it was last time. */
   show(open: boolean, keep = false) {
-    this.root.hidden = !open;
+    this.active = open;
+    if (!this.events.embedded) this.root.hidden = !open;
     if (!open) return;
     this.last = 0;
     this.dropFocus();
     this.resize();
     if (!keep || !this.shown) this.goTo(this.current);
     this.shown = true;
-    this.canvas.focus();
+    if (!this.events.embedded) this.canvas.focus();
+    this.invalidate();
   }
 
   /** Changes the colour of the table, softly unless `at once`. */
   private paint(id: string, atOnce = false) {
     const { id: chosen, color } = art.TABLES.find((t) => t.id === id) ?? art.TABLES[2];
-    for (const b of this.swatches.children) b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.id === chosen));
+    for (const b of this.swatches.querySelectorAll('[data-id]')) b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.id === chosen));
     this.root.style.backgroundColor = color;
     this.tone.set(color).multiplyScalar(3.5); // makes up for the grey of the picture
     if (atOnce) (this.table.material as THREE.MeshStandardMaterial).color.copy(this.tone);
@@ -262,15 +283,16 @@ export class TapeBrowser {
       if (old) {
         // Tags arrive step by step, so title or cover may have changed.
         const changed = old.album.title !== album.title || old.album.artist !== album.artist || old.album.cover?.path !== album.cover?.path
-          || art.inlayNumber(old.album) !== art.inlayNumber(album);
+          || art.inlayNumber(old.album) !== art.inlayNumber(album) || contents(old.album).join() !== contents(album).join();
         old.album = album;
+        if (old.unsure && state !== 'locked') { old.unsure = false; old.stale = true; }
         if (changed) old.stale = true;
         continue;
       }
       const h = art.hash(album.id);
       this.items.set(album.id, {
         album, pos: new THREE.Vector2(NaN, NaN), goal: new THREE.Vector2(), angle: ((h % 100) / 100 - 0.5) * 0.05,
-        holder: null, kind: 'case', model: null, label: null, loading: false, stale: false, inks: null, drop: 1, fall: null, lift: 0, used: 0, far: null,
+        holder: null, kind: 'case', model: null, label: null, loading: false, stale: false, unsure: false, inks: null, drop: 1, fall: null, lift: 0, used: 0, far: null,
       });
     }
     for (const [id, item] of this.items) {
@@ -303,9 +325,14 @@ export class TapeBrowser {
       const x = (c - (columns - 1) / 2) * CELL.w + (((h >> 8) % 100) / 100 - 0.5) * 0.5;
       // Every other column is shifted by half a cassette.
       const y = ((rows - 1) / 2 - r) * CELL.h - (c % 2 ? CELL.h / 2 : 0) + CELL.h / 4 + (((h >> 16) % 100) / 100 - 0.5) * 0.5;
-      item.goal.set(x, y).rotateAround(new THREE.Vector2(), TILT);
-      if (Number.isNaN(item.pos.x)) item.pos.copy(item.goal);
+      item.goal.set(x, y);
     });
+    // Columns are shifted and the last row may be short, so the middle is worked out from what is there.
+    const box = new THREE.Box2().setFromPoints(list.map((i) => i.goal)), middle = box.getCenter(new THREE.Vector2());
+    for (const item of list) {
+      item.goal.sub(middle).rotateAround(new THREE.Vector2(), TILT);
+      if (Number.isNaN(item.pos.x)) item.pos.copy(item.goal);
+    }
     this.bounds.set(Math.max(0, (columns - 1) / 2) * CELL.w, Math.max(0, rows / 2) * CELL.h);
     if (!this.placed && list.length) { this.placed = true; this.goTo(this.current); }
 
@@ -314,6 +341,7 @@ export class TapeBrowser {
     this.found = list.length;
     this.showWaiting();
     this.search.hidden = !total;
+    this.reopen.hidden = !(total && this.state === 'locked');
     this.choose.hidden = total > 0 || this.state === 'reading';
     this.choose.textContent = this.state === 'locked' ? 'Reopen my folder' : 'Choose folder';
     this.emptyText.textContent = total ? 'Nothing found.' : {
@@ -384,7 +412,8 @@ export class TapeBrowser {
         model.root.position.z = CASE.d / 2;
         holder.add(model.root);
       } else {
-        if (kept === undefined) void keepPrint(album, null);
+        if (kept === undefined && this.state === 'locked') item.unsure = true;
+        else if (kept === undefined) void keepPrint(album, null);
         print = texture(art.label(album, OVERVIEW_PX));
         const tape = await makeTape(art.styleOf(album), print, false);
         label = tape.label;
@@ -457,7 +486,7 @@ export class TapeBrowser {
     if (this.rain !== null && near.length && near.every((i) => i.holder && !i.fall)) this.rain = null;
     if (this.rain !== null && this.dry === 'waiting' && near.length) {
       const complete = near.every((i) => i.holder && !i.stale && !i.loading);
-      if (complete && this.warm === 'yes' && this.open && (this.state === 'ready' || now - this.rainFrom > 2500)) this.dry = 'off';
+      if (complete && this.warm === 'yes' && this.open && (this.state !== 'reading' || now - this.rainFrom > 2500)) this.dry = 'off';
     }
     if (built.length > KEEP) built.sort((a, b) => a.used - b.used).slice(0, built.length - KEEP).forEach((i) => this.dispose(i));
   }
@@ -509,8 +538,9 @@ export class TapeBrowser {
     item.holder.traverse((o) => o.layers.set(1));
     this.blurValid = false;
     const { title, artist, tracks } = item.album;
+    const parts = contents(item.album).length;
     const name = Object.assign(document.createElement('b'), { textContent: title });
-    const info = [artist, tracks.length > 1 && `${tracks.length} tracks`].filter(Boolean).join(' · ');
+    const info = [artist, parts > 1 && `${parts} ${parts > tracks.length ? 'chapters' : 'tracks'}`].filter(Boolean).join(' · ');
     this.caption.replaceChildren(
       name, Object.assign(document.createElement('small'), { textContent: info }),
       Object.assign(document.createElement('small'), { textContent: 'Click again to play · click beside it to put it back · turn it with the right mouse button' }),
@@ -595,6 +625,7 @@ export class TapeBrowser {
   private insert() {
     const f = this.focus;
     if (!f || f.load >= 0) return;
+    this.events.onTake?.(f.item.album);
     f.goal = 1;
     f.load = 0;
     this.invalidate();
@@ -649,7 +680,7 @@ export class TapeBrowser {
   }
 
   private down = (e: PointerEvent) => {
-    this.canvas.focus();
+    this.canvas.focus({ preventScroll: true });
     if ((e.button !== 0 && e.button !== 2) || this.drag) return;
     // Turning works as with the player: right button, or Ctrl and left. A finger has no buttons.
     const turn = e.button === 2 || e.ctrlKey || e.pointerType === 'touch';
@@ -716,6 +747,7 @@ export class TapeBrowser {
   };
 
   private wheel = (e: WheelEvent) => {
+    if (this.events.embedded && !e.ctrlKey) return; // the page scrolls
     e.preventDefault();
     if (this.focus?.goal) return;
     this.zoomGoal = clamp(this.zoomGoal * Math.exp(Math.sign(e.deltaY) * Math.min(120, Math.abs(e.deltaY)) * 0.0016), ZOOM.min, ZOOM.max);

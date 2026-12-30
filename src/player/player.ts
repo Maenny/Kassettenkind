@@ -134,10 +134,26 @@ export class Player {
 
   skip(direction: 1 | -1) {
     if (!this.album) return;
-    if (this.playable.length === 1) { this.seek(this.pos + direction * JUMP); return; }
+    const marks = this.marks(), at = this.mark(marks);
+    if (marks.length === 1) { this.seek(this.pos + direction * JUMP); return; }
+    const here = this.locate(), into = here.offset - marks[at].offset;
+    const to = marks[direction > 0 ? at + 1 : into > 3 ? at : Math.max(0, at - 1)];
+    if (to) this.toTrack(to.index, to.offset);
+  }
+
+  /** Everything FF and REW can jump to: the tracks, and the chapters inside them. */
+  private marks(): { index: number; offset: number; title: string }[] {
+    return this.playable.flatMap((track, index) => {
+      const { title, chapters } = this.album!.tracks[track];
+      const inside = chapters?.filter((c) => c.start < this.opened[index].duration - 1) ?? [];
+      return inside.length > 1 ? inside.map((c) => ({ index, offset: c.start, title: c.title })) : [{ index, offset: 0, title }];
+    });
+  }
+
+  /** The mark that is playing now. */
+  private mark(marks: { index: number; offset: number }[]): number {
     const { index, offset } = this.locate();
-    if (direction < 0) this.toTrack(offset > 3 ? index : Math.max(0, index - 1), 0);
-    else if (index + 1 < this.playable.length) this.toTrack(index + 1, 0);
+    return Math.max(0, marks.findLastIndex((m) => m.index < index || (m.index === index && m.offset <= offset + 0.05)));
   }
 
   /** Turns the cassette over in place. */
@@ -264,6 +280,7 @@ export class Player {
 
   private changed() {
     const s = this.sides[this.side];
+    const marks = this.album && s ? this.marks() : [];
     this.onChange({
       album: this.album,
       transport: this.transport,
@@ -272,7 +289,7 @@ export class Player {
       pos: this.pos,
       rate: this.rate,
       progress: s ? tapeProgress(this.side, this.pos, s) : 0,
-      track: this.album && s ? this.album.tracks[this.playable[this.locate().index]].title : '',
+      track: marks.length ? marks[this.mark(marks)].title : '',
     });
   }
 }

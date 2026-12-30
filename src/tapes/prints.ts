@@ -1,4 +1,4 @@
-import type { Album } from '../library/types';
+import { contents, type Album } from '../library/types';
 import { VERSION } from '../version';
 import type { LabelColors } from './art';
 
@@ -38,7 +38,7 @@ async function ask<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBR
 /** Changes with everything that can be seen on the inlay, and with every version of the program. */
 export function signature(a: Album): string {
   const file = (f: { path: string; size: number } | null) => f && [f.path, f.size];
-  return JSON.stringify([VERSION, a.title, a.artist, a.series, a.coverIsGuess, file(a.cover), a.alternates.map(file), file(a.tracks[0].file), a.tracks.map((t) => t.title)]);
+  return JSON.stringify([VERSION, a.title, a.artist, a.series, a.coverIsGuess, file(a.cover), a.alternates.map(file), file(a.tracks[0].file), contents(a)]);
 }
 
 /** The kept print, `null` if the album has no cover, `undefined` if nothing is known yet. */

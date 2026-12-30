@@ -6,7 +6,7 @@ import inlay5 from './inlays/5.webp';
 import { HAND_FONT, LOGO_FONT, handwritten } from '../fonts';
 import type { Cover } from '../library/cover';
 import type { Rect } from '../library/shape';
-import type { Album } from '../library/types';
+import { contents, type Album } from '../library/types';
 import { CARD, LABEL, type ShellStyle } from '../scene/cassette';
 
 export type Rgb = [number, number, number];
@@ -239,7 +239,8 @@ function writeFlap(ctx: CanvasRenderingContext2D, album: Album, end: number) {
   ctx.rotate(Math.PI / 2);
   ctx.textAlign = 'left';
   fit(ctx, album.title, `bold ${SANS}`, 44, room, 0, 20);
-  const text = album.tracks.length > 1 ? album.tracks.map((t, i) => `${i + 1} ${t.title}`).join('  ·  ') : album.artist;
+  const parts = contents(album);
+  const text = parts.length > 1 ? parts.map((t, i) => `${i + 1} ${t}`).join('  ·  ') : album.artist;
   for (const lines of [3, 4, 5, 6, 7]) {
     const step = Math.min(46, (across - 56) / lines);
     ctx.font = `${step * 0.8}px ${SANS}`;

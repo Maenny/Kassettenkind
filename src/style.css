@@ -2,16 +2,22 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: transparent;
 body { display: flex; flex-direction: column; font: 15px/1.4 system-ui, sans-serif; user-select: none; }
 #home { flex: 1; min-height: 0; }
 .whole { flex: 1; position: relative; }
-#tapes { position: fixed; inset: 0; z-index: 1; }
-#tapes:has(> .tapes[hidden]) { display: none; }
 #stage { position: relative; width: 100%; height: 100%; overflow: hidden; }
 #device { position: absolute; inset: 0; margin: auto; width: var(--device, 100%); height: var(--device, 100%); display: block; touch-action: none; outline: none; }
 button, input { font: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid #f0902f; outline-offset: 2px; }
 
-/* Browser only: the player lies on a table instead of the desktop. */
-.web { background: radial-gradient(circle at 50% 40%, #7a5236, #3a2417 75%); color: #f4e6c8; }
+/* Browser only: one page to scroll. The player lies on a table at the top, the collection follows below. */
+html:has(> .web) { color-scheme: dark; overflow: hidden auto; background: #3a2417; }
+.web { display: block; height: auto; min-height: 100%; overflow: visible; color: #f4e6c8; background: radial-gradient(ellipse 90% 60vh at 50% 34vh, #7a5236, #3a2417); }
+.web > #stage { height: 100vh; } /* mini player */
+.web #home { height: clamp(340px, 68vh, 820px); }
+.web.popped #home { height: 0; }
+.web #device { touch-action: pan-y; }
+.web .panel { position: fixed; z-index: 3; }
+.web #menu { z-index: 3; }
+#tapes { position: relative; height: calc(100vh - 40px); min-height: 440px; box-shadow: 0 -10px 30px rgb(0 0 0 / .45); }
 #bar { display: flex; gap: 16px; align-items: center; justify-content: center; flex-wrap: wrap; padding: 14px 20px 22px; }
 #bar[hidden], .panel[hidden], #message[hidden] { display: none; }
 #bar p { margin: 0; opacity: .85; font-variant-numeric: tabular-nums; }
@@ -60,3 +66,8 @@ button { cursor: pointer; }
 #help h2 { margin: 14px 0 4px; font-size: 15px; color: #f6b266; }
 #help ul { margin: 0; padding-left: 18px; }
 #help li { margin: 4px 0; }
+#help code { font: 13px/1.5 ui-monospace, Consolas, monospace; padding: 1px 5px; border-radius: 4px; background: rgb(255 255 255 / .12); overflow-wrap: anywhere; }
+#help .flag { padding: 5px 4px; line-height: 0; opacity: .5; }
+#help .flag svg { width: 25px; height: 15px; border-radius: 2px; }
+#help .flag:hover, #help .flag[aria-pressed=true] { opacity: 1; }
+#help .flag[aria-pressed=true] svg { outline: 2px solid #f8f1e0; outline-offset: 1px; }

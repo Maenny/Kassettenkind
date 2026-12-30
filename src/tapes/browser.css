@@ -33,3 +33,5 @@
 @keyframes tape-turn { to { transform: rotateY(360deg); } }
 @keyframes tape-reel { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .tapes .waiting :is(.spin, .reel) { animation: none; } }
+.tapes .top .reopen { margin-right: auto; font-weight: 600; color: #2a1a10; background: #f0902f; border-color: transparent; }
+.tapes .swatches .zoom { font: 600 17px/1 system-ui; color: #f4ecd8; background: rgb(0 0 0 / .45); border: 1px solid rgb(255 255 255 / .3); }

@@ -3,13 +3,22 @@ import { store } from '../settings';
 import { buildAlbums, isAudio } from './albums';
 import type { Album, FileEntry, Tags } from './types';
 
+/** Changes when more is read from the files than before, so that everything is read once more. */
+const KEPT = 'tags2';
+
+/** The albums as they were last time, without opening a single file. */
+export function recall(files: FileEntry[]): Album[] {
+  const known = store.get<Record<string, [number, Tags]>>(KEPT, {});
+  return buildAlbums(files, new Map(files.flatMap((f) => (known[f.path]?.[0] === f.size ? [[f.path, known[f.path][1]] as const] : []))));
+}
+
 /**
  * Turns files into albums: at once from the names, then better and better
  * while the tags are being read. Tags are kept, so the next start is fast.
  */
 export async function collect(files: FileEntry[], onUpdate: (albums: Album[], done: boolean) => void, cancelled: () => boolean) {
   const audio = files.filter((f) => isAudio(f.path));
-  const known = store.get<Record<string, [number, Tags]>>('tags', {});
+  const known = store.get<Record<string, [number, Tags]>>(KEPT, {});
   const tags = new Map<string, Tags>();
   const missing = audio.filter((f) => {
     const k = known[f.path];
@@ -31,6 +40,6 @@ export async function collect(files: FileEntry[], onUpdate: (albums: Album[], do
   };
   await Promise.all(Array.from({ length: 6 }, worker));
   if (cancelled()) return;
-  store.set('tags', Object.fromEntries(audio.map((f) => [f.path, [f.size, tags.get(f.path) ?? {}]])));
+  store.set(KEPT, Object.fromEntries(audio.map((f) => [f.path, [f.size, tags.get(f.path) ?? {}]])));
   onUpdate(buildAlbums(files, tags), true);
 }

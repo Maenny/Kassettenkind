@@ -9,6 +9,8 @@ export interface ViewOptions {
   /** Volume knob: positive is louder. */
   onVolume: (change: number) => void;
   onHover: (id: ButtonId | null) => void;
+  /** False where the mouse wheel scrolls the page. Then it only counts over the volume wheel. */
+  wheelAnywhere?: () => boolean;
   /** Right click on the player without turning it. */
   onMenu?: (x: number, y: number) => void;
   /** Fires with a new silhouette whenever the outline changed. */
@@ -45,12 +47,15 @@ export class DeviceView {
   private hovered: ButtonId | null = null;
   /** Nothing is drawn before the light is there, otherwise the player would be black at first. */
   private lit = false;
+  /** Shines when the mouse is over the settings lamp. */
+  private glow = new THREE.PointLight(0xff3a1c, 0, 6, 1.8);
   private zoom = 1;
 
   constructor(private canvas: HTMLCanvasElement, private device: Device, private opts: ViewOptions) {
     this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.scene.add(device.root);
+    device.carry(this.glow);
     device.root.quaternion.copy(device.home);
     device.host = { warm: (o) => this.warm(o), wake: () => this.invalidate() };
     void room(this.renderer, this.scene, 'player').then(() => this.prepare(device)).catch(console.error).then(() => { this.lit = true; this.invalidate(); });
@@ -62,6 +67,7 @@ export class DeviceView {
     canvas.addEventListener('pointerleave', () => this.hover(null));
     canvas.addEventListener('dblclick', this.home);
     canvas.addEventListener('wheel', (e) => {
+      if (this.hovered !== 'volume' && this.opts.wheelAnywhere?.() === false) return;
       e.preventDefault();
       this.opts.onVolume(-Math.sign(e.deltaY) * 0.05);
     }, { passive: false });
@@ -93,6 +99,7 @@ export class DeviceView {
     this.device.dispose();
     this.device = next;
     this.scene.add(next.root);
+    next.carry(this.glow);
     this.goingHome = false;
     this.maskDirty = true;
     this.invalidate();

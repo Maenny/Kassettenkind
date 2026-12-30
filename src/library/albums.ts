@@ -144,8 +144,9 @@ function splitFolder(key: string, audio: Entry[], images: FileEntry[], tags: Map
     }));
   }
 
-  // Pictures named after files. Bare numbers do not count: booklet pages are often called 1.jpg, 2.jpg.
-  const pictures = images.filter((i) => !isExtra(i)).map((i) => parseName(withoutExtension(i.path))).filter((n) => n.words.length);
+  // Pictures named after files. Bare numbers only count with three digits, like 012.jpg:
+  // booklet pages are often called 1.jpg, 2.jpg.
+  const pictures = images.filter((i) => !isExtra(i)).map((i) => withoutExtension(i.path)).filter((n) => /^\d{3}$/.test(n) || parseName(n).words.length).map(parseName);
   const matches = pair(stems.map((s) => parseName(s.stem)), pictures);
   if (matches.size >= 2 && matches.size >= Math.min(stems.length, pictures.length) * 0.5) return stems;
   return whole;
@@ -173,6 +174,7 @@ function makeAlbum(key: string, { suffix, stem, entries }: Release, shared: bool
     title: useful(fromTags[i]?.title) || names[i].title,
     disc: disc || fromTags[i]?.disc || names[i].disc || 1,
     number: fromTags[i]?.track || names[i].number || 0,
+    chapters: fromTags[i]?.chapters,
   }));
   tracks.sort((a, b) => a.disc - b.disc || a.number - b.number || naturalCompare(a.file.path, b.file.path));
 

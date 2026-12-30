@@ -195,3 +195,30 @@ describe('several radio plays in one folder', () => {
       .map((a) => a.title)).toContain('Der Turm');
   });
 });
+
+/** Everything the instructions recommend must work. */
+describe('names as described in the help', () => {
+  const covers = (paths: string[]) => Object.fromEntries(build(paths).map((a) => [a.title, a.cover?.path]));
+
+  it('one picture with the name of its recording', () => {
+    expect(covers(['Die Nacht am Moor.m4b', 'Die Nacht am Moor.jpg', 'Ohne Bild.mp3'])).toEqual({ 'Die Nacht am Moor': 'Die Nacht am Moor.jpg', 'Ohne Bild': undefined });
+  });
+  it('a folder for each release', () => {
+    expect(covers(['Künstler - Titel/01 - Erster Titel.mp3', 'Künstler - Titel/02 - Zweiter.mp3', 'Künstler - Titel/cover.jpg'])).toEqual({ Titel: 'Künstler - Titel/cover.jpg' });
+  });
+  it('several episodes in one folder', () => {
+    const names = ['Serie 012 - Der Turm', 'Serie 013 - Das Schiff', 'Serie 014 - Die Uhr'];
+    const albums = build(names.flatMap((n) => [`Serie/${n}.mp3`, `Serie/${n}.jpg`]));
+    expect(albums.map((a) => a.cover?.path)).toEqual(names.map((n) => `Serie/${n}.jpg`));
+    expect(new Set(albums.map((a) => a.series)).size).toBe(1);
+  });
+  it('pictures in a folder called covers, found by number', () => {
+    const albums = build(['Serie/Serie 012 - Der Turm.mp3', 'Serie/Serie 013 - Das Schiff.mp3', 'Serie/covers/012.jpg', 'Serie/covers/013.jpg']);
+    expect(albums.map((a) => a.cover?.path)).toEqual(['Serie/covers/012.jpg', 'Serie/covers/013.jpg']);
+  });
+  it('discs in folders', () => {
+    const albums = build(['A - B/CD1/01 - Eins.mp3', 'A - B/CD2/01 - Zwei.mp3', 'A - B/cover.jpg']);
+    expect(albums).toHaveLength(1);
+    expect(albums[0].cover?.path).toBe('A - B/cover.jpg');
+  });
+});

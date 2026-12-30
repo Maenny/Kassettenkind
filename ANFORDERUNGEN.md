@@ -4,7 +4,7 @@ Lebendes Arbeitsdokument. Es gilt immer der Stand in dieser Datei.
 
 - **Stand:** 29.12.2026
 - **Phase:** M3, erstes Gerätemodell
-- **Nächster Schritt:** Rückmeldung zu Version 0.15, danach Kapitelmarken (HSP-3)
+- **Nächster Schritt:** Rückmeldung zu Version 0.16, danach Webseite online stellen oder Podcasts per Abo
 - **Repository:** https://github.com/Maenny/Kassettenkind
 
 **Status:** `offen` · `in Arbeit` · `fertig` · `später`
@@ -68,7 +68,7 @@ Ein einfacher Audio-Player für lokale Hörspiele, Podcasts und Musik, dessen Ob
 |---|---|---|---|
 | HSP-1 | Jede Kassette merkt sich ihre eigene Position. Nach dem Einlegen geht es genau dort weiter | M | in Arbeit |
 | HSP-2 | Lange Einzeldateien von mehreren Stunden starten sofort und bleiben beim Spulen flüssig | M | in Arbeit |
-| HSP-3 | Kapitelmarken aus MP3 und M4A/M4B lesen und wie Tracks behandeln. M4B ist ein unterstütztes Format | M | offen |
+| HSP-3 | Kapitelmarken aus MP3, M4A/M4B, OGG, OPUS und FLAC lesen. FF und REW springen von Kapitel zu Kapitel, die Namen stehen auf der Lasche und auf der Webseite unter dem Gerät. Eine Datei mit Kapiteln läuft weiter in einem Stück ohne Seitenwechsel | M | in Arbeit |
 | ~~HSP-4~~ | ~~Einzeldatei in zwei Seiten teilen~~ | entfällt, siehe BND-5 | |
 | HSP-5 | Kurz drücken bei Dateien ohne Kapitel: 30 Sekunden vor oder zurück | M | in Arbeit |
 | HSP-6 | Serien erkennen und nach Folgennummer sortieren (`Folge 012`, `012 - Titel`, Podcast-Datum) | M | in Arbeit |
@@ -190,6 +190,7 @@ Die Bibliothek ist eine Sammlung echter 3D-Kassetten, in der man stöbert. Sie i
 | REG-31 | Beim Laden dreht sich eine stilisierte Kassette, darunter „loading your library ...“. Sie bleibt, bis die erste Kassette fällt | M | in Arbeit |
 | REG-32 | Die Sammlung öffnet sofort: Ihr Fenster entsteht einmal unsichtbar nach dem Programmstart, Schließen blendet es nur aus. Fertige Einleger und Etikettenfarben werden in einer Datenbank (IndexedDB) gespeichert und nur neu gemacht, wenn sich Dateien, Titel oder die Programmversion ändern | M | in Arbeit |
 | REG-33 | Der farbige Untergrund zeigt feine Kratzer, abgenutzte Stellen und leichte Flecken, in jeder Farbe und ohne sichtbare Wiederholung | S | in Arbeit |
+| REG-34 | Das Magnetband läuft vom linken Wickel um beide Rollen zum rechten Wickel und folgt deren Größe. In den Öffnungen ist nur Band zu sehen, nie eine weiße Rolle | M | in Arbeit |
 
 ### EIN – Einstellungen
 
@@ -198,12 +199,12 @@ Die Bibliothek ist eine Sammlung echter 3D-Kassetten, in der man stöbert. Sie i
 | EIN-1 | Bibliotheksordner wählen und neu einlesen | M | in Arbeit |
 | EIN-2 | Schalter für die Effekte aus SND und BND | M | in Arbeit |
 | EIN-3 | Gerätemodell in den Einstellungen wählen, der Wechsel geschieht im laufenden Betrieb. Größe und Vordergrund-Option folgen | M | in Arbeit |
-| EIN-4 | Alle Texte für Endnutzer auf Englisch (Programm, Webseite, README). Dieses Dokument bleibt deutsch | M | in Arbeit |
-| EIN-5 | Einstellungen öffnen sich über die rote Batterie-LED am Gerät. Ihr Platz hängt vom Modell ab. Sie leuchtet auf, wenn die Maus darüber ist | M | in Arbeit |
+| EIN-4 | Alle Texte für Endnutzer auf Englisch (Programm, Webseite, README), die Hilfe zusätzlich auf Deutsch. Dieses Dokument bleibt deutsch | M | in Arbeit |
+| EIN-5 | Einstellungen öffnen sich über die rote Batterie-LED am Gerät. Ihr Platz hängt vom Modell ab. Ist die Maus darüber, leuchtet sie und beleuchtet mit einem echten Licht das Gehäuse | M | in Arbeit |
 | EIN-6 | Rechtsklick auf das Gerät ohne Ziehen öffnet ein Menü: oben eine Reihe mit S, M, L, XL, darunter die sechs Geräte Ocean Blue Deluxe, See-through Elegance, Neon Dreams, Silver Bullet Supra, Beach Banana, Pearl White Bliss | M | in Arbeit |
 | EIN-7 | „Always on top“ in den Einstellungen und im Tray-Menü, wird gespeichert (nur Programm) | M | in Arbeit |
 | EIN-8 | Die Einstellungen sind klein und durchscheinend, das Gerät bleibt dahinter sichtbar | M | in Arbeit |
-| EIN-9 | Ein Klick auf das Schild an der Rückseite öffnet die Hilfe: kurze Einleitung und Anleitung auf Englisch. Auch über „?“ in den Einstellungen erreichbar | M | in Arbeit |
+| EIN-9 | Ein Klick auf das Schild an der Rückseite öffnet die Hilfe: Einleitung, Anleitung, Umgang mit Covern und Benennung von Dateien. Zwei Flaggen wechseln zwischen Englisch (Standard) und Deutsch, die Wahl wird gemerkt. Jede Empfehlung zur Benennung ist durch einen Test abgesichert. Auch über „?“ in den Einstellungen erreichbar | M | in Arbeit |
 
 ### DST – Auslieferung
 
@@ -224,8 +225,8 @@ Fester Bestandteil des Projekts, für alle, die nichts installieren wollen oder 
 |---|---|---|---|
 | WEB-1 | Gleicher Funktionskern, das Gerät liegt auf einer gestalteten Fläche | M | offen |
 | WEB-2 | Musik bleibt lokal im Browser, nichts wird hochgeladen | M | in Arbeit |
-| WEB-3 | Chrome und Edge: Ordner wird gemerkt, der Zugriff muss ggf. neu bestätigt werden | M | in Arbeit |
-| WEB-4 | Firefox und Safari: Ordner wird bei jedem Besuch neu gewählt | M | in Arbeit |
+| WEB-3 | Die Sammlung wird gemerkt und liegt beim nächsten Besuch sofort auf dem Tisch. Chrome und Edge: Beim Einlegen genügt eine Bestätigung, oder keine, wenn der Zugriff dauerhaft erlaubt wurde | M | in Arbeit |
+| WEB-4 | Firefox und Safari: Die Sammlung wird ebenso gemerkt, beim Einlegen muss der Ordner einmal je Besuch neu gewählt werden | M | in Arbeit |
 | WEB-5 | Demo-Kassette mit frei lizenzierter Musik zum Ausprobieren | S | offen |
 | WEB-6 | Mini-Player: Eine Taste löst das Gerät aus der Seite und öffnet es in einem kleinen, schwebenden Fenster (Document Picture-in-Picture; Chrome/Edge ab 116, Firefox ab 151) | M | in Arbeit |
 | WEB-7 | Im Mini-Player sind Drehen, alle Tasten und Animationen nutzbar. Der Ton läuft beim Wechsel ohne Unterbrechung weiter | M | in Arbeit |
@@ -234,6 +235,7 @@ Fester Bestandteil des Projekts, für alle, die nichts installieren wollen oder 
 | WEB-10 | Hintergrund des Mini-Players: Farbe oder Material passend zum Gerät, da Browserfenster nicht durchsichtig sein können | M | in Arbeit |
 | WEB-11 | Funktioniert unter Windows, macOS und Linux in aktuellen Desktop-Browsern | M | offen |
 | WEB-12 | Sammlung und Gerät teilen sich eine Szene, die Kassette fliegt sichtbar von der Hülle ins Gerät | S | offen |
+| WEB-13 | Eine Seite zum Scrollen: oben mittig das Gerät, darunter die Sammlung. Das Mausrad scrollt die Seite, gezoomt wird mit + und − oder Strg und Mausrad. EJECT führt zur Sammlung, eine gewählte Kassette zurück zum Gerät | M | in Arbeit |
 
 ### QUA – Qualität
 
@@ -423,3 +425,4 @@ kassettenkind/
 | 30.12.2026 | Hülle mit leuchtenden Kanten und Lampen neben den Covern (REG-26), zentrierte Cover (REG-29), gleicher Maßstab (REG-30), Ladeanimation (REG-31), Einlegen, Modellwechsel und Tasten (MOD-17 bis MOD-19), Layout 5 überarbeitet, E-24 |
 | 30.12.2026 | Modell 9 (Weiß), Größen S bis XL (FEN-6, EIN-6), Hilfe über das Schild (EIN-9), durchsichtige Kassetten aufgewertet (REG-21), Inlay dicht an der Hülle (REG-29), CrO₂ neu abgestimmt (SND-5, SND-8) |
 | 30.12.2026 | Sammlung öffnet sofort (REG-32), Untergrund mit Kratzern (REG-33), Seite von Modell 9 überarbeitet: Buchse höher, Beschriftungen mittig (MOD-16) |
+| 30.12.2026 | Kapitelmarken (HSP-3), Bandweg (REG-34), Licht der Batterie-LED (EIN-5), Hilfe zweisprachig mit Covern und Dateinamen (EIN-9), Webseite neu aufgeteilt und Sammlung gemerkt (WEB-3, WEB-4, WEB-13). Fehler behoben: In kleinen Ordnern fehlte ein Cover trotz gleichen Namens |
