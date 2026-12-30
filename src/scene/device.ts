@@ -7,6 +7,8 @@ import { cassetteKit, clearPlastic, makeTape, reelRadii, texture, windReel, type
 import blueSilver from './models/blue-silver.glb?url';
 import clearGrey from './models/clear-grey.glb?url';
 import neon from './models/neon.glb?url';
+import silver from './models/silver.glb?url';
+import yellow from './models/yellow.glb?url';
 
 export type ButtonId = 'rew' | 'play' | 'ff' | 'stop' | 'eject' | 'flip' | 'volume' | 'off' | 'settings' | 'tone';
 
@@ -19,13 +21,15 @@ interface Model {
   url: string;
   /** Tilt and turn in the resting position. */
   home: [number, number, number];
+  /** Built lying on its side, stands upright in the program. */
+  upright?: boolean;
   /** Axis of the volume wheel, and the side the battery light looks to. */
   wheel: Axis;
   lamp: Axis;
   /** How far each control travels when pressed. Keys go down unless stated otherwise. */
   travel: Partial<Record<ButtonId, [axis: Axis, distance: number]>>;
 }
-export type ModelId = 'blue-silver' | 'clear-grey' | 'neon';
+export type ModelId = 'blue-silver' | 'clear-grey' | 'neon' | 'silver' | 'yellow';
 
 /**
  * All players to choose from. The controls may sit anywhere, only their names
@@ -43,6 +47,14 @@ export const MODELS: Record<ModelId, Model> = {
   neon: {
     name: 'Neon', url: neon, home: [0.36, 0.42, -0.05], wheel: 'y', lamp: 'z',
     travel: { flip: ['x', 0.14], off: ['x', 0.14], tone: ['x', 0.8], settings: ['z', -0.05] },
+  },
+  silver: {
+    name: 'Silver', url: silver, home: [0.44, 0.42, -0.07], wheel: 'y', lamp: 'y',
+    travel: { flip: ['x', 0.1], off: ['x', 0.14], tone: ['x', 0.72], settings: ['y', -0.05] },
+  },
+  yellow: {
+    name: 'Yellow', url: yellow, home: [0.34, 0.5, Math.PI / 2 - 0.12], upright: true, wheel: 'z', lamp: 'z',
+    travel: { off: ['x', -0.14], tone: ['y', 1.04], settings: ['z', -0.05] },
   },
 };
 
@@ -131,7 +143,7 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
 export async function createDevice(model: ModelId): Promise<Device> {
-  const { url, home, wheel: wheelAxis, lamp: lampAxis, travel } = MODELS[model];
+  const { url, home, upright, wheel: wheelAxis, lamp: lampAxis, travel } = MODELS[model];
   void cassetteKit().catch(() => {}); // soon needed
   const { scene } = await new GLTFLoader().loadAsync(url);
   const root = new THREE.Group();
@@ -216,7 +228,7 @@ export async function createDevice(model: ModelId): Promise<Device> {
     fitText(c, `SERIAL NO. ${VERSION}`, 'sans-serif', h * 0.19, w * 0.86, w / 2, h * 0.76);
   }).mesh;
   plate.position.copy(spot('at_plate'));
-  plate.rotation.y = Math.PI;
+  plate.rotation.set(0, Math.PI, upright ? Math.PI / 2 : 0);
   root.add(plate);
 
   // ---- Controls

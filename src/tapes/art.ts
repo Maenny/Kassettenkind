@@ -35,8 +35,8 @@ const BLACK: ShellStyle[] = [
   { shell: 0x25272b, relief: 'grid', pill: true }, { shell: 0x18191b, relief: 'grain', pill: true },
 ];
 const CLEAR: ShellStyle[] = [
-  { shell: 0x5c6266, relief: 'grid', clear: true, pill: true }, { shell: 0x7b8387, relief: 'grain', clear: true, pill: false },
-  { shell: 0x44484c, relief: 'grid', clear: true, pill: false },
+  { shell: 0x7f888c, relief: 'frost', clear: true, pill: true }, { shell: 0xa9b1b3, relief: 'frost', clear: true, pill: false },
+  { shell: 0x54595d, relief: 'frost', clear: true, pill: false },
 ];
 export function styleOf(album: { id: string }): ShellStyle {
   const h = hash(`${album.id}/shell`);

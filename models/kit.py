@@ -165,10 +165,11 @@ def finish(objs):
     bpy.context.view_layer.update()
 
 
-def anchor(name, at):
+def anchor(name, at, turn=0):
     """A marked place that the program looks up, for example where the cassette lies."""
     e = bpy.data.objects.new(name, None)
     e.location = Vector(at)
+    e.rotation_euler = (0, -math.radians(turn), 0)  # around the program's z axis
     bpy.context.collection.objects.link(e)
     return e
 
@@ -331,7 +332,8 @@ class Surface:
     """A painted or plastic surface with worn edges, scratches and lettering."""
 
     def __init__(self, name, color, wear, prints, metallic=0.0, rough=0.45, under=(0.62, 0.62, 0.60), under_metal=1.0, under_rough=0.35,
-                 edge=1.0, scratch=1.0, grain=0.0, grid=0.0):
+                 edge=1.0, scratch=1.0, grain=0.0, grid=0.0,
+                 grain_scale=16, raised_only=0.0, brush=0.0):
         self.mat = bpy.data.materials.new(name)
         self.mat.use_nodes = True
         self.t = t = self.mat.node_tree
@@ -381,14 +383,29 @@ class Surface:
         height = self.math('SUBTRACT', 0.0, self.math('ADD', self.math('MULTIPLY', bare, 0.6), self.math('MULTIPLY', lines, 0.35)))
         if grain:
             noise = t.nodes.new('ShaderNodeTexVoronoi')
-            noise.inputs['Scale'].default_value = 16
+            noise.inputs['Scale'].default_value = grain_scale
             t.links.new(pos, noise.inputs['Vector'])
             height = self.math('MULTIPLY_ADD', noise.outputs['Distance'], grain, height)
         if grid:  # fine waffle pattern, as moulded into cassette shells
             axes = t.nodes.new('ShaderNodeSeparateXYZ')
             t.links.new(pos, axes.inputs[0])
             lines_ = [self.ramp(self.math('ABSOLUTE', self.math('SUBTRACT', self.math('FRACT', self.math('MULTIPLY', a, 1 / 0.17)), 0.5)), 0.28, 0.42) for a in (axes.outputs[0], axes.outputs[2])]
-            height = self.math('MULTIPLY_ADD', self.math('MAXIMUM', *lines_), -grid, height)
+            mesh = self.math('MAXIMUM', *lines_)
+            if raised_only:  # only where the part is thicker than this
+                mesh = self.math('MULTIPLY', mesh, self.math('GREATER_THAN', self.math('ABSOLUTE', axes.outputs[1]), raised_only))
+            height = self.math('MULTIPLY_ADD', mesh, -grid, height)
+        if brush:  # brushed metal: long fine lines from left to right
+            streaks = t.nodes.new('ShaderNodeTexNoise')
+            streaks.inputs['Scale'].default_value, streaks.inputs['Detail'].default_value = 1, 3
+            stretch = t.nodes.new('ShaderNodeMapping')
+            stretch.inputs['Scale'].default_value = (0.35, 45, 45)
+            t.links.new(pos, stretch.inputs['Vector'])
+            t.links.new(stretch.outputs[0], streaks.inputs['Vector'])
+            line = self.math('SUBTRACT', streaks.outputs[0], 0.5)
+            height = self.math('MULTIPLY_ADD', line, brush * 1.6, height)
+            self.color = self.mix(1.0, self.color, self.gray(self.math('MULTIPLY_ADD', line, brush * 0.9, 0.95)), 'MULTIPLY')
+            r = self.math('MULTIPLY_ADD', line, brush * 0.35, r)
+            t.links.new(r, orm.inputs[1])
         bump = t.nodes.new('ShaderNodeBump')
         bump.inputs['Strength'].default_value = 0.55
         bump.inputs['Distance'].default_value = 0.012

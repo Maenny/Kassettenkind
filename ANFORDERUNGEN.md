@@ -4,7 +4,7 @@ Lebendes Arbeitsdokument. Es gilt immer der Stand in dieser Datei.
 
 - **Stand:** 29.12.2026
 - **Phase:** M3, erstes Gerätemodell
-- **Nächster Schritt:** Rückmeldung zu Neon und den neuen Kassetten, danach Modell 2, 5 und 6
+- **Nächster Schritt:** Rückmeldung zu Silber, Gelb und dem neuen Licht, danach Modell 2, 5 und 6
 - **Repository:** https://github.com/Maenny/Kassettenkind
 
 **Status:** `offen` · `in Arbeit` · `fertig` · `später`
@@ -108,7 +108,7 @@ Ein einfacher Audio-Player für lokale Hörspiele, Podcasts und Musik, dessen Ob
 | MOD-3 | Kassette ist durchs Fenster sichtbar, die Spulen drehen sich passend zu Tempo und Richtung | M | in Arbeit |
 | MOD-4 | Bandwickel wachsen und schrumpfen passend zur Position | M | in Arbeit |
 | MOD-5 | Animation: Klappe auf, Kassette heraus, neue hinein, Klappe zu | M | in Arbeit |
-| MOD-6 | Sechs Gerätemodelle nach den Stimmungsbildern, siehe Tabelle unten | M | in Arbeit |
+| MOD-6 | Acht Gerätemodelle nach den Stimmungsbildern, siehe Tabelle unten | M | in Arbeit |
 | MOD-7 | Je Modell zunächst eine Farbvariante, weitere sollen später ohne neues Modell möglich sein | M | offen |
 | MOD-8 | Doppelklick dreht das Gerät in die Grundstellung | S | in Arbeit |
 | MOD-9 | Gebrauchte Oberflächen: abgeriebener Lack an den Kanten, Kratzer, leichte Verfärbungen, stumpfe Tasten | M | in Arbeit |
@@ -117,8 +117,9 @@ Ein einfacher Audio-Player für lokale Hörspiele, Podcasts und Musik, dessen Ob
 | MOD-12 | Tasten sind schlüssig beschriftet, jede Funktion kommt genau einmal vor. Form und Anordnung folgen dem Stimmungsbild und dürfen sich von Modell zu Modell unterscheiden | M | in Arbeit |
 | MOD-13 | Glatte Flächen zeigen keine sichtbaren Netzkanten: flächengewichtete Normalen bei allen Modellen | M | in Arbeit |
 | MOD-14 | Glasklar: rauchig dunkler Kunststoff, die Kassette füllt fast die ganze Breite, keine Schraubpfosten im Blickfeld | M | in Arbeit |
+| MOD-15 | Geräte und Sammlung werden von einer 360°-Aufnahme eines echten Raums beleuchtet, damit Metall und Kunststoff glaubwürdig spiegeln. Auf dem Tisch kommt ein Licht für die Schatten dazu | M | in Arbeit |
 
-**Die sechs Modelle**
+**Die acht Modelle**
 
 | Nr. | Arbeitsname | Merkmale | Status |
 |---|---|---|---|
@@ -128,6 +129,8 @@ Ein einfacher Audio-Player für lokale Hörspiele, Podcasts und Musik, dessen Ob
 | 4 | Glasklar | Rauchig-transparentes Gehäuse mit grauer Oberseite, Technik sichtbar, Logo mit Chromverlauf | erste Fassung |
 | 5 | Bordeaux | Weinrot mit cremefarbener Leiste, goldene Tastenplatte, Tasten in Messing und Orange | offen |
 | 6 | Nachtblau | Dunkelblaues Gehäuse, komplett durchsichtige Klappe, silberne Tasten, bunter Streifen quer über die Klappe | offen |
+| 7 | Silber | Gebürstetes Aluminium mit verchromter Kante und schwarzer Rückseite, blauer Chromschriftzug, Drehknopf und Tasten aus Metall | erste Fassung |
+| 8 | Gelb | Hochformat: gelbes Gehäuse, schwarze Tastenleiste links mit silbernen Tasten, Gürtelclip aus Stahl | erste Fassung |
 
 ### FEN – Desktop-Fenster
 
@@ -137,7 +140,7 @@ Ein einfacher Audio-Player für lokale Hörspiele, Podcasts und Musik, dessen Ob
 | FEN-2 | Klicks neben dem Gerät gehen an den Desktop oder das Programm dahinter | M | fertig |
 | FEN-3 | Verhält sich wie ein normales Fenster und kann überdeckt werden | M | offen |
 | FEN-4 | Option „Immer im Vordergrund“, standardmäßig aus | M | in Arbeit |
-| FEN-5 | Verschieben mit der linken Maustaste, Drehen mit der rechten oder mit Strg + linker Maustaste | M | fertig |
+| FEN-5 | Verschieben mit der linken Maustaste, Drehen mit der rechten oder mit Strg + linker Maustaste. Das gilt für Geräte und Hüllen, im Programm und auf der Webseite. Auf Touch-Geräten dreht der Finger | M | fertig |
 | FEN-6 | Größe einstellbar, Position wird gemerkt | M | offen |
 | FEN-7 | Symbol im Infobereich: Anzeigen, Sammlung, Einstellungen, Beenden | S | in Arbeit |
 | FEN-8 | Off-Taste am Gerät beendet das Programm: Band läuft aus, dann schließt es. Löst erst beim Loslassen aus. Auf der Webseite stoppt sie die Wiedergabe und schließt den Mini-Player | M | in Arbeit |
@@ -154,13 +157,13 @@ Die Bibliothek ist eine Sammlung echter 3D-Kassetten, in der man stöbert. Sie i
 | REG-4 | Rücken mit Künstler und Album, sichtbar beim Drehen der Hülle | M | in Arbeit |
 | REG-5 | Mehrere Layoutvarianten, je Album dauerhaft gleich zugeordnet | S | in Arbeit |
 | REG-6 | Das Kassettenetikett passt zur Hülle und zeigt Seite A oder B | S | in Arbeit |
-| REG-7 | Klick holt die Kassette nach vorne, der Rest wird unscharf. Zweiter Klick oder direkter Doppelklick lädt sie ins Gerät: Hülle öffnet sich, Kassette kommt heraus (MOD-5) | M | in Arbeit |
+| REG-7 | Klick holt die Kassette nach vorne, der Rest wird unscharf. Zweiter Klick oder direkter Doppelklick lädt sie ins Gerät: der Deckel schwenkt auf und nimmt Inlay und Kassette mit, dann gleitet die Kassette aus dem Deckel heraus (MOD-5) | M | in Arbeit |
 | REG-8 | Suche sowie Sortierung nach Künstler, Album und Jahr. Die Kassetten ordnen sich in der Szene um | S | in Arbeit |
 | REG-9 | Bleibt auch bei 1.000 Alben flüssig | M | in Arbeit |
 | REG-10 | 3D-Modell der Hülle: durchsichtiger Kunststoff, beweglicher Deckel, Einlegekarte und Kassette als eigene Teile | M | in Arbeit |
 | REG-11 | Die Textur der Einlegekarte (Front, Rücken, Rückseite) wird je Album erzeugt, das Cover ersetzt darin einen festen Bereich | M | in Arbeit |
 | REG-12 | Stöbern: mit der Maus ziehen (mit Schwung), Mausrad zoomt, die Kassette unter der Maus hebt sich leicht an | M | in Arbeit |
-| REG-13 | Die nach vorne geholte Kassette lässt sich drehen. Klick daneben, Rechtsklick oder Esc legt sie zurück | M | in Arbeit |
+| REG-13 | Die nach vorne geholte Kassette lässt sich mit der rechten Maustaste drehen. Klick daneben oder Esc legt sie zurück | M | in Arbeit |
 | REG-14 | Rückseite der Hülle wie bei echten Kassetten: Die Kassette ist durch den klaren Kunststoff zu sehen, nur die schmale Lasche des Inlays liegt am Rücken an. Darauf stehen Strichcode und Trackliste. Bei gescannten Einlegern wird deren Lasche verwendet | M | in Arbeit |
 | REG-15 | Die gerade eingelegte Kassette fehlt in ihrer Hülle, nach dem Auswerfen kehrt sie zurück | S | offen |
 | REG-16 | Der Albumtitel steht wie mit Filzstift geschrieben auf dem Kassettenetikett. Lange Titel werden kleiner oder zweizeilig, Umlaute und ß funktionieren | M | in Arbeit |
@@ -168,7 +171,7 @@ Die Bibliothek ist eine Sammlung echter 3D-Kassetten, in der man stöbert. Sie i
 | REG-18 | Scans echter Kassettencover erkennen (nur Front, Front mit Rücken, ganzer Einleger) und die Hülle komplett damit bedecken, ohne Logo. Gibt es mehrere Bilder, hat das echte Kassettencover Vorrang | M | in Arbeit |
 | REG-19 | Erscheint die Sammlung zum ersten Mal, fallen die Kassetten nacheinander von oben herein, der Reihe nach und schon in dem Muster, in dem sie auf dem Tisch liegen | S | in Arbeit |
 | REG-20 | Kassette, Hülle und gefalteter Einleger sind Blender-Modelle. Dieselbe Kassette mit derselben Farbe und demselben Etikett liegt auf dem Tisch und im Gerät. Gehäuse siehe REG-21 | M | in Arbeit |
-| REG-21 | Rund 80 % der Kassetten haben ein schwarzes Gehäuse mit Waffel- oder Narbenstruktur. Rund 20 % sind getönt durchscheinend und angeraut, nicht glasklar | M | in Arbeit |
+| REG-21 | Rund 80 % der Kassetten haben ein schwarzes Gehäuse mit Waffel- oder Narbenstruktur. Rund 20 % sind durchscheinend wie Milchglas, mit Waffelmuster nur im dickeren Bereich mit den Löchern | M | in Arbeit |
 | REG-22 | Etiketten im Stil der Achtziger mit Streifen und Farbflächen in sechs Aufteilungen. Die Druckfarben stammen aus dem Cover, ohne Cover aus festen Farbreihen. Durchscheinende Kassetten tragen nur einen schmalen Streifen | M | in Arbeit |
 
 ### EIN – Einstellungen
@@ -282,6 +285,7 @@ kassettenkind/
 | E-19 | 29.12.2026 | Tauri ist bestätigt, das transparente Fenster funktioniert unter Windows | Test auf echtem PC |
 | E-20 | 29.12.2026 | Versionszählung über die Nummer des Build-Laufs, Start bei 0.1 | Kein Handgriff nötig, keine Nummer doppelt. Fehlgeschlagene Builds hinterlassen Lücken |
 | E-21 | 30.12.2026 | Neon ist das dritte Modell. Nachtblau rückt auf Platz 6 | Neue Vorlage |
+| E-22 | 30.12.2026 | Raumlicht aus einer 360°-Aufnahme von Poly Haven (CC0), Farben abgeschwächt | Realistische Spiegelungen, freie Lizenz, nur 190 KB |
 
 ---
 
@@ -387,3 +391,4 @@ kassettenkind/
 | 29.12.2026 | Hülle mit sichtbarer Kassette und Lasche (REG-14), Einfallen im Muster (REG-19), eigene Tasten für Modell 4 (MOD-12, EIN-5) |
 | 30.12.2026 | Neue Kassetten und Etiketten (REG-21, REG-22), Glasklar überarbeitet (MOD-14), Modell 3 (Neon) in erster Fassung, E-21 |
 | 30.12.2026 | Fehler behoben: Auf langsamen Rechnern blieb das Gerät leer, wenn die Kassette erst nach der Klappenanimation fertig geladen war. Die Klappe wartet jetzt |
+| 30.12.2026 | Raumlicht (MOD-15, E-22), Drehen überall mit rechts (FEN-5, REG-13), Hüllenanimation (REG-7), Milchglas-Kassetten (REG-21), Modelle 7 (Silber) und 8 (Gelb) in erster Fassung |

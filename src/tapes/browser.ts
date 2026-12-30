@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { room } from '../scene/light';
 import './browser.css';
 import { loadCover } from '../library/cover';
 import type { Album } from '../library/types';
@@ -78,7 +78,7 @@ export class TapeBrowser {
   private camera = new THREE.PerspectiveCamera(FOV, 1, 5, 400);
   private blur: Blur;
   private table: THREE.Mesh;
-  private sun = new THREE.DirectionalLight(0xffecd2, 4.2);
+  private sun = new THREE.DirectionalLight(0xffecd2, 3.8);
 
   private items = new Map<string, Item>();
   private order: Item[] = [];
@@ -89,7 +89,7 @@ export class TapeBrowser {
   private speed = new THREE.Vector2();
   private hovered: Item | null = null;
   private focus: Focus | null = null;
-  private drag: { id: number; x: number; y: number; far: boolean; time: number } | null = null;
+  private drag: { id: number; x: number; y: number; far: boolean; turn: boolean; click: boolean; time: number } | null = null;
   private click = { time: -Infinity, id: '' };
   private frame = 0;
   private last = 0;
@@ -127,8 +127,7 @@ export class TapeBrowser {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.shadowMap.enabled = true;
     this.renderer.autoClear = false;
-    this.scene.environment = new THREE.PMREMGenerator(this.renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = 0.26;
+    void room(this.renderer, this.scene, 'table').then(() => { this.blurValid = false; this.invalidate(); });
     this.blur = new Blur(this.renderer);
 
     const wood = texture(art.table());
@@ -354,7 +353,7 @@ export class TapeBrowser {
     const info = [artist, tracks.length > 1 && `${tracks.length} tracks`].filter(Boolean).join(' · ');
     this.caption.replaceChildren(
       name, Object.assign(document.createElement('small'), { textContent: info }),
-      Object.assign(document.createElement('small'), { textContent: 'Click again to play · click beside it to put it back · drag to turn it' }),
+      Object.assign(document.createElement('small'), { textContent: 'Click again to play · click beside it to put it back · turn it with the right mouse button' }),
     );
     this.root.classList.add('focused');
     if (item.kind === 'case') this.fill(this.focus);
@@ -365,8 +364,14 @@ export class TapeBrowser {
   /** Puts the cassette into the case as soon as it is picked up. On the table nobody sees it. */
   private fill(f: Focus) {
     const holder = (f.tape = new THREE.Group());
-    f.item.model!.paper.visible = true;
-    f.item.model!.root.add(holder);
+    holder.rotation.order = 'YXZ';
+    const { lid, paper } = f.item.model!;
+    paper.visible = true;
+    // It sits in the pocket of the lid, together with the inlay.
+    const pocket = new THREE.Group();
+    pocket.position.copy(lid.position).negate();
+    pocket.add(holder);
+    lid.add(pocket);
     void makeTape(art.styleOf(f.item.album), texture(art.label(f.item.album, CLOSE_PX, '', f.item.inks)), true).then(({ root }) => {
       root.rotation.z = IN_CASE;
       root.traverse((o) => o.layers.set(1));
@@ -478,10 +483,12 @@ export class TapeBrowser {
 
   private down = (e: PointerEvent) => {
     this.canvas.focus();
-    if (e.button === 2) { this.putBack(); return; }
-    if (e.button !== 0 || this.drag) return;
+    if ((e.button !== 0 && e.button !== 2) || this.drag) return;
+    // Turning works as with the player: right button, or Ctrl and left. A finger has no buttons.
+    const turn = e.button === 2 || e.ctrlKey || e.pointerType === 'touch';
+    if (e.button === 2 && !this.focus?.goal) return;
     this.speed.set(0, 0);
-    this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, far: false, time: performance.now() };
+    this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, far: false, turn, click: e.button === 0, time: performance.now() };
     this.canvas.setPointerCapture(e.pointerId);
   };
 
@@ -500,7 +507,7 @@ export class TapeBrowser {
     d.x = e.clientX;
     d.y = e.clientY;
     if (this.focus?.goal) {
-      if (this.focus.load < 0) {
+      if (this.focus.load < 0 && d.turn) {
         this.focus.spin.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(dy * 0.008, dx * 0.008, 0)));
       }
     } else {
@@ -520,6 +527,7 @@ export class TapeBrowser {
     if (!d || e.pointerId !== d.id) return;
     this.drag = null;
     this.canvas.classList.remove('dragging');
+    if (!d.click) return; // a right click alone does nothing
     if (d.far) {
       if (performance.now() - d.time > 80) this.speed.set(0, 0); // held still before letting go
       this.invalidate();
@@ -704,7 +712,7 @@ export class TapeBrowser {
     holder.quaternion.slerpQuaternions(lying, f.spin.clone().multiply(upright), t);
 
     if (f.load >= 0) {
-      f.load += dt / (item.kind === 'case' ? 1.15 : 0.6);
+      f.load += dt / (item.kind === 'case' ? 1.7 : 0.6);
       if (f.load >= 1) {
         const { album } = item;
         this.dropFocus();
@@ -715,10 +723,16 @@ export class TapeBrowser {
       // A case that was turned around comes back to the front first.
       f.spin.slerp(new THREE.Quaternion(), Math.min(1, dt * 10));
       if (item.model && f.tape) {
-        item.model.lid.rotation.y = -part(0, 0.45) * 2.2;
-        f.tape.position.z = part(0.35, 0.7) * 6;
-        f.tape.position.y = part(0.6, 1) ** 2 * 16;
-        f.tape.rotation.z = -part(0.4, 0.9) * IN_CASE;
+        // The lid swings open and takes the cassette along. Then the cassette slides out
+        // of the pocket, away from the hinge, turns its label to the front and flies off.
+        const open = 2.25, turned = part(0.55, 0.85);
+        item.model.lid.rotation.y = -part(0, 0.4) * open;
+        holder.position.x += part(0, 0.5) * 3.4; // makes room for the lid
+        holder.position.z -= part(0.1, 0.6) * 9;
+        f.tape.position.x = part(0.4, 0.68) * 8.5;
+        f.tape.position.y = part(0.72, 1) ** 2 * 18;
+        f.tape.rotation.y = turned * open;
+        f.tape.rotation.z = -turned * IN_CASE;
       } else {
         holder.position.y += part(0.25, 1) ** 2 * 16;
         holder.position.z += Math.sin(part(0, 0.6) * Math.PI) * 2;

@@ -20,6 +20,7 @@ def plastic(name, **relief):
 
 surface = plastic('tape_shell', grid=2.4)  # waffle pattern
 grained = plastic('tape_grain', grain=1.6)  # rough like leather
+frosted = plastic('tape_frost', grain=1.6, grain_scale=42, grid=4.5, raised_only=0.5)  # like ground glass, waffle only around the holes
 P = surface.mat
 W, H, T = 10.04, 6.38, 0.87
 HUB_Y, HUBS = 0.2, (-2.125, 2.125)
@@ -109,8 +110,13 @@ base = join('case_base', back, *walls)
 front = block('case_lid', (CW, CH, WALL), (0, 0, CD / 2 - WALL / 2), clear, corner=0.12, edge=0.035)
 cut(front, cylinder('t', 0.55, 1, (CW / 2 + 0.33, 0, CD / 2), clear))  # notch for the thumb
 soften(front, 0.02, 1, 50)
+# The lid is a pocket: spine, slanted side walls and a lip behind the open edge
+# of the cassette. Inlay and cassette sit in it and swing along.
+side = [(-0.68, -3.40), (0.74, -3.40), (0.74, 1.4), (0.55, 1.4), (-0.20, -1.55), (-0.68, -1.55)]
 lid = join('case_lid', front,
            block('w', (WALL, CH - 0.05, CD - 0.1), (-CW / 2 + WALL / 2, 0, 0), clear, edge=0.03),
+           *[prism('s', [(x, -z) for z, x in side], 0.07, (0, s * (CH / 2 - 0.17), 0), clear, 'y', edge=0.015, segments=1) for s in (-1, 1)],
+           block('lip', (1.75, CH - 0.4, 0.035), (-2.50, 0, -0.722), clear, corner=0.1),
            *[block('tab', (0.5, 0.5, 0.05), (CW / 2 - 0.5, s * (CH / 2 - 0.55), CD / 2 - 0.32), clear, corner=0.1) for s in (-1, 1)])
 
 # ---- Inlay: flap at the back, spine, front. Outside printed, inside plain paper
@@ -134,12 +140,18 @@ for o in (lid, card, paper):
 rest = [screws, pill, panes, rollers, path, pad, *packs, *hubs, base, lid, card, paper]
 finish([shell, *rest])
 bake([shell], [surface], SIZE, hidden=rest, name='tape_shell')
-# The same shape once more with the other surface, only the material is used
-twin = shell.copy()
-twin.data = shell.data.copy()
-twin.name = twin.data.name = 'tape_grain'
-bpy.context.collection.objects.link(twin)
-twin.data.materials.clear()
-twin.data.materials.append(grained.mat)
-bake([twin], [grained], SIZE, hidden=[*rest, shell], name='tape_grain', unwrap=False)
+# The same shape again with the other surfaces, only the materials are used
+for other, size in ((grained, SIZE), (frosted, SIZE)):
+    twin = shell.copy()
+    twin.data = shell.data.copy()
+    twin.name = twin.data.name = other.mat.name
+    bpy.context.collection.objects.link(twin)
+    twin.data.materials.clear()
+    twin.data.materials.append(other.mat)
+    bake([twin], [other], size, hidden=[*rest, shell], name=twin.name, unwrap=False)
+    if other is frosted:  # see-through shells only use the relief
+        nodes = twin.data.materials[0].node_tree
+        for link in [l for l in nodes.links if l.from_node.type == 'TEX_IMAGE' and 'normal' not in l.from_node.image.name]:
+            nodes.links.remove(link)
+    rest.append(twin)
 export(os.path.join(HERE, '..', '..', 'src', 'scene', 'models', 'cassette.glb'))

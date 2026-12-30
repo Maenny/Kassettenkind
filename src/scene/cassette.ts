@@ -16,7 +16,7 @@ const HUB = 0.78, FULL = 2.3; // radius of an empty and of a full reel
 
 export interface ShellStyle {
   shell: number;
-  relief: 'grid' | 'grain';
+  relief: 'grid' | 'grain' | 'frost';
   clear?: boolean;
   /** Dark panel around reels and window. */
   pill: boolean;
@@ -112,17 +112,20 @@ export const printed = (map: THREE.Texture) => {
 
 function shellMaterial(kit: Kit, style: ShellStyle): THREE.MeshStandardMaterial {
   const key = `${style.shell}${style.relief}${style.clear ? 'c' : ''}`;
-  const from = kit.part(style.relief === 'grid' ? 'tape_shell' : 'tape_grain').material;
+  const from = kit.part({ grid: 'tape_shell', grain: 'tape_grain', frost: 'tape_frost' }[style.relief]).material;
   let m = kit.shells.get(key);
   if (!m) {
     if (style.clear) {
-      // Frosted: it lets the reels shine through, but is not as clear as glass.
-      m = clearPlastic(style.shell, 0.5, 0.35, 0.25, 0.46);
+      // Like ground glass: the reels only shine through.
+      m = clearPlastic(style.shell, 0.66, 0.25, 0, 0.62);
       m.normalMap = from.normalMap;
+      m.normalScale.set(2, 2);
     } else {
       m = from.clone();
       m.color.set(style.shell);
     }
+    // Its upright edges step back a little as well, otherwise they glitter through the inlay.
+    Object.assign(m, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
     kit.shells.set(key, m);
   }
   return m;
