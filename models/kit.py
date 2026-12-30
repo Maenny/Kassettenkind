@@ -204,6 +204,38 @@ def gear(name, r, teeth, depth, at, material, tooth=0.09):
     return prism(name, points, depth, at, material)
 
 
+def band(name, points, width, depth, z, material):
+    """A flat strip that follows a line with mitred corners, for example a light guide."""
+    out = []
+    pts = [Vector(p) for p in points]
+    for i, p in enumerate(pts):
+        a = (p - pts[i - 1]).normalized() if i else (pts[1] - p).normalized()
+        b = (pts[i + 1] - p).normalized() if i < len(pts) - 1 else a
+        n = Vector((-(a + b).y, (a + b).x)).normalized()
+        k = width / 2 / max(0.3, n.dot(Vector((-a.y, a.x))))
+        out.append((p + n * k, p - n * k))
+    bm = bmesh.new()
+    verts = [[bm.verts.new((q.x, q.y, z + s * depth / 2)) for q in pair for s in (-1, 1)] for pair in out]
+    for v, w in zip(verts, verts[1:]):  # left back, left front, right back, right front
+        for f in ((v[1], v[3], w[3], w[1]), (v[0], w[0], w[2], v[2]), (v[0], v[1], w[1], w[0]), (v[2], w[2], w[3], v[3])):
+            bm.faces.new(f)
+    for v in (verts[0], verts[-1]):
+        bm.faces.new((v[0], v[2], v[3], v[1]))
+    return _object(name, bm, material)
+
+
+def round_path(points, r, steps=7):
+    """Rounds the inner corners of a line."""
+    pts = [Vector(p) for p in points]
+    out = [pts[0]]
+    for a, p, b in zip(pts, pts[1:], pts[2:]):
+        u, v = (a - p).normalized(), (b - p).normalized()
+        cut_ = min(r, (a - p).length / 2.01, (b - p).length / 2.01)
+        s, e = p + u * cut_, p + v * cut_
+        out += [(1 - t) ** 2 * s + 2 * (1 - t) * t * p + t ** 2 * e for t in (i / steps for i in range(steps + 1))]
+    return [tuple(q) for q in (*out, pts[-1])]
+
+
 def sheet(name, path, height, material):
     """Folded paper: a line in x/z pulled up along y. The picture runs once along the line."""
     bm = bmesh.new()
@@ -299,7 +331,7 @@ class Surface:
     """A painted or plastic surface with worn edges, scratches and lettering."""
 
     def __init__(self, name, color, wear, prints, metallic=0.0, rough=0.45, under=(0.62, 0.62, 0.60), under_metal=1.0, under_rough=0.35,
-                 edge=1.0, scratch=1.0, grain=0.0):
+                 edge=1.0, scratch=1.0, grain=0.0, grid=0.0):
         self.mat = bpy.data.materials.new(name)
         self.mat.use_nodes = True
         self.t = t = self.mat.node_tree
@@ -352,6 +384,11 @@ class Surface:
             noise.inputs['Scale'].default_value = 16
             t.links.new(pos, noise.inputs['Vector'])
             height = self.math('MULTIPLY_ADD', noise.outputs['Distance'], grain, height)
+        if grid:  # fine waffle pattern, as moulded into cassette shells
+            axes = t.nodes.new('ShaderNodeSeparateXYZ')
+            t.links.new(pos, axes.inputs[0])
+            lines_ = [self.ramp(self.math('ABSOLUTE', self.math('SUBTRACT', self.math('FRACT', self.math('MULTIPLY', a, 1 / 0.17)), 0.5)), 0.28, 0.42) for a in (axes.outputs[0], axes.outputs[2])]
+            height = self.math('MULTIPLY_ADD', self.math('MAXIMUM', *lines_), -grid, height)
         bump = t.nodes.new('ShaderNodeBump')
         bump.inputs['Strength'].default_value = 0.55
         bump.inputs['Distance'].default_value = 0.012
@@ -466,19 +503,21 @@ def plain(name, color, metallic=0.0, rough=0.5, alpha=1.0):
 
 # ---- Baking and export ------------------------------------------------------------
 
-def bake(objs, surfaces, size, hidden=()):
+def bake(objs, surfaces, size, hidden=(), name='body', unwrap=True):
     """Bakes all surfaces into one set of pictures and gives every part the finished material."""
     scene = bpy.context.scene
     for o in bpy.context.selected_objects:
         o.select_set(False)
     for o in objs:
         o.select_set(True)
-        o.data.uv_layers.new(name='uv')
+        if unwrap:
+            o.data.uv_layers.new(name='uv')
     bpy.context.view_layer.objects.active = objs[0]
-    bpy.ops.object.mode_set(mode='EDIT')
-    bpy.ops.mesh.select_all(action='SELECT')
-    bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.0045, area_weight=0.2, scale_to_bounds=False)
-    bpy.ops.object.mode_set(mode='OBJECT')
+    if unwrap:
+        bpy.ops.object.mode_set(mode='EDIT')
+        bpy.ops.mesh.select_all(action='SELECT')
+        bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.0045, area_weight=0.2, scale_to_bounds=False)
+        bpy.ops.object.mode_set(mode='OBJECT')
 
     for o in hidden:
         o.hide_render = True
@@ -505,12 +544,12 @@ def bake(objs, surfaces, size, hidden=()):
         img = bpy.data.images.new(f'final_{what}', size, size, is_data=what != 'color')
         result[what][..., 3] = 1
         img.pixels.foreach_set(np.clip(result[what], 0, 1).ravel())
-        path = os.path.join(tempfile.gettempdir(), f'kk_{what}.png')
+        path = os.path.join(tempfile.gettempdir(), f'kk_{name}_{what}.png')
         img.filepath_raw, img.file_format = path, 'PNG'
         img.save()
         images[what] = img
 
-    final = bpy.data.materials.new('body')
+    final = bpy.data.materials.new(name)
     final.use_nodes = True
     t = final.node_tree
     pbr = t.nodes['Principled BSDF']
@@ -527,8 +566,10 @@ def bake(objs, surfaces, size, hidden=()):
     t.links.new(nodes['normal'].outputs[0], nm.inputs['Color'])
     t.links.new(nm.outputs[0], pbr.inputs['Normal'])
     # The exporter looks for this group to find the occlusion picture.
-    group = bpy.data.node_groups.new('glTF Material Output', 'ShaderNodeTree')
-    group.interface.new_socket('Occlusion', in_out='INPUT', socket_type='NodeSocketFloat')
+    group = bpy.data.node_groups.get('glTF Material Output')
+    if not group:
+        group = bpy.data.node_groups.new('glTF Material Output', 'ShaderNodeTree')
+        group.interface.new_socket('Occlusion', in_out='INPUT', socket_type='NodeSocketFloat')
     g = t.nodes.new('ShaderNodeGroup')
     g.node_tree = group
     t.links.new(sep.outputs[0], g.inputs[0])

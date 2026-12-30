@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { LOGO_FONT } from '../fonts';
-import { label as paperLabel, styleOf } from '../tapes/art';
+import { label as paperLabel, styleOf, type LabelColors } from '../tapes/art';
 import { VERSION } from '../version';
-import { clearPlastic, makeTape, reelRadii, texture, windReel, type Tape } from './cassette';
+import { cassetteKit, clearPlastic, makeTape, reelRadii, texture, windReel, type Tape } from './cassette';
 import blueSilver from './models/blue-silver.glb?url';
 import clearGrey from './models/clear-grey.glb?url';
+import neon from './models/neon.glb?url';
 
 export type ButtonId = 'rew' | 'play' | 'ff' | 'stop' | 'eject' | 'flip' | 'volume' | 'off' | 'settings' | 'tone';
 
@@ -24,7 +25,7 @@ interface Model {
   /** How far each control travels when pressed. Keys go down unless stated otherwise. */
   travel: Partial<Record<ButtonId, [axis: Axis, distance: number]>>;
 }
-export type ModelId = 'blue-silver' | 'clear-grey';
+export type ModelId = 'blue-silver' | 'clear-grey' | 'neon';
 
 /**
  * All players to choose from. The controls may sit anywhere, only their names
@@ -39,9 +40,13 @@ export const MODELS: Record<ModelId, Model> = {
     name: 'Clear grey', url: clearGrey, home: [0.6, -0.5, 0.1], wheel: 'x', lamp: 'y',
     travel: { off: ['x', -0.14], tone: ['y', 1.0], settings: ['y', -0.05] },
   },
+  neon: {
+    name: 'Neon', url: neon, home: [0.36, 0.42, -0.05], wheel: 'y', lamp: 'z',
+    travel: { flip: ['x', 0.14], off: ['x', 0.14], tone: ['x', 0.8], settings: ['z', -0.05] },
+  },
 };
 
-export interface CassetteLook { id: string; title: string; side: string }
+export interface CassetteLook { id: string; title: string; side: string; colors: LabelColors | null }
 
 /** A player model from Blender, brought to life. 1 unit = 1 cm. See models/ for how it is made. */
 export interface Device {
@@ -127,6 +132,7 @@ const smooth = (t: number) => t * t * (3 - 2 * t);
 
 export async function createDevice(model: ModelId): Promise<Device> {
   const { url, home, wheel: wheelAxis, lamp: lampAxis, travel } = MODELS[model];
+  void cassetteKit().catch(() => {}); // soon needed
   const { scene } = await new GLTFLoader().loadAsync(url);
   const root = new THREE.Group();
   root.add(scene);
@@ -140,11 +146,30 @@ export async function createDevice(model: ModelId): Promise<Device> {
     const mesh = o as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
     const m = mesh.material;
     if (m?.name.startsWith('clear_')) {
-      mesh.material = m.name === 'clear_glass' ? clearPlastic(0xffffff, 0.07, 0.25) : clearPlastic(0xdfe7ea, 0.09, 0.55);
+      mesh.material = m.name === 'clear_glass' ? clearPlastic(0xffffff, 0.07, 0.25) : clearPlastic(0x3b3a3d, 0.34, 0.5); // smoke grey
       mesh.renderOrder = 4;
     }
     for (const map of [m?.map, m?.normalMap, m?.roughnessMap]) if (map) map.anisotropy = 8;
   });
+
+  // Light lines and lighted lettering. They grow brighter while the tape is running.
+  const lights = new Set<THREE.MeshStandardMaterial>();
+  scene.traverse((o) => {
+    const m = (o as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>).material;
+    if (!m?.name.startsWith('light_')) return;
+    m.emissive.copy(m.color);
+    m.color.multiplyScalar(0.35);
+    lights.add(m);
+  });
+  const sign = scene.getObjectByName('door_print') as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | undefined;
+  if (lights.size && sign) {
+    sign.material.emissive.set(0xffffff);
+    sign.material.emissiveMap = sign.material.map;
+    sign.material.color.setScalar(0.35);
+    lights.add(sign.material);
+  }
+  for (const m of lights) m.toneMapped = false; // keeps the colours pure
+  let shine = -1;
 
   // Everything that swings with the door hangs on it.
   const door = new THREE.Group();
@@ -221,7 +246,8 @@ export async function createDevice(model: ModelId): Promise<Device> {
   root.add(halo);
   // The lamp is small, so its surroundings count as well.
   const around = new THREE.Mesh(
-    lampAxis === 'x' ? new THREE.CylinderGeometry(0.48, 0.48, 0.2, 20).rotateZ(Math.PI / 2) : new THREE.CylinderGeometry(0.4, 0.4, 0.2, 20),
+    lampAxis === 'x' ? new THREE.CylinderGeometry(0.48, 0.48, 0.2, 20).rotateZ(Math.PI / 2)
+      : lampAxis === 'z' ? new THREE.CylinderGeometry(0.42, 0.42, 0.2, 20).rotateX(Math.PI / 2) : new THREE.CylinderGeometry(0.4, 0.4, 0.2, 20),
     new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }),
   );
   around.position.copy(lamp.position);
@@ -241,7 +267,7 @@ export async function createDevice(model: ModelId): Promise<Device> {
     });
   };
 
-  const print = (info: CassetteLook) => texture(paperLabel(info, 110, info.side));
+  const print = (info: CassetteLook) => texture(paperLabel(info, 110, info.side, info.colors));
   const write = (info: CassetteLook) => {
     const m = inside?.tape.label.material;
     if (!m) return;
@@ -287,9 +313,9 @@ export async function createDevice(model: ModelId): Promise<Device> {
   const prepare = (info: CassetteLook | null) => {
     if (!info) { nextTape = null; return; }
     const mine = (nextTape = { id: info.id, ready: null as Awaited<ReturnType<typeof build>> | null });
-    void build(info).then((ready) => {
-      mine.ready = ready;
-      if (nextTape === mine && change?.swapped) exchange();
+    build(info).then((ready) => { mine.ready = ready; }, (e: unknown) => {
+      console.error(e);
+      if (nextTape === mine) nextTape = null; // the door closes again without a cassette
     });
   };
   const exchange = () => {
@@ -376,10 +402,23 @@ export async function createDevice(model: ModelId): Promise<Device> {
         halo.visible = hover > 0;
         moving = true;
       }
+      if (lights.size) {
+        const goal = look.rate ? 1.05 : 0.55;
+        if (shine !== goal) {
+          shine = shine < 0 || Math.abs(goal - shine) < 0.01 ? goal : shine + (goal - shine) * Math.min(1, dt * 5);
+          for (const m of lights) m.emissiveIntensity = shine;
+          moving = true;
+        }
+      }
       if (change) {
         // Follows the clock, so sound and picture stay together on slow computers as well.
-        const t = (performance.now() - change.start) / 1000;
+        let t = (performance.now() - change.start) / 1000;
         const { out, into, end } = change;
+        // The door stays open until the new cassette is ready, on slow computers this takes a moment.
+        if (t >= 0.25 + out && !change.swapped && nextTape && !nextTape.ready) {
+          change.start += (t - 0.25 - out) * 1000;
+          t = 0.25 + out - 0.001;
+        }
         door.rotation.x = OPEN * (smooth(clamp01(t / 0.3)) - smooth(clamp01((t - (end - 0.3)) / 0.3)));
         const swap = 0.25 + out;
         if (t >= swap && !change.swapped) {

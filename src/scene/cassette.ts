@@ -14,12 +14,18 @@ export const LABEL = { w: 9, h: 4.3, y: 0.78 };
 export const CARD = { w: 9.31, h: 10.2, spine: 1.585, front: 2.825 };
 const HUB = 0.78, FULL = 2.3; // radius of an empty and of a full reel
 
-export interface ShellStyle { shell: number; clear?: boolean }
+export interface ShellStyle {
+  shell: number;
+  relief: 'grid' | 'grain';
+  clear?: boolean;
+  /** Dark panel around reels and window. */
+  pill: boolean;
+}
 
 /** See-through plastic: nearly invisible from the front, brighter at the edges, with strong reflections. */
-export function clearPlastic(color = 0xe6eef0, opacity = 0.12, rim = 0.5, polish = 1): THREE.MeshPhysicalMaterial {
+export function clearPlastic(color = 0xe6eef0, opacity = 0.12, rim = 0.5, polish = 1, rough = 0.09): THREE.MeshPhysicalMaterial {
   const m = new THREE.MeshPhysicalMaterial({
-    color, transparent: true, opacity, roughness: 0.09, clearcoat: polish, clearcoatRoughness: 0.05, depthWrite: false,
+    color, transparent: true, opacity, roughness: rough, clearcoat: polish, clearcoatRoughness: 0.05, depthWrite: false,
   });
   m.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
@@ -73,6 +79,9 @@ export function cassetteKit(): Promise<Kit> {
       if (!o) throw new Error(`The cassette has no part "${name}"`);
       return o as Mesh;
     };
+    // The upright edge of a reel would shine through the label as a dotted line, so it steps back a little.
+    Object.assign(part('pack_l').material, { polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 });
+    Object.assign(part('pack_r').material, { polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 });
     const reel = (radius: number) => {
       const g = part('pack_l').geometry.clone();
       windReel(g, part('pack_l').geometry.getAttribute('position').array, radius);
@@ -102,14 +111,16 @@ export const printed = (map: THREE.Texture) => {
 };
 
 function shellMaterial(kit: Kit, style: ShellStyle): THREE.MeshStandardMaterial {
-  const key = `${style.shell}${style.clear ? 'c' : ''}`;
+  const key = `${style.shell}${style.relief}${style.clear ? 'c' : ''}`;
+  const from = kit.part(style.relief === 'grid' ? 'tape_shell' : 'tape_grain').material;
   let m = kit.shells.get(key);
   if (!m) {
     if (style.clear) {
-      m = clearPlastic(style.shell, 0.3, 0.5);
-      m.normalMap = kit.part('tape_shell').material.normalMap;
+      // Frosted: it lets the reels shine through, but is not as clear as glass.
+      m = clearPlastic(style.shell, 0.5, 0.35, 0.25, 0.46);
+      m.normalMap = from.normalMap;
     } else {
-      m = kit.part('tape_shell').material.clone();
+      m = from.clone();
       m.color.set(style.shell);
     }
     kit.shells.set(key, m);
@@ -155,6 +166,7 @@ export async function makeTape(style: ShellStyle, map: THREE.Texture, close: boo
   const hubs: Tape['hubs'] = [add('hub_l'), add('hub_r')];
   add('tape_window', { material: kit.window, order: 2 });
   add('tape_screws');
+  if (style.pill) add('tape_pill');
   if (close || style.clear) for (const name of ['tape_rollers', 'tape_path', 'tape_pad']) add(name);
   if (close) {
     const back = new THREE.Mesh(kit.label, label.material);

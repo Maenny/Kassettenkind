@@ -29,19 +29,32 @@ export function hash(text: string): number {
   return (h ^ (h >>> 13)) >>> 0;
 }
 
-/** What a cassette looks like. Some shells are see-through. */
-export interface TapeStyle extends ShellStyle { paper: string; stripe: string }
-export const SHELLS: TapeStyle[] = [
-  { shell: 0xc93a28, paper: '#f0e4cc', stripe: '#8f2418' },
-  { shell: 0xb9c4c8, clear: true, paper: '#f3ecdc', stripe: '#2f5f8f' },
-  { shell: 0x5fa9b8, paper: '#ead9bd', stripe: '#d8662f' },
-  { shell: 0x1b1c1f, paper: '#d99a4e', stripe: '#a5301d' },
-  { shell: 0x5b6066, clear: true, paper: '#efe7d2', stripe: '#c8402f' },
-  { shell: 0x2b6d9c, paper: '#e9eee4', stripe: '#6fb59a' },
-  { shell: 0xd8d0bd, paper: '#f6f1e4', stripe: '#2f5f8f' },
-  { shell: 0x3a3d40, paper: '#efe7d2', stripe: '#d8902f' },
+/** Most cassettes are black, one in five is see-through. */
+const BLACK: ShellStyle[] = [
+  { shell: 0x1c1d20, relief: 'grid', pill: true }, { shell: 0x232326, relief: 'grain', pill: true },
+  { shell: 0x25272b, relief: 'grid', pill: true }, { shell: 0x18191b, relief: 'grain', pill: true },
 ];
-export const styleOf = (album: { id: string }) => SHELLS[hash(album.id) % SHELLS.length];
+const CLEAR: ShellStyle[] = [
+  { shell: 0x5c6266, relief: 'grid', clear: true, pill: true }, { shell: 0x7b8387, relief: 'grain', clear: true, pill: false },
+  { shell: 0x44484c, relief: 'grid', clear: true, pill: false },
+];
+export function styleOf(album: { id: string }): ShellStyle {
+  const h = hash(`${album.id}/shell`);
+  const list = h % 5 ? BLACK : CLEAR;
+  return list[(h >>> 8) % list.length];
+}
+
+/** Printing inks of a paper label. */
+export interface LabelColors { main: Rgb; second: Rgb; accent: Rgb }
+const PAPER: Rgb = [240, 228, 200], INK: Rgb = [30, 28, 34];
+/** For cassettes without a cover. */
+const INKS: LabelColors[] = [
+  { main: [206, 62, 42], second: [140, 42, 32], accent: [232, 146, 44] },
+  { main: [44, 84, 98], second: [92, 146, 158], accent: [214, 104, 52] },
+  { main: [236, 154, 34], second: [82, 142, 160], accent: [196, 62, 40] },
+  { main: [200, 50, 40], second: [222, 122, 38], accent: [58, 40, 44] },
+  { main: [84, 156, 130], second: [204, 72, 44], accent: [234, 168, 52] },
+];
 
 function canvas(w: number, h: number, px: number) {
   const c = document.createElement('canvas');
@@ -72,29 +85,56 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, max: number, lines: n
   return out;
 }
 
-/**
- * Colours that belong to a picture. The bands start with the colour at the
- * picture's edge, so the artwork seems to run on, and end in another main colour.
- */
-export function paletteOf(image: ImageBitmap): Palette {
-  const n = 24;
+const strength = (p: Rgb) => (Math.max(...p) - Math.min(...p)) / 255;
+const distance = (a: Rgb, b: Rgb) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 441;
+const average = (list: Rgb[]) => [0, 1, 2].map((k) => list.reduce((s, p) => s + p[k], 0) / list.length) as Rgb;
+
+/** A small copy of the picture, and its colours grouped by likeness. */
+function sample(image: ImageBitmap, n = 24) {
   const { ctx } = canvas(1, 1, n);
   ctx.drawImage(image, 0, 0, n, n);
   const d = ctx.getImageData(0, 0, n, n).data;
   const at = (x: number, y: number): Rgb => [d[(y * n + x) * 4], d[(y * n + x) * 4 + 1], d[(y * n + x) * 4 + 2]];
-  const average = (list: Rgb[]) => [0, 1, 2].map((k) => list.reduce((s, p) => s + p[k], 0) / list.length) as Rgb;
-  const row = (y: number) => average(Array.from({ length: n }, (_, x) => at(x, y)));
-
-  // Group similar colours and rate the groups by size and strength.
   const groups = new Map<number, Rgb[]>();
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const p = at(x, y);
     const key = (p[0] >> 6) * 16 + (p[1] >> 6) * 4 + (p[2] >> 6);
     groups.set(key, [...(groups.get(key) ?? []), p]);
   }
-  const strength = (p: Rgb) => (Math.max(...p) - Math.min(...p)) / 255;
-  const main = [...groups.values()].map((g) => ({ color: average(g), share: g.length / (n * n) }));
-  const distance = (a: Rgb, b: Rgb) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 441;
+  return { n, at, main: [...groups.values()].map((g) => ({ color: average(g), share: g.length / (n * n) })) };
+}
+
+/** Three colours of the cover, toned down a little as if printed on paper long ago. */
+export function labelColors(image: ImageBitmap): LabelColors {
+  const { main } = sample(image);
+  const taken: Rgb[] = [];
+  for (const [vivid, apart] of [[0.3, 0], [0.45, 0.2], [0.7, 0.16]]) {
+    let best = { score: 0.02, color: null as Rgb | null };
+    for (const m of main) {
+      if (taken.some((t) => distance(t, m.color) < apart)) continue;
+      const score = Math.sqrt(m.share) * (0.3 + strength(m.color) * (1 + vivid));
+      if (score > best.score) best = { score, color: m.color };
+    }
+    // A picture with few colours gets lighter and darker tones of its own.
+    const first = taken[0] ?? ([90, 88, 92] as Rgb);
+    taken.push(best.color ?? (light(taken[taken.length - 1] ?? first) > 0.4 ? mix(first, INK, 0.45) : mix(first, PAPER, 0.5)));
+  }
+  const print = (p: Rgb): Rgb => {
+    const l = light(p);
+    const lifted = l < 0.17 ? mix(p, PAPER, 0.17 - l) : l > 0.78 ? mix(p, INK, l - 0.72) : p;
+    const grey = light(lifted) * 255;
+    return mix(mix(lifted, [grey, grey, grey], 0.16 + strength(p) * 0.1), PAPER, 0.1);
+  };
+  return { main: print(taken[0]), second: print(taken[1]), accent: print(taken[2]) };
+}
+
+/**
+ * Colours that belong to a picture. The bands start with the colour at the
+ * picture's edge, so the artwork seems to run on, and end in another main colour.
+ */
+export function paletteOf(image: ImageBitmap): Palette {
+  const { n, at, main } = sample(image);
+  const row = (y: number) => average(Array.from({ length: n }, (_, x) => at(x, y)));
   const partner = (near: Rgb) => main.reduce((best, m) => {
     const score = Math.sqrt(m.share) * (0.35 + strength(m.color)) * Math.min(1, 0.25 + distance(m.color, near) * 2);
     return score > best.score ? { score, color: m.color } : best;
@@ -268,59 +308,151 @@ export function card(album: Album, cover: Cover, colors: Palette, px: number): H
   return c;
 }
 
-/**
- * Paper label with a cut-out for reels and window, titled with a marker. The
- * title keeps to the part that is visible through the windows of the players.
- */
-export function label(album: { id: string; title: string }, px: number, side = ''): HTMLCanvasElement {
-  const { paper, stripe } = styleOf(album);
-  const { c, ctx, w, h } = canvas(LABEL.w, LABEL.h, px);
-  ctx.beginPath();
-  ctx.roundRect(0, 0, w, h, h * 0.045);
-  ctx.fillStyle = paper;
-  ctx.fill();
-  ctx.save();
-  ctx.clip();
-  ctx.fillStyle = stripe;
-  ctx.fillRect(0, h * 0.86, w, h * 0.035);
-  ctx.fillRect(0, h * 0.915, w, h * 0.1);
-  ctx.fillRect(0, 0, w, h * 0.025);
-  ctx.restore();
-  ctx.fillStyle = paper;
-  fit(ctx, 'KASSETTENKIND', LOGO_FONT, h * 0.07, w, w / 2, h * 0.962);
-  ctx.fillStyle = stripe;
-  ctx.textAlign = 'left';
-  fit(ctx, 'STEREO', '"Helvetica Neue", Arial, sans-serif', h * 0.06, w * 0.3, w * 0.03, h * 0.085);
-  ctx.textAlign = 'right';
-  fit(ctx, 'TYPE I · NORMAL POSITION', '"Helvetica Neue", Arial, sans-serif', h * 0.06, w * 0.4, w * 0.97, h * 0.085);
-  ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgb(60 80 110 / .35)';
-  for (const y of [0.145, 0.29, 0.43]) ctx.fillRect(w * 0.03, h * y, w * 0.94, Math.max(1, px / 60));
-
-  const top = h * 0.182, high = h * 0.24, right = w * 0.91;
-  let left = w * 0.09;
-  if (side) {
-    ctx.fillStyle = stripe;
-    ctx.fillRect(left, top + high * 0.03, high * 0.94, high * 0.94);
-    ctx.fillStyle = paper;
-    fit(ctx, side, LOGO_FONT, high * 0.72, high, left + high * 0.47, top + high * 0.55);
-    left += high * 1.05;
+let fibres: HTMLCanvasElement | null = null;
+/** Fine fibres and soft stains, laid over fresh print. */
+function age(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number) {
+  if (!fibres) {
+    const made = canvas(1, 1, 256);
+    const noise = made.ctx.createImageData(256, 256);
+    for (let i = 0; i < noise.data.length; i += 4) {
+      const bright = Math.random() < 0.5;
+      noise.data.fill(bright ? 255 : 40, i, i + 3);
+      noise.data[i + 3] = Math.random() ** 3 * 46;
+    }
+    made.ctx.putImageData(noise, 0, 0);
+    fibres = made.c;
   }
-  ctx.fillStyle = '#1d1f33';
+  ctx.fillStyle = ctx.createPattern(fibres, 'repeat')!;
+  ctx.fillRect(0, 0, w, h);
+  for (let i = 0; i < 3; i++) {
+    const x = ((seed >>> (i * 5)) % 32) / 32 * w, y = ((seed >>> (i * 4 + 3)) % 32) / 32 * h, r = h * (0.4 + i * 0.2);
+    const stain = ctx.createRadialGradient(x, y, 0, x, y, r);
+    stain.addColorStop(0, 'rgb(94 62 30 / .10)');
+    stain.addColorStop(1, 'rgb(94 62 30 / 0)');
+    ctx.fillStyle = stain;
+    ctx.fillRect(0, 0, w, h);
+  }
+}
+
+/**
+ * Paper label in the style of the eighties, printed in the colours of the
+ * cover and titled with a marker. Black shells carry a large label around the
+ * dark panel, see-through shells only a strip above the reels.
+ */
+export function label(album: { id: string; title: string }, px: number, side = '', colors?: LabelColors | null): HTMLCanvasElement {
+  const seed = hash(`${album.id}/label`);
+  const { main, second, accent } = colors ?? INKS[seed % INKS.length];
+  const strip = !!styleOf(album).clear;
+  const { c, ctx, w, h } = canvas(LABEL.w, LABEL.h, px);
+  const bottom = strip ? 0.40 : 1;
+  const chamfer = strip ? h * 0.02 : h * 0.075;
+  const rect = (color: Rgb, y0: number, y1: number) => { ctx.fillStyle = css(color); ctx.fillRect(0, h * y0, w, h * (y1 - y0)); };
+  const rows = (color: Rgb, from: number, step: number, count: number, thick = 0.011) => {
+    for (let i = 0; i < count; i++) rect(color, from + i * step, from + i * step + thick);
+  };
+  ctx.save();
+  ctx.beginPath(); // the upper corners are cut off
+  ctx.moveTo(chamfer, 0);
+  ctx.lineTo(w - chamfer, 0);
+  ctx.lineTo(w, chamfer);
+  ctx.lineTo(w, h * bottom);
+  ctx.lineTo(0, h * bottom);
+  ctx.lineTo(0, chamfer);
+  ctx.closePath();
+  ctx.clip();
+
+  // Where the title is written, and what colour it is written on
+  let ground = main, foot = second;
+  if (strip) {
+    ground = foot = PAPER;
+    rect(PAPER, 0, 1);
+    rect(main, 0.325, 0.40);
+    rows([second, accent][seed % 2], 0.30, 0.1, 1, 0.014);
+  } else switch ((seed >>> 6) % 6) {
+    case 0: // one colour above, its darker shade below
+      foot = mix(main, INK, 0.38);
+      rect(main, 0, 0.62);
+      rect(foot, 0.62, 1);
+      rect(accent, 0.59, 0.635);
+      rect(accent, 0.665, 0.68);
+      break;
+    case 1: // lined writing area above a plain colour
+      ground = PAPER;
+      foot = main;
+      rect(PAPER, 0, 0.445);
+      rect(main, 0.445, 1);
+      rows(mix(main, PAPER, 0.35), 0.13, 0.115, 3, 0.008);
+      break;
+    case 2: // two colours, fine paper lines between them
+      rect(main, 0, 0.56);
+      rect(second, 0.56, 1);
+      rows(PAPER, 0.54, 0.04, 4, 0.014);
+      break;
+    case 3: // paper, growing stripes, strong colour
+      ground = PAPER;
+      foot = main;
+      rect(PAPER, 0, 1);
+      rows(mix(second, INK, 0.5), 0.13, 0.1, 3, 0.007);
+      rect(second, 0.47, 0.53);
+      rect(accent, 0.555, 0.60);
+      rect(second, 0.625, 0.65);
+      rect(INK, 0.68, 0.72);
+      rect(main, 0.74, 1);
+      break;
+    case 4: // dark lines that come closer, paper below
+      foot = PAPER;
+      rect(main, 0, 0.70);
+      rect(PAPER, 0.70, 1);
+      for (let i = 0; i < 6; i++) rect(mix(main, INK, 0.8), 0.45 + i * 0.045, 0.456 + i * 0.045 + i * 0.003);
+      break;
+    default: // colour with a bundle of stripes above the lower edge
+      foot = PAPER;
+      rect(main, 0, 1);
+      rect(mix(main, INK, 0.75), 0.445, 0.458);
+      rect(accent, 0.52, 0.535);
+      rect(PAPER, 0.67, 0.70);
+      rect(accent, 0.70, 0.73);
+      rect(second, 0.73, 0.79);
+      rect(accent, 0.79, 0.81);
+      rect(PAPER, 0.81, 1);
+  }
+  age(ctx, w, h, seed);
+  ctx.restore();
+
+  const on = (back: Rgb) => css(light(back) > 0.42 ? INK : PAPER);
+  if (!strip) {
+    ctx.fillStyle = on(foot);
+    ctx.globalAlpha = 0.8;
+    fit(ctx, 'KASSETTENKIND', LOGO_FONT, h * 0.075, w, w / 2, h * 0.925);
+    ctx.globalAlpha = 1;
+  }
+  const top = strip ? h * 0.05 : h * 0.15, high = strip ? h * 0.23 : h * 0.27, right = w * 0.94;
+  let left = w * 0.06;
+  if (side) {
+    const box = high * 0.86, y = top + (high - box) / 2;
+    ctx.fillStyle = ground === PAPER ? css(light(main) > 0.6 ? mix(main, INK, 0.4) : main) : css(PAPER);
+    ctx.fillRect(left, y, box, box);
+    ctx.fillStyle = ground === PAPER ? css(PAPER) : css(light(main) > 0.6 ? INK : main);
+    fit(ctx, side, LOGO_FONT, box * 0.8, box, left + box / 2, y + box * 0.55);
+    left += box * 1.12;
+  }
+  ctx.fillStyle = on(ground);
   const title = handwritten(album.title), mid = (left + right) / 2, max = right - left;
-  ctx.font = `${high * 0.86}px ${HAND_FONT}`;
-  if (ctx.measureText(title).width < max * 1.12) fit(ctx, title, HAND_FONT, high * 0.86, max, mid, top + high * 0.5);
+  ctx.font = `${high * 0.92}px ${HAND_FONT}`;
+  if (ctx.measureText(title).width < max * 1.12) fit(ctx, title, HAND_FONT, high * 0.92, max, mid, top + high * 0.5);
   else {
     ctx.font = `${high * 0.56}px ${HAND_FONT}`;
     const lines = wrap(ctx, title, max, 2);
     lines.forEach((l, i) => fit(ctx, l, HAND_FONT, high * (lines.length > 1 ? 0.56 : 0.8), max, mid, top + high * (lines.length > 1 ? 0.25 + i * 0.5 : 0.5)));
   }
 
-  ctx.globalCompositeOperation = 'destination-out'; // reels and window
-  ctx.beginPath();
-  ctx.roundRect(w / 2 - w * 0.335, h * 0.45, w * 0.67, h * 0.37, h * 0.185);
-  ctx.fill();
-  ctx.globalCompositeOperation = 'source-over';
+  if (!strip) { // room for the panel with reels and window
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath();
+    ctx.roundRect(w / 2 - w * 0.345, h * 0.452, w * 0.69, h * 0.366, h * 0.18);
+    ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+  }
   return c;
 }
 

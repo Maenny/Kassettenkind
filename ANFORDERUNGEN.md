@@ -4,7 +4,7 @@ Lebendes Arbeitsdokument. Es gilt immer der Stand in dieser Datei.
 
 - **Stand:** 29.12.2026
 - **Phase:** M3, erstes Gerätemodell
-- **Nächster Schritt:** Rückmeldung zu Glasklar, danach Modell 2, 3 und 5
+- **Nächster Schritt:** Rückmeldung zu Neon und den neuen Kassetten, danach Modell 2, 5 und 6
 - **Repository:** https://github.com/Maenny/Kassettenkind
 
 **Status:** `offen` · `in Arbeit` · `fertig` · `später`
@@ -108,7 +108,7 @@ Ein einfacher Audio-Player für lokale Hörspiele, Podcasts und Musik, dessen Ob
 | MOD-3 | Kassette ist durchs Fenster sichtbar, die Spulen drehen sich passend zu Tempo und Richtung | M | in Arbeit |
 | MOD-4 | Bandwickel wachsen und schrumpfen passend zur Position | M | in Arbeit |
 | MOD-5 | Animation: Klappe auf, Kassette heraus, neue hinein, Klappe zu | M | in Arbeit |
-| MOD-6 | Fünf Gerätemodelle nach den Stimmungsbildern, siehe Tabelle unten | M | in Arbeit |
+| MOD-6 | Sechs Gerätemodelle nach den Stimmungsbildern, siehe Tabelle unten | M | in Arbeit |
 | MOD-7 | Je Modell zunächst eine Farbvariante, weitere sollen später ohne neues Modell möglich sein | M | offen |
 | MOD-8 | Doppelklick dreht das Gerät in die Grundstellung | S | in Arbeit |
 | MOD-9 | Gebrauchte Oberflächen: abgeriebener Lack an den Kanten, Kratzer, leichte Verfärbungen, stumpfe Tasten | M | in Arbeit |
@@ -116,16 +116,18 @@ Ein einfacher Audio-Player für lokale Hörspiele, Podcasts und Musik, dessen Ob
 | MOD-11 | Pfeil auf dem Gerät zeigt die Laufrichtung (Seite A oder B) | S | in Arbeit |
 | MOD-12 | Tasten sind schlüssig beschriftet, jede Funktion kommt genau einmal vor. Form und Anordnung folgen dem Stimmungsbild und dürfen sich von Modell zu Modell unterscheiden | M | in Arbeit |
 | MOD-13 | Glatte Flächen zeigen keine sichtbaren Netzkanten: flächengewichtete Normalen bei allen Modellen | M | in Arbeit |
+| MOD-14 | Glasklar: rauchig dunkler Kunststoff, die Kassette füllt fast die ganze Breite, keine Schraubpfosten im Blickfeld | M | in Arbeit |
 
-**Die fünf Modelle**
+**Die sechs Modelle**
 
 | Nr. | Arbeitsname | Merkmale | Status |
 |---|---|---|---|
 | 1 | Blau-Silber | Metallicblau mit silberner Oberleiste, kleines Fenster, rot-weiße Streifen, orange Akzenttaste | erste Fassung |
 | 2 | Blau-Schwarz | Blauer Metallrahmen, schwarze genarbte Klappe, schwarze Tasten, gelb-orangefarbenes Logo mit Flügelstreifen | offen |
-| 3 | Nachtblau | Dunkelblaues Gehäuse, komplett durchsichtige Klappe, silberne Tasten, bunter Streifen quer über die Klappe | offen |
+| 3 | Neon | Graphitgraues Gehäuse mit blauen, violetten und orangefarbenen Lichtlinien, dunkles Fenster, eckiger Leuchtschriftzug. Die Linien leuchten heller, solange das Band läuft | erste Fassung |
 | 4 | Glasklar | Rauchig-transparentes Gehäuse mit grauer Oberseite, Technik sichtbar, Logo mit Chromverlauf | erste Fassung |
 | 5 | Bordeaux | Weinrot mit cremefarbener Leiste, goldene Tastenplatte, Tasten in Messing und Orange | offen |
+| 6 | Nachtblau | Dunkelblaues Gehäuse, komplett durchsichtige Klappe, silberne Tasten, bunter Streifen quer über die Klappe | offen |
 
 ### FEN – Desktop-Fenster
 
@@ -165,7 +167,9 @@ Die Bibliothek ist eine Sammlung echter 3D-Kassetten, in der man stöbert. Sie i
 | REG-17 | Kassetten mit gefundenem Cover haben eine Hülle, Kassetten ohne Cover liegen ohne Hülle auf dem Tisch, mit handschriftlichem Etikett | M | in Arbeit |
 | REG-18 | Scans echter Kassettencover erkennen (nur Front, Front mit Rücken, ganzer Einleger) und die Hülle komplett damit bedecken, ohne Logo. Gibt es mehrere Bilder, hat das echte Kassettencover Vorrang | M | in Arbeit |
 | REG-19 | Erscheint die Sammlung zum ersten Mal, fallen die Kassetten nacheinander von oben herein, der Reihe nach und schon in dem Muster, in dem sie auf dem Tisch liegen | S | in Arbeit |
-| REG-20 | Kassette, Hülle und gefalteter Einleger sind Blender-Modelle. Dieselbe Kassette mit derselben Farbe und demselben Etikett liegt auf dem Tisch und im Gerät. Einige Gehäuse sind durchsichtig | M | in Arbeit |
+| REG-20 | Kassette, Hülle und gefalteter Einleger sind Blender-Modelle. Dieselbe Kassette mit derselben Farbe und demselben Etikett liegt auf dem Tisch und im Gerät. Gehäuse siehe REG-21 | M | in Arbeit |
+| REG-21 | Rund 80 % der Kassetten haben ein schwarzes Gehäuse mit Waffel- oder Narbenstruktur. Rund 20 % sind getönt durchscheinend und angeraut, nicht glasklar | M | in Arbeit |
+| REG-22 | Etiketten im Stil der Achtziger mit Streifen und Farbflächen in sechs Aufteilungen. Die Druckfarben stammen aus dem Cover, ohne Cover aus festen Farbreihen. Durchscheinende Kassetten tragen nur einen schmalen Streifen | M | in Arbeit |
 
 ### EIN – Einstellungen
 
@@ -277,6 +281,7 @@ kassettenkind/
 | E-18 | 29.12.2026 | Die Sammlung besteht aus schräg angeordneten, liegenden Kassetten. Klick holt nach vorne, zweiter Klick lädt | Stimmungsbild |
 | E-19 | 29.12.2026 | Tauri ist bestätigt, das transparente Fenster funktioniert unter Windows | Test auf echtem PC |
 | E-20 | 29.12.2026 | Versionszählung über die Nummer des Build-Laufs, Start bei 0.1 | Kein Handgriff nötig, keine Nummer doppelt. Fehlgeschlagene Builds hinterlassen Lücken |
+| E-21 | 30.12.2026 | Neon ist das dritte Modell. Nachtblau rückt auf Platz 6 | Neue Vorlage |
 
 ---
 
@@ -380,3 +385,5 @@ kassettenkind/
 | 29.12.2026 | ABS-7, ABS-8, REG-3, REG-17, REG-18 nach Rückmeldung. Modell 1 (Blau-Silber) in erster Fassung aus Blender, mit Klappe und Kassettenwechsel |
 | 29.12.2026 | Batterie-LED halbiert, MOD-13, REG-19, REG-20 und Modellwahl (EIN-3) ergänzt, Modell 4 (Glasklar) in erster Fassung |
 | 29.12.2026 | Hülle mit sichtbarer Kassette und Lasche (REG-14), Einfallen im Muster (REG-19), eigene Tasten für Modell 4 (MOD-12, EIN-5) |
+| 30.12.2026 | Neue Kassetten und Etiketten (REG-21, REG-22), Glasklar überarbeitet (MOD-14), Modell 3 (Neon) in erster Fassung, E-21 |
+| 30.12.2026 | Fehler behoben: Auf langsamen Rechnern blieb das Gerät leer, wenn die Kassette erst nach der Klappenanimation fertig geladen war. Die Klappe wartet jetzt |

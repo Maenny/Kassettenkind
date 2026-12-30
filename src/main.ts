@@ -1,5 +1,6 @@
 import { loadFonts } from './fonts';
 import { collect } from './library/collection';
+import { loadCover } from './library/cover';
 import type { Album } from './library/types';
 import { desktop, isDesktop } from './platform/desktop';
 import { libraryAccess, type Library } from './platform/library';
@@ -9,6 +10,7 @@ import { Player, type PlayerState } from './player/player';
 import { createDevice, MODELS, type ButtonId } from './scene/device';
 import { DeviceView, type ButtonPhase } from './scene/view';
 import { saveSettings, settings, store } from './settings';
+import { labelColors, type LabelColors } from './tapes/art';
 import type { LibraryState } from './tapes/browser';
 import { SettingsPanel } from './ui/settings-panel';
 
@@ -102,12 +104,21 @@ async function runPlayer() {
     return h ? `${h}:${String(m % 60).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
   };
 
+  /** Colours of the paper labels, from the covers. Known before a cassette goes in. */
+  const inks = new Map<string, LabelColors | null>();
+  async function mixInks(album: Album) {
+    if (inks.has(album.id)) return;
+    const cover = await loadCover(album).catch(() => null);
+    inks.set(album.id, cover && labelColors(cover.image));
+    cover?.image.close();
+  }
+
   function show(s: PlayerState) {
     const side = s.sides > 1 ? 'AB'[s.side] : '';
     const next = s.album ? `${side}|${s.album.title}` : '';
     if (next !== label) {
       label = next;
-      changing = device.setCassette(s.album ? { id: s.album.id, title: s.album.title, side } : null);
+      changing = device.setCassette(s.album ? { id: s.album.id, title: s.album.title, side, colors: inks.get(s.album.id) ?? null } : null);
       if (s.album) collection.setCurrent(s.album.id);
     }
     device.setTape({ rate: s.rate, progress: s.progress, sideB: s.side === 1 });
@@ -193,8 +204,12 @@ async function runPlayer() {
     setTimeout(() => (isDesktop ? desktop.quit() : mini?.close()), wait);
   }
 
+  let wanted = '';
   async function insert(album: Album) {
     if (player.current?.id === album.id) { player.play(); return; }
+    wanted = album.id;
+    await mixInks(album);
+    if (wanted !== album.id) return; // another one was picked meanwhile
     if (!(await player.load(album))) return;
     player.sound('door');
     await new Promise((r) => setTimeout(r, changing));
@@ -226,7 +241,7 @@ async function runPlayer() {
       setAlbums(list, done ? 'ready' : 'reading');
       // Put last time's cassette back in, but do not start the sound.
       const last = !restored && !player.current && albums.find((a) => a.id === store.get('last', ''));
-      if (last) { restored = true; void player.load(last); }
+      if (last) { restored = true; void mixInks(last).then(() => { if (!player.current && !wanted) void player.load(last); }); }
     }, () => token !== reading);
   }
 

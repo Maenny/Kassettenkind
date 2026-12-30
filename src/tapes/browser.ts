@@ -41,6 +41,8 @@ interface Item {
   /** The paper label of a cassette without case. */
   label: THREE.Mesh | null;
   loading: boolean;
+  /** Printing inks for the label, taken from the cover. */
+  inks: art.LabelColors | null;
   /** 1 is in the air, 0 lies on the table. */
   drop: number;
   /** Falls onto the table when the collection appears for the first time. */
@@ -185,7 +187,7 @@ export class TapeBrowser {
       const h = art.hash(album.id);
       this.items.set(album.id, {
         album, pos: new THREE.Vector2(NaN, NaN), goal: new THREE.Vector2(), angle: ((h % 100) / 100 - 0.5) * 0.05,
-        holder: null, kind: 'case', model: null, label: null, loading: false, drop: 1, fall: null, lift: 0, used: 0, close: null,
+        holder: null, kind: 'case', model: null, label: null, loading: false, inks: null, drop: 1, fall: null, lift: 0, used: 0, close: null,
       });
     }
     for (const [id, item] of this.items) {
@@ -271,6 +273,7 @@ export class TapeBrowser {
       const holder = new THREE.Group();
       if (cover) { // only cassettes with a cover have a case
         const colors = art.paletteOf(cover.image);
+        item.inks = art.labelColors(cover.image);
         const model = await makeCase(texture(art.card(album, cover, colors, OVERVIEW_PX)));
         cover.image.close();
         model.root.position.z = CASE.d / 2;
@@ -364,7 +367,7 @@ export class TapeBrowser {
     const holder = (f.tape = new THREE.Group());
     f.item.model!.paper.visible = true;
     f.item.model!.root.add(holder);
-    void makeTape(art.styleOf(f.item.album), texture(art.label(f.item.album, CLOSE_PX)), true).then(({ root }) => {
+    void makeTape(art.styleOf(f.item.album), texture(art.label(f.item.album, CLOSE_PX, '', f.item.inks)), true).then(({ root }) => {
       root.rotation.z = IN_CASE;
       root.traverse((o) => o.layers.set(1));
       holder.add(root);

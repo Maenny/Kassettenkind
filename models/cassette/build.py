@@ -8,13 +8,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 from kit import *  # noqa: E402,F403
 
-SIZE = int(sys.argv[1]) if len(sys.argv) > 1 else 1024
+SIZE = int(sys.argv[1]) if len(sys.argv) > 1 else 2048
 reset()
 wear = scratches()
 
 # ---- Cassette, lying in front of you, centre in the origin
 # Almost white: the program tints it in the colour of each cassette.
-surface = Surface('tape_shell', (0.86, 0.86, 0.86), wear, {}, rough=0.46, under=(0.62, 0.62, 0.62), under_metal=0, under_rough=0.6, edge=0.35, scratch=0.45)
+def plastic(name, **relief):
+    return Surface(name, (0.80, 0.80, 0.80), wear, {}, rough=0.50, under=(0.98, 0.98, 0.98), under_metal=0, under_rough=0.42, edge=0.5, scratch=0.5, **relief)
+
+
+surface = plastic('tape_shell', grid=2.4)  # waffle pattern
+grained = plastic('tape_grain', grain=1.6)  # rough like leather
 P = surface.mat
 W, H, T = 10.04, 6.38, 0.87
 HUB_Y, HUBS = 0.2, (-2.125, 2.125)
@@ -47,6 +52,16 @@ cut(shell,
 for part in (shell, nose):
     soften(part, 0.018, 1, 38)
 shell = join('tape_shell', shell, nose)
+
+# Smooth dark panel around reels and window, with a scale below the window
+smooth = plain('tape_pill', (0.012, 0.012, 0.014), rough=0.32)
+pills = []
+for s in (-1, 1):
+    pill = block('pill', (6.35, 1.66, 0.075), (0, HUB_Y, s * 0.40), smooth, corner=0.80, edge=0.02)
+    cut(pill, *[cylinder('t', 0.52, 3, (x, HUB_Y, 0), smooth) for x in HUBS], block('t', (2.35, 0.92, 3), (0, HUB_Y + 0.1, 0), smooth, corner=0.06),
+        *[block('t', (0.03, 0.16 if i % 4 else 0.24, 0.05), (-0.96 + i * 0.16, HUB_Y - 0.50, s * 0.4375), smooth) for i in range(13)])
+    pills.append(pill)
+pill = join('tape_pill', *pills)
 
 metal, hub_mat, pack_mat = plain('tape_metal', (0.62, 0.60, 0.56), 1.0, 0.35), plain('tape_hub', (0.80, 0.78, 0.72), rough=0.42), plain('tape_pack', (0.055, 0.028, 0.018), rough=0.30)
 dark = plain('tape_dark', (0.03, 0.03, 0.03), rough=0.7)
@@ -116,7 +131,15 @@ HINGE = (-CW / 2, 0, -0.1)
 for o in (lid, card, paper):
     pivot(o, HINGE)
 
-rest = [screws, panes, rollers, path, pad, *packs, *hubs, base, lid, card, paper]
+rest = [screws, pill, panes, rollers, path, pad, *packs, *hubs, base, lid, card, paper]
 finish([shell, *rest])
-bake([shell], [surface], SIZE, hidden=rest)
+bake([shell], [surface], SIZE, hidden=rest, name='tape_shell')
+# The same shape once more with the other surface, only the material is used
+twin = shell.copy()
+twin.data = shell.data.copy()
+twin.name = twin.data.name = 'tape_grain'
+bpy.context.collection.objects.link(twin)
+twin.data.materials.clear()
+twin.data.materials.append(grained.mat)
+bake([twin], [grained], SIZE, hidden=[*rest, shell], name='tape_grain', unwrap=False)
 export(os.path.join(HERE, '..', '..', 'src', 'scene', 'models', 'cassette.glb'))
