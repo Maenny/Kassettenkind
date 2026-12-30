@@ -85,9 +85,10 @@ Ein einfacher Audio-Player für lokale Hörspiele, Podcasts und Musik, dessen Ob
 | SND-2 | Start: Tempo und Tonhöhe laufen hoch. Stop: sie laufen herunter | M | in Arbeit |
 | SND-3 | Beim Spulen ist die Musik beschleunigt zu hören, auch rückwärts | S | in Arbeit |
 | SND-4 | Geräusche für Klappe, Einsetzen, Auswerfen und Richtungswechsel | M | in Arbeit |
-| SND-5 | Bandrauschen und leichte Gleichlaufschwankungen, nur in Stellung CrO₂ (SND-7) | S | in Arbeit |
+| SND-5 | Bandrauschen und leichte Gleichlaufschwankungen, nur in Stellung CrO₂ (SND-7). Rauschen etwa 65 dB unter Vollaussteuerung, Schwankung etwa 0,05 % wie bei einem guten Tapedeck | S | in Arbeit |
 | SND-6 | Jede Effektgruppe ist einzeln abschaltbar | M | in Arbeit |
 | SND-7 | Schieberegler NORMAL/CrO₂ an der Geräteseite. NORMAL: unbearbeiteter Klang. CrO₂: nostalgischer Retro-Klang mit vollerem Bass, weicheren Höhen, leichter Sättigung und Kompression, etwa gleich laut. Keine Simulation echter Chrombänder | M | in Arbeit |
+| SND-8 | CrO₂ ist auf langes, angenehmes Hören abgestimmt: Bass +2 bis 3 dB um 85 Hz, Höhen bis 15 kHz höchstens 1 dB leiser, Verzerrung unter 0,5 % bei normalem Pegel (vorher bis 19 % bei lauten Stellen), gleich laut wie NORMAL auf 0,5 dB genau | M | in Arbeit |
 
 ### BND – Bandlogik
 
@@ -135,6 +136,7 @@ Ein einfacher Audio-Player für lokale Hörspiele, Podcasts und Musik, dessen Ob
 | 6 | Nachtblau | Dunkelblaues Gehäuse, komplett durchsichtige Klappe, silberne Tasten, bunter Streifen quer über die Klappe | offen |
 | 7 | Silber („Silver Bullet Supra“) | Gebürstetes Aluminium mit verchromter Kante und schwarzer Rückseite, blauer Chromschriftzug, Drehknopf und Tasten aus Metall | erste Fassung |
 | 8 | Gelb („Beach Banana“) | Hochformat: gelbes Gehäuse, schwarze Tastenleiste links mit silbernen Tasten, Gürtelclip aus Stahl | erste Fassung |
+| 9 | Weiß („Pearl White Bliss“) | Perlweißes, leicht vergilbtes Gehäuse, Klappe über die ganze Front mit abgeschrägten Rändern, blau-graues Logo mit Schwung, Regler an der rechten Seite | erste Fassung |
 
 ### FEN – Desktop-Fenster
 
@@ -145,7 +147,7 @@ Ein einfacher Audio-Player für lokale Hörspiele, Podcasts und Musik, dessen Ob
 | FEN-3 | Verhält sich wie ein normales Fenster und kann überdeckt werden | M | offen |
 | FEN-4 | Option „Immer im Vordergrund“, standardmäßig aus | M | in Arbeit |
 | FEN-5 | Verschieben mit der linken Maustaste, Drehen mit der rechten oder mit Strg + linker Maustaste. Das gilt für Geräte und Hüllen, im Programm und auf der Webseite. Auf Touch-Geräten dreht der Finger | M | fertig |
-| FEN-6 | Größe einstellbar, Position wird gemerkt | M | offen |
+| FEN-6 | Größe in vier Stufen S, M, L, XL (70, 100, 140, 180 %), die Mitte bleibt an ihrem Platz. Auf der Webseite wächst das Gerät weniger, damit es in jeder Lage ganz zu sehen ist. Offen: Position merken | M | in Arbeit |
 | FEN-7 | Symbol im Infobereich: Anzeigen, Sammlung, Einstellungen, Beenden | S | in Arbeit |
 | FEN-8 | Off-Taste am Gerät beendet das Programm: Band läuft aus, dann schließt es. Löst erst beim Loslassen aus. Auf der Webseite stoppt sie die Wiedergabe und schließt den Mini-Player | M | in Arbeit |
 
@@ -175,7 +177,7 @@ Die Bibliothek ist eine Sammlung echter 3D-Kassetten, in der man stöbert. Sie i
 | REG-18 | Scans echter Kassettencover erkennen (nur Front, Front mit Rücken, ganzer Einleger) und die Hülle komplett damit bedecken, ohne Logo. Gibt es mehrere Bilder, hat das echte Kassettencover Vorrang | M | in Arbeit |
 | REG-19 | Erscheint die Sammlung zum ersten Mal, fallen die Kassetten nacheinander von oben herein, der Reihe nach und schon in dem Muster, in dem sie auf dem Tisch liegen | S | in Arbeit |
 | REG-20 | Kassette, Hülle und gefalteter Einleger sind Blender-Modelle. Dieselbe Kassette mit derselben Farbe und demselben Etikett liegt auf dem Tisch und im Gerät. Gehäuse siehe REG-21 | M | in Arbeit |
-| REG-21 | Rund 80 % der Kassetten haben ein schwarzes Gehäuse mit Waffel- oder Narbenstruktur. Rund 20 % sind durchscheinend wie Milchglas, mit Waffelmuster nur im dickeren Bereich mit den Löchern | M | in Arbeit |
+| REG-21 | Rund 80 % der Kassetten haben ein schwarzes Gehäuse mit Waffel- oder Narbenstruktur. Rund 20 % sind aus rauchigem, durchsichtigem Kunststoff mit leuchtenden Kanten wie die Hüllen: Bandwickel, Rollen und Bandweg sind zu sehen. Waffelmuster nur im dickeren Bereich mit den Löchern | M | in Arbeit |
 | REG-22 | Etiketten im Stil der Achtziger mit Streifen und Farbflächen in sechs Aufteilungen. Die Druckfarben stammen aus dem Cover, ohne Cover aus festen Farbreihen. Durchscheinende Kassetten tragen nur einen schmalen Streifen | M | in Arbeit |
 | REG-23 | Fünf Farbknöpfe unten links ändern die Farbe des Tisches: Nachtblau, Pflaume, Grün, Graphit, Ocker. Die Wahl bleibt gespeichert | M | in Arbeit |
 | REG-24 | Leichte Vignette über der Szene, nicht über der Bedienoberfläche | S | in Arbeit |
@@ -183,7 +185,7 @@ Die Bibliothek ist eine Sammlung echter 3D-Kassetten, in der man stöbert. Sie i
 | REG-26 | Die Hülle sieht aus wie klares Polystyrol: Flächen fast unsichtbar, Kanten leuchten, je flacher der Blick, desto stärker die Spiegelung (Fresnel). Die Lampen des Raums stehen seitlich, sodass sie nicht auf den Covern liegen | S | in Arbeit |
 | REG-27 | Fünf gezeichnete Inlay-Layouts mit Fenster für das Cover. Die Farben bleiben, wie sie gezeichnet sind. Das Programm schreibt Titel und Künstler auf den Rücken und die Trackliste auf die Lasche | M | in Arbeit |
 | REG-28 | Das Layout wird zufällig verteilt und bleibt bei jedem Start gleich. Alle Ausgaben einer Serie bekommen dasselbe. Eine Serie wird am Künstler oder am Namen vor der Folgennummer erkannt | M | in Arbeit |
-| REG-29 | Das Cover sitzt auf der Front mit gleichem Rand links und rechts, zum Papier und zur Hülle | M | in Arbeit |
+| REG-29 | Das Cover sitzt auf der Front mit gleichem Rand links und rechts, zum Papier und zur Hülle. Das Papier liegt dicht an den Innenwänden der Hülle | M | in Arbeit |
 | REG-30 | In der Einzelansicht haben Kassetten mit und ohne Hülle denselben Maßstab | M | in Arbeit |
 | REG-31 | Beim Laden dreht sich eine stilisierte Kassette, darunter „loading your library ...“. Sie bleibt, bis die erste Kassette fällt | M | in Arbeit |
 
@@ -196,9 +198,10 @@ Die Bibliothek ist eine Sammlung echter 3D-Kassetten, in der man stöbert. Sie i
 | EIN-3 | Gerätemodell in den Einstellungen wählen, der Wechsel geschieht im laufenden Betrieb. Größe und Vordergrund-Option folgen | M | in Arbeit |
 | EIN-4 | Alle Texte für Endnutzer auf Englisch (Programm, Webseite, README). Dieses Dokument bleibt deutsch | M | in Arbeit |
 | EIN-5 | Einstellungen öffnen sich über die rote Batterie-LED am Gerät. Ihr Platz hängt vom Modell ab. Sie leuchtet auf, wenn die Maus darüber ist | M | in Arbeit |
-| EIN-6 | Rechtsklick auf das Gerät ohne Ziehen öffnet ein Menü mit den fünf Geräten: Ocean Blue Deluxe, See-through Elegance, Neon Dreams, Silver Bullet Supra, Beach Banana | M | in Arbeit |
+| EIN-6 | Rechtsklick auf das Gerät ohne Ziehen öffnet ein Menü: oben eine Reihe mit S, M, L, XL, darunter die sechs Geräte Ocean Blue Deluxe, See-through Elegance, Neon Dreams, Silver Bullet Supra, Beach Banana, Pearl White Bliss | M | in Arbeit |
 | EIN-7 | „Always on top“ in den Einstellungen und im Tray-Menü, wird gespeichert (nur Programm) | M | in Arbeit |
 | EIN-8 | Die Einstellungen sind klein und durchscheinend, das Gerät bleibt dahinter sichtbar | M | in Arbeit |
+| EIN-9 | Ein Klick auf das Schild an der Rückseite öffnet die Hilfe: kurze Einleitung und Anleitung auf Englisch. Auch über „?“ in den Einstellungen erreichbar | M | in Arbeit |
 
 ### DST – Auslieferung
 
@@ -416,3 +419,4 @@ kassettenkind/
 | 30.12.2026 | Beschriftungen aller Geräte überarbeitet (MOD-16), Modellnamen und Rechtsklick-Menü (EIN-6), Sammlung mit Tischfarben, Vignette und neuem Suchfeld (REG-23 bis REG-26), flüssigerer Start (QUA-6 bis QUA-8) |
 | 30.12.2026 | Fünf Inlay-Layouts und Serienerkennung (REG-27, REG-28), neues Raumlicht (E-23), Einstellungen (EIN-7, EIN-8). Fehler behoben: Kassetten-Scans neben einem anderen Cover fehlten im Sammlungsfenster des Programms |
 | 30.12.2026 | Hülle mit leuchtenden Kanten und Lampen neben den Covern (REG-26), zentrierte Cover (REG-29), gleicher Maßstab (REG-30), Ladeanimation (REG-31), Einlegen, Modellwechsel und Tasten (MOD-17 bis MOD-19), Layout 5 überarbeitet, E-24 |
+| 30.12.2026 | Modell 9 (Weiß), Größen S bis XL (FEN-6, EIN-6), Hilfe über das Schild (EIN-9), durchsichtige Kassetten aufgewertet (REG-21), Inlay dicht an der Hülle (REG-29), CrO₂ neu abgestimmt (SND-5, SND-8) |

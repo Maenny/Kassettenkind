@@ -104,13 +104,16 @@ class Tape extends AudioWorkletProcessor {
           l *= gain;
           r *= gain;
           if (this.hiss && speed < 1.5) {
-            this.noise += (Math.random() * 2 - 1 - this.noise) * 0.55;
-            const h = this.noise * 0.0035 * fade;
+            // About 65 dB below full level: there in the pauses, gone behind a voice.
+            this.noise += (Math.random() * 2 - 1 - this.noise) * 0.45;
+            const h = this.noise * 0.0016 * fade;
             l += h;
             r += h;
           }
           const wow = this.hiss && speed < 1.5
-            ? 1 + 0.0011 * Math.sin(this.clock * 4.1) + 0.0004 * Math.sin(this.clock * 41)
+            // Two slow waves that never quite repeat (0.5 and 0.8 Hz) and a trace of flutter at 7.3 Hz. Together
+            // about 0.05 %, like a good deck. The ear is most sensitive to wobble around 4 Hz, so that is left out.
+            ? 1 + 0.0005 * Math.sin(this.clock * 3.3) + 0.0004 * Math.sin(this.clock * 5.2) + 0.00012 * Math.sin(this.clock * 46)
             : 1;
           this.pos += this.rate * wow * step;
           if (this.pos >= this.length || this.pos < 0) this.stopAtEdge(this.pos >= this.length);

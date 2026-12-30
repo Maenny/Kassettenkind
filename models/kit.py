@@ -77,6 +77,19 @@ def prism(name, points, depth, at, material, axis='z', edge=0.0, segments=3):
     return soften(obj, edge, segments, 40) if edge else obj
 
 
+def loft(name, rings, material):
+    """A solid from outlines on top of each other. Each ring is (points, z), all with the same number of points."""
+    bm = bmesh.new()
+    rows = [[bm.verts.new((x, y, z)) for x, y in points] for points, z in rings]
+    n = len(rows[0])
+    bm.faces.new(rows[0])
+    bm.faces.new(rows[-1])
+    for a, b in zip(rows, rows[1:]):
+        for i in range(n):
+            bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
+    return _object(name, bm, material)
+
+
 def rounded(w, h, r, steps=8):
     out = []
     for cx, cy, start in ((w / 2 - r, h / 2 - r, 0), (-w / 2 + r, h / 2 - r, 90), (-w / 2 + r, -h / 2 + r, 180), (w / 2 - r, -h / 2 + r, 270)):

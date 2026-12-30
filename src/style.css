@@ -5,7 +5,7 @@ body { display: flex; flex-direction: column; font: 15px/1.4 system-ui, sans-ser
 #tapes { position: fixed; inset: 0; z-index: 1; }
 #tapes:has(> .tapes[hidden]) { display: none; }
 #stage { position: relative; width: 100%; height: 100%; overflow: hidden; }
-#device { width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+#device { position: absolute; inset: 0; margin: auto; width: var(--device, 100%); height: var(--device, 100%); display: block; touch-action: none; outline: none; }
 button, input { font: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid #f0902f; outline-offset: 2px; }
@@ -13,18 +13,19 @@ button { cursor: pointer; }
 /* Browser only: the player lies on a table instead of the desktop. */
 .web { background: radial-gradient(circle at 50% 40%, #7a5236, #3a2417 75%); color: #f4e6c8; }
 #bar { display: flex; gap: 16px; align-items: center; justify-content: center; flex-wrap: wrap; padding: 14px 20px 22px; }
-#bar[hidden], #panel[hidden], #message[hidden] { display: none; }
+#bar[hidden], .panel[hidden], #message[hidden] { display: none; }
 #bar p { margin: 0; opacity: .85; font-variant-numeric: tabular-nums; }
 .main-button { font-weight: 600; color: #2a1a10; background: #f0902f; border: 0; border-radius: 6px; padding: 9px 16px; }
 
-/* Settings: small and see-through, so the player stays visible behind it */
-#panel {
+/* Settings and help: small and see-through, so the player stays visible behind them */
+.panel {
   position: absolute; inset: 0; margin: auto; width: min(300px, 90%); height: fit-content; max-height: 94%; overflow: auto; font-size: 14px;
-  color: #f8f1e0; background: rgb(24 26 30 / .76); border: 1px solid rgb(255 255 255 / .22); border-radius: 12px; padding-bottom: 6px;
+  color: #f8f1e0; background: rgb(24 26 30 / .76); border: 1px solid rgb(255 255 255 / .22); border-radius: 12px; z-index: 1;
 }
-#panel header { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 14px; background: rgb(47 95 143 / .85); }
-#panel h1 { flex: 1; margin: 0; font: 17px Righteous, sans-serif; pointer-events: none; }
-#panel header button { color: inherit; background: none; border: 0; padding: 4px 9px; font-size: 20px; line-height: 1; border-radius: 4px; }
+#panel.panel { padding-bottom: 6px; }
+.panel header { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 14px; background: rgb(47 95 143 / .85); }
+.panel h1 { flex: 1; margin: 0; font: 17px Righteous, sans-serif; pointer-events: none; }
+.panel header button { color: inherit; background: none; border: 0; padding: 4px 9px; font-size: 20px; line-height: 1; border-radius: 4px; }
 #panel .folder { display: flex; align-items: center; gap: 10px; padding: 9px 14px; }
 #panel .folder span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 #panel .folder .main-button { padding: 6px 12px; }
@@ -46,3 +47,16 @@ button { cursor: pointer; }
 #menu button::before { content: ''; width: 12px; height: 12px; border-radius: 50%; background: var(--color); outline: 2px solid transparent; outline-offset: 2px; }
 #menu button[aria-checked=true]::before { outline-color: #f4ecd8; }
 #menu button:hover, #menu button:focus-visible { background: #34383f; outline: none; }
+#menu .sizes { display: flex; gap: 4px; padding: 2px 2px 7px; margin-bottom: 5px; border-bottom: 1px solid #3c3f45; }
+#menu .sizes button { flex: 1; justify-content: center; padding: 5px 0; font-weight: 600; }
+#menu .sizes button::before { display: none; }
+#menu .sizes button[aria-checked=true] { color: #2a1a10; background: #f0902f; }
+#menu .sizes button:focus-visible { outline: 2px solid #f4ecd8; }
+
+#help[hidden] { display: none; }
+#help { width: min(480px, 92%); max-height: 92%; display: flex; flex-direction: column; overflow: hidden; background: rgb(24 26 30 / .92); }
+#help .text { overflow: auto; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .35) transparent; padding: 4px 18px 14px; outline: none; user-select: text; }
+#help p { margin: 10px 0; }
+#help h2 { margin: 14px 0 4px; font-size: 15px; color: #f6b266; }
+#help ul { margin: 0; padding-left: 18px; }
+#help li { margin: 4px 0; }

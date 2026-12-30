@@ -7,6 +7,7 @@ export interface PanelEvents {
   onClose(): void;
   onModel(): void;
   onSettings(): void;
+  onHelp(): void;
 }
 
 type Switch = 'tapeEffects' | 'hiss' | 'buttonSounds' | 'autoReverse' | 'onTop';
@@ -27,7 +28,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string,
 
 /** Opened with the battery light on the side of the player. */
 export class SettingsPanel {
-  readonly root = el('section', { id: 'panel', hidden: true });
+  readonly root = el('section', { id: 'panel', className: 'panel', hidden: true });
   private folder = el('span');
   private models = el('select');
   private boxes = new Map<Switch, HTMLInputElement>();
@@ -36,7 +37,8 @@ export class SettingsPanel {
   constructor(events: PanelEvents) {
     this.root.setAttribute('aria-label', 'Settings');
     const close = el('button', { type: 'button', title: 'Close', textContent: '×', onclick: () => events.onClose() });
-    const header = el('header', {}, el('h1', { textContent: 'Settings' }), close);
+    const help = el('button', { type: 'button', title: 'How to use Kassettenkind', textContent: '?', onclick: () => events.onHelp() });
+    const header = el('header', {}, el('h1', { textContent: 'Settings' }), help, close);
     header.setAttribute('data-tauri-drag-region', '');
     this.button.onclick = () => events.onChooseFolder();
     const options = OPTIONS.map(([key, title, info]) => {

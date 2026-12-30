@@ -121,11 +121,12 @@ lid = join('case_lid', front,
 
 # ---- Inlay: flap at the back, spine, front. Outside printed, inside plain paper
 # The front is centred in the case.
-CARD_H, FRONT, SPINE, FLAP = 10.2, 6.57, 1.27, 1.6
+# It lies close to the clear walls, like paper that fits.
+CARD_H, FRONT, SPINE, FLAP = 10.44, 6.74, 1.27, 1.64
 
 
 def fold(offset):
-    x0, zb, zf = -FRONT / 2 + offset, -0.69 + offset, 0.67 - offset
+    x0, zb, zf = -FRONT / 2 + offset, -0.695 + offset, 0.728 - offset
     r = 0.07
     def bend(cx, cz, a0, a1):
         return [(cx + math.cos(math.radians(a0 + (a1 - a0) * i / 5)) * r, cz + math.sin(math.radians(a0 + (a1 - a0) * i / 5)) * r) for i in range(6)]

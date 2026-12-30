@@ -10,8 +10,8 @@ export const CASE = { w: 7, h: 10.9, d: 1.7 };
 export const TAPE = { w: 10.04, h: 6.38, d: 1.2 };
 /** The label lies in a recess, a little above the middle. */
 export const LABEL = { w: 9, h: 4.3, y: 0.78 };
-/** The inlay from flap to front edge, and where it is folded. */
-export const CARD = { w: 9.38, h: 10.2, spine: 1.585, front: 2.825 };
+/** The inlay from flap to front edge. */
+export const CARD = { w: 9.74, h: 10.44 };
 const HUB = 0.78, FULL = 2.3; // radius of an empty and of a full reel
 
 export interface ShellStyle {
@@ -45,16 +45,20 @@ export function clearPlastic(color = 0xe6eef0, opacity = 0.12, rim = 0.5, polish
   return m;
 }
 
+interface Moulded { color: number; opacity: number; rough: number; ior: number; edge: number; fresnel: number; shine: number }
+
 /**
- * The clear polystyrene of the case. Seen from the front it is hardly there and
- * only mirrors a little. The flatter the view, the more it mirrors (Fresnel).
- * Light that enters runs along inside and comes out at the edges, so these glow.
+ * Clear moulded plastic: cases and see-through cassettes. Seen from the front it
+ * is hardly there and only mirrors a little. The flatter the view, the more it
+ * mirrors (Fresnel). Light that enters runs along inside and comes out at the
+ * edges, so these glow.
  */
-function casePlastic(): THREE.MeshPhysicalMaterial {
+function mouldedPlastic({ color, opacity, rough, ior, edge, fresnel, shine }: Moulded): THREE.MeshPhysicalMaterial {
   const m = new THREE.MeshPhysicalMaterial({
-    color: 0xe9f2f4, transparent: true, opacity: 0.012, roughness: 0.06, ior: 1.59, depthWrite: false, premultipliedAlpha: true, side: THREE.DoubleSide,
+    color, transparent: true, opacity, roughness: rough, ior, depthWrite: false, premultipliedAlpha: true, side: THREE.DoubleSide,
     polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, // see cassetteKit
   });
+  const f = (n: number) => n.toFixed(4);
   m.onBeforeCompile = (shader) => {
     // All walls are straight. Where the shape points in between, it is a bevel, a rounding or a cut.
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vShape;')
@@ -67,12 +71,24 @@ function casePlastic(): THREE.MeshPhysicalMaterial {
       vec3 gloss = max(outgoingLight - totalDiffuse, vec3(0.0));
       // The even glow of the room would only be a grey veil, windows and lamps are what one sees.
       // Single lamps are held back, or they would glitter.
-      gloss = min(gloss * gloss / (gloss + 0.12) * 1.6, vec3(1.0));
-      diffuseColor.a = clamp(diffuseColor.a + edge * 0.5 + fresnel * 0.1, 0.0, 0.8);
-      outgoingLight = totalDiffuse * diffuseColor.a + gloss;
-      #include <opaque_fragment>`).replace('#include <premultiplied_alpha_fragment>', '');
+      gloss = min(gloss * gloss / (gloss + 0.12) * ${f(shine)}, vec3(1.0));
+      float shown = opacity / ${f(opacity)}; // less than 1 while it fades in
+      diffuseColor.a = clamp(diffuseColor.a + (edge * ${f(edge)} + fresnel * ${f(fresnel)}) * shown, 0.0, 0.9);
+      // Light collects in the edges, so they are brighter than the plastic itself.
+      vec3 body = mix(totalDiffuse, vec3(dot(totalDiffuse, vec3(0.3333))) * 0.5 + totalDiffuse * 0.8, edge);
+      outgoingLight = body * diffuseColor.a + gloss * shown;
+      #ifdef TONE_MAPPING
+        // Drawn straight to the screen, colours are adapted before they are mixed. Thin layers would turn
+        // milky, so the colour is adapted at full strength and thinned out afterwards.
+        diffuseColor.a = clamp(max(diffuseColor.a, max(gloss.r, max(gloss.g, gloss.b)) * shown), 0.001, 1.0);
+        outgoingLight /= diffuseColor.a;
+      #endif
+      #include <opaque_fragment>`).replace('#include <premultiplied_alpha_fragment>', `
+      #ifdef TONE_MAPPING
+        gl_FragColor.rgb *= gl_FragColor.a;
+      #endif`);
   };
-  m.customProgramCacheKey = () => 'case';
+  m.customProgramCacheKey = () => `moulded-${opacity}-${edge}-${fresnel}-${shine}`;
   return m;
 }
 
@@ -135,7 +151,7 @@ export function cassetteKit(): Promise<Kit> {
       part,
       packs: { l: reel(l), r: reel(r) },
       label: new THREE.PlaneGeometry(LABEL.w, LABEL.h).translate(0, LABEL.y, 0.411),
-      clearCase: casePlastic(),
+      clearCase: mouldedPlastic({ color: 0xe9f2f4, opacity: 0.012, rough: 0.06, ior: 1.59, edge: 0.5, fresnel: 0.1, shine: 1.6 }),
       window: clearPlastic(0xe6eef0, 0.14, 0.3),
       caster: new THREE.BoxGeometry(TAPE.w - 0.1, TAPE.h - 0.1, 0.6),
       unseen: new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }),
@@ -158,10 +174,10 @@ function shellMaterial(kit: Kit, style: ShellStyle): THREE.MeshStandardMaterial 
   let m = kit.shells.get(key);
   if (!m) {
     if (style.clear) {
-      // Like ground glass: the reels only shine through.
-      m = clearPlastic(style.shell, 0.66, 0.25, 0, 0.62);
+      // Smoky, slightly rough plastic: reels and tape show through, the edges are bright.
+      m = mouldedPlastic({ color: style.shell, opacity: 0.28, rough: 0.34, ior: 1.55, edge: 0.32, fresnel: 0.25, shine: 1.2 });
       m.normalMap = from.normalMap;
-      m.normalScale.set(2, 2);
+      m.normalScale.set(1.2, 1.2);
     } else {
       m = from.clone();
       m.color.set(style.shell);
@@ -243,6 +259,8 @@ export async function makeCase(map: THREE.Texture): Promise<Case> {
   lid.position.copy(kit.part('case_lid').position);
   map.flipY = false; // the shape comes from a glTF file, where pictures start at the top
   const card = mesh('case_card', printed(map), true);
+  // It lies close behind the clear front, so both step back by the same amount.
+  Object.assign(card.material, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   const paper = mesh('case_paper');
   paper.visible = false;
   lid.add(card, paper, mesh('case_lid', kit.clearCase, false, 3));

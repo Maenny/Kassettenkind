@@ -10,11 +10,17 @@ import { Player, type PlayerState } from './player/player';
 import { createDevice, MODELS, type ButtonId, type CassetteLook } from './scene/device';
 import { fetchRoom } from './scene/light';
 import { DeviceView, type ButtonPhase } from './scene/view';
-import { saveSettings, settings, store } from './settings';
+import { saveSettings, settings, store, type Size } from './settings';
 import { labelColors, type LabelColors } from './tapes/art';
 import type { LibraryState } from './tapes/browser';
-import { ModelMenu } from './ui/model-menu';
+import { HelpPanel } from './ui/help';
+import { PlayerMenu } from './ui/player-menu';
 import { SettingsPanel } from './ui/settings-panel';
+
+/** Side of the window on the desktop at size M, in pixels. */
+const WINDOW = 420;
+/** On the website the player must fit on the page in every position, so it grows less there. */
+const SIZES: Record<Size, number> = isDesktop ? { S: 0.7, M: 1, L: 1.4, XL: 1.8 } : { S: 0.7, M: 1, L: 1.15, XL: 1.3 };
 
 await loadFonts();
 
@@ -31,6 +37,7 @@ async function runPlayer() {
   message.setAttribute('role', 'alert');
 
   if (!(settings.model in MODELS)) settings.model = 'blue-silver';
+  if (!(settings.size in SIZES)) settings.size = 'M';
   fetchRoom();
   let device = await createDevice(settings.model);
   device.setVolume(settings.volume);
@@ -38,7 +45,7 @@ async function runPlayer() {
 
   const TIPS: Partial<Record<ButtonId, string>> = {
     rew: 'Tap: back · hold: rewind', play: 'Play', ff: 'Tap: next · hold: fast forward', stop: 'Stop', eject: 'Choose a cassette',
-    flip: 'Turn the cassette over', volume: 'Volume', off: 'Switch off', settings: 'Settings', tone: 'Tape switch: NORMAL is clean, CrO₂ sounds retro',
+    flip: 'Turn the cassette over', volume: 'Volume', off: 'Switch off', settings: 'Settings', tone: 'Tape switch: NORMAL is clean, CrO₂ sounds retro', help: 'How to use Kassettenkind',
   };
 
   let mini: MiniPlayer | null = null;
@@ -57,15 +64,15 @@ async function runPlayer() {
     onMenu: (x, y) => menu.show(x, y),
     ...(isDesktop && {
       onMoveWindow: desktop.moveWindow,
-      onMask: desktop.setMask,
-      // The open panel covers the whole window and needs every click.
-      onCapture: (on: boolean) => desktop.setCapture(on || panel.open || menu.open),
+      onMask: (w: number, h: number, solid: Uint8Array) => desktop.setMask(w, h, solid, Math.min(1, SIZES[settings.size])),
+      onCapture: capture,
     }),
   });
 
   const panel = new SettingsPanel({
     onChooseFolder: () => void chooseFolder(),
     onClose: () => openPanel(false),
+    onHelp: () => openHelp(true),
     onModel: () => void changeModel(),
     onSettings() {
       saveSettings();
@@ -73,12 +80,31 @@ async function runPlayer() {
       if (isDesktop) desktop.setOnTop(settings.onTop);
     },
   });
-  stage.append(panel.root, message);
+  const help = new HelpPanel(() => openHelp(false));
+  stage.append(panel.root, help.root, message);
   if (isDesktop) {
     desktop.setOnTop(settings.onTop);
     desktop.onTopChanged((on) => { settings.onTop = on; saveSettings(); panel.refresh(); });
   }
-  const menu = new ModelMenu(stage, (id) => { settings.model = id; void changeModel(); }, (open) => { if (isDesktop) desktop.setCapture(open); });
+  const menu = new PlayerMenu(stage, {
+    onSize: (size) => { settings.size = size; saveSettings(); resize(); },
+    onModel: (id) => { settings.model = id; void changeModel(); },
+    onToggle: () => capture(),
+  });
+  resize();
+
+  /** An open panel or menu needs every click, also beside the player. */
+  function capture(dragging = false) {
+    if (isDesktop) desktop.setCapture(dragging || panel.open || menu.open || help.open);
+  }
+
+  /** On the desktop the window grows. It never gets smaller than M, so that menu and settings have room. */
+  function resize() {
+    const k = SIZES[settings.size];
+    if (!isDesktop) { view.setZoom(k); return; }
+    stage.style.setProperty('--device', `${Math.round(WINDOW * k)}px`);
+    desktop.setSize(Math.round(WINDOW * Math.max(1, k)));
+  }
 
   interface Collection { setAlbums(a: Album[], s: LibraryState): void; setCurrent(id: string): void; show(): void }
   const collection: Collection = isDesktop
@@ -187,7 +213,14 @@ async function runPlayer() {
 
   function openPanel(open: boolean) {
     panel.toggle(open);
-    if (isDesktop) desktop.setCapture(open);
+    if (open) help.toggle(false);
+    capture();
+  }
+
+  function openHelp(open: boolean) {
+    help.toggle(open);
+    if (open) panel.toggle(false);
+    capture();
   }
 
   const HOLD = 260; // milliseconds until skipping becomes spooling
@@ -196,6 +229,7 @@ async function runPlayer() {
 
   function button(id: ButtonId, phase: ButtonPhase) {
     if (id === 'volume') return;
+    if (id === 'help') { if (phase === 'up') openHelp(true); return; }
     const down = phase === 'down';
     void player.wake().then(() => player.sound(down ? 'down' : 'up'));
     if (id !== 'play' && id !== 'tone') device.setPressed(id, down);
@@ -291,8 +325,8 @@ async function runPlayer() {
   }
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { openPanel(false); return; }
-    if (panel.open || e.target instanceof HTMLButtonElement || document.querySelector('#tapes > .tapes:not([hidden])')) return;
+    if (e.key === 'Escape') { openPanel(false); openHelp(false); return; }
+    if (panel.open || help.open || e.target instanceof HTMLButtonElement || document.querySelector('#tapes > .tapes:not([hidden])')) return;
     const action: Record<string, () => void> = {
       ' ': () => (state?.transport === 'play' ? player.stop() : player.play()),
       ArrowRight: () => player.skip(1),

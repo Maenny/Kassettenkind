@@ -45,6 +45,7 @@ export class DeviceView {
   private hovered: ButtonId | null = null;
   /** Nothing is drawn before the light is there, otherwise the player would be black at first. */
   private lit = false;
+  private zoom = 1;
 
   constructor(private canvas: HTMLCanvasElement, private device: Device, private opts: ViewOptions) {
     this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
@@ -110,6 +111,9 @@ export class DeviceView {
     this.resize();
   }
 
+  /** 1 fits in every position. */
+  setZoom(zoom: number) { this.zoom = zoom; this.resize(); }
+
   /** Draws only while something moves, so an idle player costs nothing. */
   invalidate() {
     if (this.frame) return;
@@ -128,7 +132,7 @@ export class DeviceView {
     // Fit the bounding sphere so that no rotation is ever cut off at the window edge.
     const half = THREE.MathUtils.degToRad(this.camera.fov / 2);
     const limiting = Math.min(half, Math.atan(Math.tan(half) * this.camera.aspect));
-    this.camera.position.z = 8.4 / Math.sin(limiting);
+    this.camera.position.z = 8.4 / Math.sin(limiting) / this.zoom;
     this.camera.updateProjectionMatrix();
     this.maskDirty = true;
     this.invalidate();

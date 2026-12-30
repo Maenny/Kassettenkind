@@ -141,12 +141,12 @@ function place(ctx: CanvasRenderingContext2D, image: ImageBitmap, from: Rect, w:
   ctx.drawImage(image, x, y, sw, sh, 0, 0, w, h);
 }
 
-/** Drawn by hand, 200 pixels per centimetre. See models/cassette/inlay for the drawing sheet. */
+/** Drawn by hand, about 195 pixels per centimetre. See models/cassette/inlay for the drawing sheet. */
 const INLAY = {
-  w: 1876, h: 2040, spine: 317, front: 565,
+  w: 1903, h: 2040, spine: 317, front: 568,
   /** The front of the pictures starts here, so that the cover has the same margin on both sides. */
-  from: 546,
-  window: { x: 620, y: 780, w: 1211, h: 1212 }, // see-through place for the cover, a hair larger
+  from: 530,
+  window: { x: 639, y: 780, w: 1211, h: 1212 }, // see-through place for the cover, a hair larger
 };
 /** `end` keeps the text away from stripes at the bottom. */
 const INLAYS = [{ url: inlay1, end: 1990 }, { url: inlay2, end: 1990 }, { url: inlay3, end: 1680 }, { url: inlay4, end: 1990 }, { url: inlay5, end: 1990 }];
@@ -187,7 +187,7 @@ export function card(album: Album, { image, scan }: Cover, inlay: Inlay, px: num
   if (!scan) cover(ctx, image, hole.x, hole.y, hole.w, hole.h);
   const { image: paper } = inlay, { from } = INLAY;
   ctx.drawImage(paper, 0, 0, front, h, 0, 0, front, h);
-  ctx.drawImage(paper, from, 0, INLAY.w - front, h, front, 0, INLAY.w - front, h);
+  ctx.drawImage(paper, from, 0, paper.width - from, h, front, 0, INLAY.w - front, h);
   ctx.fillStyle = inlay.ink;
   ctx.shadowColor = inlay.halo;
   ctx.shadowBlur = 10 * (w / INLAY.w);
@@ -370,7 +370,7 @@ export function label(album: { id: string; title: string }, px: number, side = '
     fit(ctx, 'KASSETTENKIND', LOGO_FONT, h * 0.075, w, w / 2, h * 0.925);
     ctx.globalAlpha = 1;
   }
-  const top = strip ? h * 0.12 : h * 0.15, high = strip ? h * 0.21 : h * 0.27, right = w * 0.94;
+  const top = h * 0.15, high = strip ? h * 0.19 : h * 0.27, right = w * 0.94;
   let left = w * 0.06;
   if (side) {
     const box = high * 0.86, y = top + (high - box) / 2;

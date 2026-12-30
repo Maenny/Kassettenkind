@@ -47,6 +47,29 @@ fn hide_tapes(app: tauri::AppHandle) {
     }
 }
 
+/// Makes the square window larger or smaller around its middle, but keeps it on its screen.
+#[tauri::command]
+fn set_size(window: tauri::WebviewWindow, side: f64) -> Result<(), String> {
+    let run = || -> tauri::Result<()> {
+        let old = window.outer_size()?;
+        let new = (side.clamp(200.0, 2000.0) * window.scale_factor()?).round() as i32;
+        let grow = new - old.width as i32;
+        if grow == 0 {
+            return Ok(());
+        }
+        let at = window.outer_position()?;
+        let (mut x, mut y) = (at.x - grow / 2, at.y - grow / 2);
+        if let Some(screen) = window.current_monitor()? {
+            let (p, s) = (screen.position(), screen.size());
+            x = x.min(p.x + s.width as i32 - new).max(p.x);
+            y = y.min(p.y + s.height as i32 - new).max(p.y);
+        }
+        window.set_size(tauri::PhysicalSize::new(new as u32, new as u32))?;
+        window.set_position(tauri::PhysicalPosition::new(x, y))
+    };
+    run().map_err(|e| e.to_string())
+}
+
 /// The same switch exists in the settings and in the tray menu.
 struct OnTop(CheckMenuItem<Wry>);
 
@@ -74,6 +97,7 @@ fn main() {
             show_tapes,
             hide_tapes,
             set_on_top,
+            set_size,
             quit
         ])
         .setup(|app| {

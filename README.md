@@ -43,7 +43,7 @@ The requirements and all decisions are in [ANFORDERUNGEN.md](ANFORDERUNGEN.md) (
 
 ### Models
 
-Players (`blue-silver`, `clear-grey`, `neon`, `silver`, `yellow`) and cassettes are built by Python scripts in Blender, so every change can be traced. Needs Python 3.13 with `bpy`, `numpy` and `pillow`.
+Players (`blue-silver`, `clear-grey`, `neon`, `silver`, `yellow`, `white`) and cassettes are built by Python scripts in Blender, so every change can be traced. Needs Python 3.13 with `bpy`, `numpy` and `pillow`.
 
 ```sh
 models/render_print.sh blue-silver       # lettering, needs Chrome
