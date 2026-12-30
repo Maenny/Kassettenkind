@@ -7,14 +7,16 @@ text{font-family:"Liberation Sans",Arial,sans-serif}
 <!-- 1 unit = 1 cm, y points down. Each view is what you see when looking straight at that side. -->
 <svg id="front" viewBox="-7 -5 14 10" width="1960" height="1400">
   <defs>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd0ee"/><stop offset=".30" stop-color="#1f7fc4"/><stop offset=".46" stop-color="#1a4f9e"/><stop offset=".50" stop-color="#1b1440"/><stop offset=".74" stop-color="#2c1b52"/><stop offset="1" stop-color="#191030"/></linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset=".30" stop-color="#8fd8f2"/><stop offset=".44" stop-color="#1f7fc4"/><stop offset=".52" stop-color="#1a4f9e"/><stop offset=".55" stop-color="#1b1440"/><stop offset=".78" stop-color="#33205c"/></linearGradient>
   </defs>
   <!-- logo with its underline that starts in a pointed wave -->
+  <g transform="translate(.12 -.02)">
   <g fill="none" stroke-linejoin="miter" stroke-miterlimit="8">
-    <path d="M4.55 -2.08H-3.12L-3.32 -1.86L-3.52 -2.08H-4.62L-3.85 -3.08" stroke="#c22a35" stroke-width=".085"/>
-    <path d="M4.42 -1.94H-3.04L-3.32 -1.70L-3.60 -1.94H-4.92L-4.02 -3.14" stroke="#1c62a8" stroke-width=".085"/>
+    <path d="M3.98 -2.21H-2.60L-2.78 -2.00L-2.96 -2.21H-3.76L-3.15 -2.96" stroke="#c22a35" stroke-width=".07"/>
+    <path d="M3.88 -2.09H-2.53L-2.78 -1.81L-3.03 -2.09H-4.00L-3.30 -3.00" stroke="#1c62a8" stroke-width=".07"/>
   </g>
-  <text x="-3.95" y="-2.25" font-size="1.46" textLength="8.65" lengthAdjust="spacingAndGlyphs" fill="url(#sky)" stroke="#e9edf1" stroke-width=".07" paint-order="stroke" stroke-linejoin="round" style="font-family:Kanit;font-weight:800;font-style:italic">KASSETTENKIND</text>
+  <text x="-3.15" y="-2.36" font-size=".90" letter-spacing=".02" fill="url(#sky)" stroke="#e9edf1" stroke-width=".06" paint-order="stroke" stroke-linejoin="round" style="font-family:Kanit;font-weight:800;font-style:italic">KASSETTENKIND</text>
+  </g>
   <!-- on the black window -->
   <text x="-3.55" y="-1.32" font-size=".215" letter-spacing=".025" fill="#d5d8dc">STEREO CASSETTE PLAYER</text>
   <text x="3.68" y="-1.25" font-size=".44" text-anchor="end" fill="#e8a727" style="font-family:Kanit;font-weight:800;font-style:italic">HI-FI SOUND</text>
@@ -22,26 +24,28 @@ text{font-family:"Liberation Sans",Arial,sans-serif}
   <g fill="none" stroke="#c4c8cd" stroke-width=".04" stroke-linejoin="round"><path d="M-2.15 2.29v.34l-.62 -.17zM2.15 2.29v.34l.62 -.17z"/></g>
 </svg>
 <svg id="left" viewBox="-2 -5 4 10" width="560" height="1400">
-  <g fill="#c9ced4" text-anchor="middle" font-weight="600" font-size=".27"><text x="-1.12" y="-.95">OFF</text><text x="-1.12" y="1.55">SIDE A/B</text></g>
+  <!-- upright captions on the narrow black back, dark ones on the metal -->
+  <g fill="#c9ced4" font-weight="600" font-size=".24" letter-spacing=".04" text-anchor="end"><text transform="translate(-.99 -1.24) rotate(-90)">OFF</text><text transform="translate(-.99 1.42) rotate(-90)">SIDE A/B</text></g>
+  <g fill="#17181b" font-weight="600" text-anchor="middle"><text x=".34" y="-.66" font-size=".27">CrO₂</text><text x=".34" y="1.86" font-size=".22" letter-spacing=".02">NORMAL</text></g>
 </svg>
 <svg id="right" viewBox="-2 -5 4 10" width="560" height="1400">
-  <g fill="#c9ced4" text-anchor="middle" font-weight="600" font-size=".27"><text x="1.12" y="-1.55">DC 3V</text></g>
+  <g fill="#c9ced4" font-weight="600" font-size=".24" letter-spacing=".04" text-anchor="end"><text transform="translate(1.17 -1.68) rotate(-90)">DC 3V</text></g>
+  <g fill="#17181b" font-weight="600" text-anchor="middle"><text x="-.34" y="-1.46" font-size=".22" letter-spacing=".02">PHONES</text></g>
 </svg>
 <svg id="top" viewBox="-7 -2 14 4" width="1960" height="560">
   <g fill="#17181b" text-anchor="middle" letter-spacing=".02" font-weight="600">
-    <g transform="scale(1 1.2)" font-size=".28"><text x=".20" y="1.04">PLAY</text><text x="2.55" y="1.04">STOP</text><text x="4.45" y="1.04">VOLUME</text><text x="-4.75" y=".14">PHONES</text></g>
-    <text x="-3.05" y="-.42" font-size=".25">TAPE</text><text x="-3.78" y=".68" font-size=".22">NORMAL</text><text x="-2.35" y=".68" font-size=".25">CrO₂</text>
-    <text x="-1.72" y="-.26" font-size=".22">BATT</text>
+    <g transform="scale(1 1.2)" font-size=".28"><text x="-.80" y="1.04">PLAY</text><text x="1.55" y="1.04">STOP</text><text x="4.45" y="1.04">VOLUME</text></g>
+    <text x="-4.28" y=".87" font-size=".25">BATT</text>
   </g>
   <path d="M5.38 -.6a1.05 1.05 0 0 1 .08 1.0" fill="none" stroke="#17181b" stroke-width=".07"/><path d="M5.62 .30L5.30 .62L5.28 .22z" fill="#17181b"/>
   <!-- symbols on the keys -->
-  <g fill="none" stroke="#2b2d31" stroke-width=".05" stroke-linejoin="round">
+  <g transform="translate(-1 0)" fill="none" stroke="#2b2d31" stroke-width=".05" stroke-linejoin="round">
     <path d="M.05 .26v.42l.38 -.21z"/><rect x="2.40" y=".33" width=".30" height=".30"/>
     <path d="M-.02 -.92v.36l-.29 -.18zM.29 -.92v.36l-.29 -.18z"/><path d="M1.42 -.92v.36l.29 -.18zM1.73 -.92v.36l.29 -.18z"/>
     <path d="M2.98 -.70h.44l-.22 -.24zM2.98 -.58h.44"/>
   </g>
 </svg>
 <svg id="back" viewBox="-7 -5 14 10" width="1960" height="1400">
-  <g fill="#969da6"><text x="0" y="1.95" font-size=".26" text-anchor="middle">BATTERIES 2 × R6 · NOT INCLUDED, NOT NEEDED</text></g>
+  <g fill="#969da6"><g text-anchor="middle"><text x="0" y="3.24" font-size=".26" font-weight="600" letter-spacing=".04">BATTERIES 2 × R6</text><text x="0" y="3.56" font-size=".19" letter-spacing=".03">NOT INCLUDED, NOT NEEDED</text></g></g>
 </svg>
 <script>document.getElementById(location.hash.slice(1)).classList.add('on')</script>

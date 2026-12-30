@@ -27,6 +27,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string,
 export class SettingsPanel {
   readonly root = el('section', { id: 'panel', hidden: true });
   private folder = el('span');
+  private models = el('select');
   private button = el('button', { type: 'button', className: 'main-button' });
 
   constructor(events: PanelEvents) {
@@ -40,19 +41,15 @@ export class SettingsPanel {
       box.onchange = () => { settings[key] = box.checked; events.onSettings(); };
       return el('label', {}, box, el('span', {}, title, el('small', { textContent: info })));
     });
-    const models = el('div', { className: 'models' }, ...(Object.entries(MODELS) as [ModelId, { name: string }][]).map(([id, { name }]) => {
-      const choice = el('input', { type: 'radio', name: 'model', checked: settings.model === id });
-      choice.onchange = () => { settings.model = id; events.onModel(); };
-      return el('label', {}, choice, el('span', { textContent: name }));
-    }));
-    models.setAttribute('role', 'radiogroup');
-    models.setAttribute('aria-label', 'Player');
+    this.models.append(...(Object.entries(MODELS) as [ModelId, { name: string }][]).map(([id, { name }]) => el('option', { value: id, textContent: name })));
+    this.models.onchange = () => { settings.model = this.models.value as ModelId; events.onModel(); };
+    const models = el('label', { className: 'model' }, 'Player', this.models);
     this.root.append(header, el('div', { className: 'folder' }, this.folder, this.button), models, ...options);
     this.setFolder('', false);
   }
 
   get open() { return !this.root.hidden; }
-  toggle(open: boolean) { this.root.hidden = !open; }
+  toggle(open: boolean) { this.models.value = settings.model; this.root.hidden = !open; }
 
   setFolder(name: string, locked: boolean) {
     this.folder.replaceChildren('Music folder', el('small', { textContent: name || (locked ? 'Needs a click to open again' : 'None chosen yet') }));

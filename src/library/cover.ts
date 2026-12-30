@@ -34,9 +34,18 @@ async function fromFile(file: FileEntry): Promise<Cover | null> {
   return data && decode(new Blob([data as BlobPart]), file.path.slice(file.path.lastIndexOf('/') + 1).replace(/\.[^.]+$/, ''));
 }
 
+const LARGEST = 1800; // pixels, enough for a cassette held up close
+
 async function decode(blob: Blob, name: string): Promise<Cover | null> {
   try {
-    const image = await createImageBitmap(blob);
+    let image = await createImageBitmap(blob);
+    // Huge pictures would only slow down drawing. Shrinking happens in the background.
+    const k = LARGEST / Math.max(image.width, image.height);
+    if (k < 1) {
+      const small = await createImageBitmap(image, { resizeWidth: Math.round(image.width * k), resizeHeight: Math.round(image.height * k), resizeQuality: 'high' });
+      image.close();
+      image = small;
+    }
     return { image, scan: cardScan(image.width, image.height, name) };
   } catch {
     return null;

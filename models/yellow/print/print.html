@@ -8,7 +8,6 @@ text{font-family:"Liberation Sans",Arial,sans-serif}
      The program stands it upright, so everything on the front is turned by 90 degrees. -->
 <svg id="front" viewBox="-7 -5 14 10" width="1960" height="1400">
   <g transform="translate(-4.42 .42) rotate(90)">
-    <text x="0" y=".36" font-size="1.12" text-anchor="middle" textLength="7.5" lengthAdjust="spacingAndGlyphs" fill="#f4f1ea" stroke="#5d5136" stroke-width=".07" paint-order="stroke" stroke-linejoin="round" style="font-family:Righteous">KASSETTENKIND</text>
     <path d="M-3.75 .60H3.75v.05H-3.75z" fill="#f4f1ea"/><path d="M-3.75 .66H3.75v.12H-3.75z" fill="#c1272d"/><path d="M-3.75 .80H3.75v.12H-3.75z" fill="#1c5fa8"/>
     <text x="0" y="1.33" font-size=".37" text-anchor="middle" letter-spacing=".05" fill="#3b2a10">STEREO CASSETTE PLAYER</text>
   </g>
@@ -20,8 +19,9 @@ text{font-family:"Liberation Sans",Arial,sans-serif}
   <!-- key symbols are seen on the front edge of the keys -->
 </svg>
 <svg id="right" viewBox="-2 -5 4 10" width="560" height="1400">
-  <g fill="#3b2a10" text-anchor="middle" font-weight="600" font-size=".27">
-    <text transform="translate(.05 -2.55) rotate(90)">OFF</text><text transform="translate(.05 .90) rotate(90)" font-size=".25">NORMAL</text><text transform="translate(.05 -.92) rotate(90)">CrO₂</text><text transform="translate(.05 2.85) rotate(90)">PHONES</text>
+  <!-- in the band between the two seams, each caption beside its control -->
+  <g fill="#1f1505" stroke="#1f1505" stroke-width=".012" text-anchor="middle" font-weight="700" font-size=".22" letter-spacing=".015">
+    <text transform="translate(-.26 -1.95) rotate(90)">OFF</text><text transform="translate(-.26 -.60) rotate(90)">CrO₂</text><text transform="translate(-.26 .56) rotate(90)">NORMAL</text><text transform="translate(-.26 2.10) rotate(90)">PHONES</text>
   </g>
 </svg>
 <svg id="top" viewBox="-7 -2 14 4" width="1960" height="560">
@@ -30,6 +30,6 @@ text{font-family:"Liberation Sans",Arial,sans-serif}
   </g>
 </svg>
 <svg id="back" viewBox="-7 -5 14 10" width="1960" height="1400">
-  <g fill="#3b2a10"><text transform="translate(2.35 0) rotate(-90)" font-size=".26" text-anchor="middle">BATTERIES 2 × R6 · NOT INCLUDED, NOT NEEDED</text></g>
+  <g fill="#3b2a10"><g text-anchor="middle"><text transform="translate(3.92 .55) rotate(-90)" font-size=".27" font-weight="600" letter-spacing=".04">BATTERIES 2 × R6</text><text transform="translate(4.28 .55) rotate(-90)" font-size=".20" letter-spacing=".03">NOT INCLUDED, NOT NEEDED</text></g></g>
 </svg>
 <script>document.getElementById(location.hash.slice(1)).classList.add('on')</script>

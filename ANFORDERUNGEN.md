@@ -4,7 +4,7 @@ Lebendes Arbeitsdokument. Es gilt immer der Stand in dieser Datei.
 
 - **Stand:** 29.12.2026
 - **Phase:** M3, erstes Gerätemodell
-- **Nächster Schritt:** Rückmeldung zu Silber, Gelb und dem neuen Licht, danach Modell 2, 5 und 6
+- **Nächster Schritt:** Rückmeldung zu Version 0.10, danach offen: Modell 2, 5 und 6 oder Kapitelmarken
 - **Repository:** https://github.com/Maenny/Kassettenkind
 
 **Status:** `offen` · `in Arbeit` · `fertig` · `später`
@@ -112,25 +112,26 @@ Ein einfacher Audio-Player für lokale Hörspiele, Podcasts und Musik, dessen Ob
 | MOD-7 | Je Modell zunächst eine Farbvariante, weitere sollen später ohne neues Modell möglich sein | M | offen |
 | MOD-8 | Doppelklick dreht das Gerät in die Grundstellung | S | in Arbeit |
 | MOD-9 | Gebrauchte Oberflächen: abgeriebener Lack an den Kanten, Kratzer, leichte Verfärbungen, stumpfe Tasten | M | in Arbeit |
-| MOD-10 | Aufschrift nur „KASSETTENKIND“ in der Schrift Righteous. Farbe, Verlauf und Streifen unterscheiden sich je Modell. Keine fremden Marken wie „WALKMAN“ oder „SONY“ | M | in Arbeit |
+| MOD-10 | Aufschrift nur „KASSETTENKIND“, je nach Vorlage in Righteous oder einer eigenen Schrift. Bei Beach Banana bestehen die Buchstaben aus spiegelndem Metall. Farbe, Verlauf und Streifen unterscheiden sich je Modell. Keine fremden Marken wie „WALKMAN“ oder „SONY“ | M | in Arbeit |
 | MOD-11 | Pfeil auf dem Gerät zeigt die Laufrichtung (Seite A oder B) | S | in Arbeit |
 | MOD-12 | Tasten sind schlüssig beschriftet, jede Funktion kommt genau einmal vor. Form und Anordnung folgen dem Stimmungsbild und dürfen sich von Modell zu Modell unterscheiden | M | in Arbeit |
 | MOD-13 | Glatte Flächen zeigen keine sichtbaren Netzkanten: flächengewichtete Normalen bei allen Modellen | M | in Arbeit |
 | MOD-14 | Glasklar: rauchig dunkler Kunststoff, die Kassette füllt fast die ganze Breite, keine Schraubpfosten im Blickfeld | M | in Arbeit |
 | MOD-15 | Geräte und Sammlung werden von einer 360°-Aufnahme eines echten Raums beleuchtet, damit Metall und Kunststoff glaubwürdig spiegeln. Auf dem Tisch kommt ein Licht für die Schatten dazu | M | in Arbeit |
+| MOD-16 | Beschriftungen haben Abstand zu Kanten, Fugen und Bedienteilen. Das gilt auch für den Text auf dem Batteriedeckel | M | in Arbeit |
 
 **Die acht Modelle**
 
 | Nr. | Arbeitsname | Merkmale | Status |
 |---|---|---|---|
-| 1 | Blau-Silber | Metallicblau mit silberner Oberleiste, kleines Fenster, rot-weiße Streifen, orange Akzenttaste | erste Fassung |
+| 1 | Blau-Silber („Ocean Blue Deluxe“) | Metallicblau mit silberner Oberleiste, kleines Fenster, rot-weiße Streifen, orange Akzenttaste | erste Fassung |
 | 2 | Blau-Schwarz | Blauer Metallrahmen, schwarze genarbte Klappe, schwarze Tasten, gelb-orangefarbenes Logo mit Flügelstreifen | offen |
-| 3 | Neon | Graphitgraues Gehäuse mit blauen, violetten und orangefarbenen Lichtlinien, dunkles Fenster, eckiger Leuchtschriftzug. Die Linien leuchten heller, solange das Band läuft | erste Fassung |
-| 4 | Glasklar | Rauchig-transparentes Gehäuse mit grauer Oberseite, Technik sichtbar, Logo mit Chromverlauf | erste Fassung |
+| 3 | Neon („Neon Dreams“) | Graphitgraues Gehäuse mit blauen, violetten und orangefarbenen Lichtlinien, dunkles Fenster, eckiger Leuchtschriftzug. Die Linien leuchten heller, solange das Band läuft | erste Fassung |
+| 4 | Glasklar („See-through Elegance“) | Rauchig-transparentes Gehäuse mit grauer Oberseite, Technik sichtbar, Logo mit Chromverlauf | erste Fassung |
 | 5 | Bordeaux | Weinrot mit cremefarbener Leiste, goldene Tastenplatte, Tasten in Messing und Orange | offen |
 | 6 | Nachtblau | Dunkelblaues Gehäuse, komplett durchsichtige Klappe, silberne Tasten, bunter Streifen quer über die Klappe | offen |
-| 7 | Silber | Gebürstetes Aluminium mit verchromter Kante und schwarzer Rückseite, blauer Chromschriftzug, Drehknopf und Tasten aus Metall | erste Fassung |
-| 8 | Gelb | Hochformat: gelbes Gehäuse, schwarze Tastenleiste links mit silbernen Tasten, Gürtelclip aus Stahl | erste Fassung |
+| 7 | Silber („Silver Bullet Supra“) | Gebürstetes Aluminium mit verchromter Kante und schwarzer Rückseite, blauer Chromschriftzug, Drehknopf und Tasten aus Metall | erste Fassung |
+| 8 | Gelb („Beach Banana“) | Hochformat: gelbes Gehäuse, schwarze Tastenleiste links mit silbernen Tasten, Gürtelclip aus Stahl | erste Fassung |
 
 ### FEN – Desktop-Fenster
 
@@ -173,6 +174,10 @@ Die Bibliothek ist eine Sammlung echter 3D-Kassetten, in der man stöbert. Sie i
 | REG-20 | Kassette, Hülle und gefalteter Einleger sind Blender-Modelle. Dieselbe Kassette mit derselben Farbe und demselben Etikett liegt auf dem Tisch und im Gerät. Gehäuse siehe REG-21 | M | in Arbeit |
 | REG-21 | Rund 80 % der Kassetten haben ein schwarzes Gehäuse mit Waffel- oder Narbenstruktur. Rund 20 % sind durchscheinend wie Milchglas, mit Waffelmuster nur im dickeren Bereich mit den Löchern | M | in Arbeit |
 | REG-22 | Etiketten im Stil der Achtziger mit Streifen und Farbflächen in sechs Aufteilungen. Die Druckfarben stammen aus dem Cover, ohne Cover aus festen Farbreihen. Durchscheinende Kassetten tragen nur einen schmalen Streifen | M | in Arbeit |
+| REG-23 | Fünf Farbknöpfe unten links ändern die Farbe des Tisches: Nachtblau, Pflaume, Grün, Graphit, Ocker. Die Wahl bleibt gespeichert | M | in Arbeit |
+| REG-24 | Leichte Vignette über der Szene, nicht über der Bedienoberfläche | S | in Arbeit |
+| REG-25 | Suchfeld mit dem Text „Search [X] cassettes“, keine weitere Anzeige daneben. Kein eigener Schließen-Knopf im Programm; nur die Webseite hat „Back to the player“ | M | in Arbeit |
+| REG-26 | Klare Hüllen spiegeln die Fenster und Lampen des Raums, die Spiegelungen wandern beim Schieben | S | in Arbeit |
 
 ### EIN – Einstellungen
 
@@ -183,6 +188,7 @@ Die Bibliothek ist eine Sammlung echter 3D-Kassetten, in der man stöbert. Sie i
 | EIN-3 | Gerätemodell in den Einstellungen wählen, der Wechsel geschieht im laufenden Betrieb. Größe und Vordergrund-Option folgen | M | in Arbeit |
 | EIN-4 | Alle Texte für Endnutzer auf Englisch (Programm, Webseite, README). Dieses Dokument bleibt deutsch | M | in Arbeit |
 | EIN-5 | Einstellungen öffnen sich über die rote Batterie-LED am Gerät. Ihr Platz hängt vom Modell ab. Sie leuchtet auf, wenn die Maus darüber ist | M | in Arbeit |
+| EIN-6 | Rechtsklick auf das Gerät ohne Ziehen öffnet ein Menü mit den fünf Geräten: Ocean Blue Deluxe, See-through Elegance, Neon Dreams, Silver Bullet Supra, Beach Banana | M | in Arbeit |
 
 ### DST – Auslieferung
 
@@ -225,6 +231,9 @@ Zielwerte sind Vorschläge und werden in M1 bis M3 überprüft.
 | QUA-3 | Im Stillstand kaum Last: nur zeichnen, wenn sich etwas bewegt | M | offen |
 | QUA-4 | Keine Aussetzer im Ton, auch nicht bei Animationen | M | offen |
 | QUA-5 | Musikdateien werden niemals verändert | M | in Arbeit |
+| QUA-6 | Das Gerät erscheint erst, wenn Licht und Texturen geladen sind, nie schwarz | M | in Arbeit |
+| QUA-7 | Die Kassetten fallen erst, wenn alle sichtbaren fertig sind. Beim Schieben entsteht höchstens eine Kassette pro Bild | M | in Arbeit |
+| QUA-8 | Beim Zurücklegen bleibt dasselbe Modell auf dem Tisch, nur der Druck wechselt | M | in Arbeit |
 
 ---
 
@@ -392,3 +401,4 @@ kassettenkind/
 | 30.12.2026 | Neue Kassetten und Etiketten (REG-21, REG-22), Glasklar überarbeitet (MOD-14), Modell 3 (Neon) in erster Fassung, E-21 |
 | 30.12.2026 | Fehler behoben: Auf langsamen Rechnern blieb das Gerät leer, wenn die Kassette erst nach der Klappenanimation fertig geladen war. Die Klappe wartet jetzt |
 | 30.12.2026 | Raumlicht (MOD-15, E-22), Drehen überall mit rechts (FEN-5, REG-13), Hüllenanimation (REG-7), Milchglas-Kassetten (REG-21), Modelle 7 (Silber) und 8 (Gelb) in erster Fassung |
+| 30.12.2026 | Beschriftungen aller Geräte überarbeitet (MOD-16), Modellnamen und Rechtsklick-Menü (EIN-6), Sammlung mit Tischfarben, Vignette und neuem Suchfeld (REG-23 bis REG-26), flüssigerer Start (QUA-6 bis QUA-8) |

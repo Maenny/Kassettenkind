@@ -196,6 +196,36 @@ def tube(name, points, r, material, steps=8):
     return obj
 
 
+def lettering(name, text, font, width, height, at, material, turn=0, depth=0.06, bevel=0.018):
+    """Raised letters. `font` is a web font from node_modules, `width` and `height` the size of the whole word."""
+    from fontTools.ttLib import TTFont
+    ttf = os.path.join(tempfile.gettempdir(), f'kk_{name}.ttf')
+    f = TTFont(font)
+    f.flavor = None
+    f.save(ttf)
+    curve = bpy.data.curves.new(name, 'FONT')
+    curve.font = bpy.data.fonts.load(ttf)
+    curve.body, curve.extrude, curve.bevel_depth, curve.bevel_resolution, curve.resolution_u = text, depth / 2, bevel, 3, 5
+    curve.offset = -bevel * 0.8  # otherwise the rounding makes the letters fatter
+    o = bpy.data.objects.new(name, curve)
+    bpy.context.collection.objects.link(o)
+    bpy.context.view_layer.update()
+    mesh = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(o)
+    lo = Vector([min(v.co[i] for v in mesh.vertices) for i in range(3)])
+    hi = Vector([max(v.co[i] for v in mesh.vertices) for i in range(3)])
+    mesh.transform(Matrix.Translation(-(lo + hi) / 2))
+    mesh.transform(Matrix.Diagonal((width / (hi.x - lo.x), height / (hi.y - lo.y), 1, 1)))
+    mesh.transform(Matrix.Translation(Vector(at)) @ Matrix.Rotation(math.radians(turn), 4, 'Z'))
+    while mesh.uv_layers:  # its own ones would get in the way when baking
+        mesh.uv_layers.remove(mesh.uv_layers[0])
+    mesh.materials.clear()
+    mesh.materials.append(material)
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    return obj
+
+
 def gear(name, r, teeth, depth, at, material, tooth=0.09):
     points = []
     for i in range(teeth):

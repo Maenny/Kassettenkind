@@ -10,7 +10,7 @@ import roomUrl from './light/room.exr?url';
  */
 const LOOK = {
   player: { strength: 1.25, turn: [0.75, Math.PI / 2] },
-  table: { strength: 0.5, turn: [Math.PI / 2, 0] },
+  table: { strength: 0.55, turn: [2.3, -0.5] },
 } as const;
 const COLOR = 0.4; // the floor of the room is brown, which would make silver look like gold
 
@@ -27,6 +27,9 @@ async function load() {
   map.needsUpdate = true;
   return map;
 }
+
+/** Starts loading early, while other things are still being prepared. */
+export const fetchRoom = () => { (picture ??= load()).catch(() => {}); };
 
 export async function room(renderer: THREE.WebGLRenderer, scene: THREE.Scene, look: keyof typeof LOOK) {
   const map = await (picture ??= load());

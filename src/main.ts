@@ -8,10 +8,12 @@ import { MiniPlayer } from './platform/miniplayer';
 import { runTapesWindow, TapesWindow } from './platform/tapes';
 import { Player, type PlayerState } from './player/player';
 import { createDevice, MODELS, type ButtonId } from './scene/device';
+import { fetchRoom } from './scene/light';
 import { DeviceView, type ButtonPhase } from './scene/view';
 import { saveSettings, settings, store } from './settings';
 import { labelColors, type LabelColors } from './tapes/art';
 import type { LibraryState } from './tapes/browser';
+import { ModelMenu } from './ui/model-menu';
 import { SettingsPanel } from './ui/settings-panel';
 
 await loadFonts();
@@ -29,6 +31,7 @@ async function runPlayer() {
   message.setAttribute('role', 'alert');
 
   if (!(settings.model in MODELS)) settings.model = 'blue-silver';
+  fetchRoom();
   let device = await createDevice(settings.model);
   device.setVolume(settings.volume);
   device.setPressed('tone', settings.retro);
@@ -50,11 +53,12 @@ async function runPlayer() {
     onButton: button,
     onVolume: volume,
     onHover(id) { $('#device').title = (id && TIPS[id]) || ''; },
+    onMenu: (x, y) => menu.show(x, y),
     ...(isDesktop && {
       onMoveWindow: desktop.moveWindow,
       onMask: desktop.setMask,
       // The open panel covers the whole window and needs every click.
-      onCapture: (on: boolean) => desktop.setCapture(on || panel.open),
+      onCapture: (on: boolean) => desktop.setCapture(on || panel.open || menu.open),
     }),
   });
 
@@ -65,6 +69,7 @@ async function runPlayer() {
     onSettings() { saveSettings(); player.applySettings(); },
   });
   stage.append(panel.root, message);
+  const menu = new ModelMenu(stage, (id) => { settings.model = id; void changeModel(); }, (open) => { if (isDesktop) desktop.setCapture(open); });
 
   interface Collection { setAlbums(a: Album[], s: LibraryState): void; setCurrent(id: string): void; show(): void }
   const collection: Collection = isDesktop
@@ -79,6 +84,7 @@ async function runPlayer() {
       onInsert(album) { browser.show(false); void insert(album); },
       onChooseFolder: () => void chooseFolder(),
       onClose: () => browser.show(false),
+      backButton: true,
     });
     return {
       setAlbums: (a, s) => browser.setAlbums(a, s),
@@ -144,6 +150,7 @@ async function runPlayer() {
     saveSettings();
     const { model } = settings;
     const next = await createDevice(model).catch(() => null);
+    if (next) await view.prepare(next).catch(console.error);
     if (!next) { notify('This player could not be loaded.'); return; }
     if (model !== settings.model) { next.dispose(); return; } // another one was chosen meanwhile
     view.setDevice(next);
