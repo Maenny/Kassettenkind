@@ -297,7 +297,11 @@ function age(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number) 
  * cover and titled with a marker. Black shells carry a large label around the
  * dark panel, see-through shells only a strip above the reels.
  */
-export function label(album: { id: string; title: string }, px: number, side = '', colors?: LabelColors | null): HTMLCanvasElement {
+/** There is not more room than this on a cassette, whatever the size of the writing. */
+const LONGEST = 50;
+export const shorten = (text: string) => ([...text].length > LONGEST ? `${[...text].slice(0, LONGEST - 1).join('').trimEnd()}…` : text);
+
+export function label(album: { id: string; title: string; lines?: string[] }, px: number, side = '', colors?: LabelColors | null): HTMLCanvasElement {
   const seed = hash(`${album.id}/label`);
   const { main, second, accent } = colors ?? INKS[seed % INKS.length];
   const strip = !!styleOf(album).clear;
@@ -395,13 +399,12 @@ export function label(album: { id: string; title: string }, px: number, side = '
     left += box * 1.12;
   }
   ctx.fillStyle = on(ground);
-  const title = handwritten(album.title), mid = (left + right) / 2, max = right - left;
-  ctx.font = `${high * 0.92}px ${HAND_FONT}`;
-  if (ctx.measureText(title).width < max * 1.12) fit(ctx, title, HAND_FONT, high * 0.92, max, mid, top + high * 0.5);
-  else {
-    ctx.font = `${high * 0.56}px ${HAND_FONT}`;
-    const lines = wrap(ctx, title, max, 2);
-    lines.forEach((l, i) => fit(ctx, l, HAND_FONT, high * (lines.length > 1 ? 0.56 : 0.8), max, mid, top + high * (lines.length > 1 ? 0.25 + i * 0.5 : 0.5)));
+  const lines = (album.lines?.length ? album.lines : [album.title]).map((l) => handwritten(shorten(l)));
+  const mid = (left + right) / 2, max = right - left;
+  if (lines.length === 1) fit(ctx, lines[0], HAND_FONT, high * 0.86, max, mid, top + high * 0.5);
+  else { // between the lines of lined paper, clear of the window
+    fit(ctx, lines[0], HAND_FONT, high * 0.5, max, mid, h * (strip ? 0.12 : 0.187));
+    fit(ctx, lines[1], HAND_FONT, high * 0.62, max, mid, h * (strip ? 0.245 : 0.31));
   }
 
   if (!strip) { // room for the panel with reels and window

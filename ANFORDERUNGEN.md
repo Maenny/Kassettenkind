@@ -4,7 +4,7 @@ Lebendes Arbeitsdokument. Es gilt immer der Stand in dieser Datei.
 
 - **Stand:** 30.12.2026
 - **Phase:** M3, erstes Gerätemodell
-- **Nächster Schritt:** Rückmeldung zu Version 0.17. Die Webseite wartet, bis die Änderungen an der Sammlung fertig sind
+- **Nächster Schritt:** Vorschau der Webseite auf GitHub Pages, danach Rückmeldung zu Version 0.18
 - **Repository:** https://github.com/Maenny/Kassettenkind
 
 **Status:** `offen` · `in Arbeit` · `fertig` · `später`
@@ -174,7 +174,7 @@ Die Bibliothek ist eine Sammlung echter 3D-Kassetten, in der man stöbert. Sie i
 | REG-13 | Die nach vorne geholte Kassette lässt sich mit der rechten Maustaste drehen. Klick daneben oder Esc legt sie zurück | M | in Arbeit |
 | REG-14 | Rückseite der Hülle wie bei echten Kassetten: Die Kassette ist durch den klaren Kunststoff zu sehen, nur die schmale Lasche des Inlays liegt am Rücken an. Darauf stehen Strichcode und Trackliste. Bei gescannten Einlegern wird deren Lasche verwendet | M | in Arbeit |
 | REG-15 | Die gerade eingelegte Kassette fehlt in ihrer Hülle, nach dem Auswerfen kehrt sie zurück | S | offen |
-| REG-16 | Der Albumtitel steht wie mit Filzstift geschrieben auf dem Kassettenetikett. Lange Titel werden kleiner oder zweizeilig, Umlaute und ß funktionieren | M | in Arbeit |
+| REG-16 | Das Kassettenetikett ist wie mit Filzstift zweizeilig beschrieben: oben die Serie (bei Musik der Künstler), darunter der Titel. Lange Titel werden kleiner, ab mehr als 50 Zeichen mit „…“ gekürzt. Die Folgennummer steht nur dort, wenn der Titel fehlt. Umlaute und ß funktionieren | M | in Arbeit |
 | REG-17 | Kassetten mit gefundenem Cover haben eine Hülle, Kassetten ohne Cover liegen ohne Hülle auf dem Tisch, mit handschriftlichem Etikett | M | in Arbeit |
 | REG-18 | Scans echter Kassettencover erkennen (nur Front, Front mit Rücken, ganzer Einleger) und die Hülle komplett damit bedecken, ohne Logo. Gibt es mehrere Bilder, hat das echte Kassettencover Vorrang | M | in Arbeit |
 | REG-19 | Erscheint die Sammlung zum ersten Mal, fallen die Kassetten nacheinander von oben herein, der Reihe nach und schon in dem Muster, in dem sie auf dem Tisch liegen | S | in Arbeit |
@@ -240,6 +240,7 @@ Fester Bestandteil des Projekts, für alle, die nichts installieren wollen oder 
 | WEB-11 | Funktioniert unter Windows, macOS und Linux in aktuellen Desktop-Browsern | M | offen |
 | WEB-12 | Sammlung und Gerät teilen sich eine Szene, die Kassette fliegt sichtbar von der Hülle ins Gerät | S | offen |
 | WEB-13 | Eine Seite zum Scrollen: oben mittig das Gerät, darunter die Sammlung. Das Mausrad scrollt die Seite, gezoomt wird mit + und − oder Strg und Mausrad. EJECT führt zur Sammlung, eine gewählte Kassette zurück zum Gerät | M | in Arbeit |
+| WEB-14 | Vorschau auf GitHub Pages: https://maenny.github.io/Kassettenkind/. Sie wird bei jedem Zusammenführen in `main` neu veröffentlicht | M | in Arbeit |
 
 ### QUA – Qualität
 
@@ -319,6 +320,7 @@ kassettenkind/
 | E-23 | 30.12.2026 | Raumlicht ist die Lagerhalle („warehouse“), um 180° gedreht, in ihren echten Farben, für Gerät und Sammlung. Ersetzt die Halle aus E-22 | Auswahl aus der Vorschau |
 | E-24 | 30.12.2026 | Builds entstehen nur noch im Pull Request, nicht beim Zusammenführen | Beim Zusammenführen entstünde dasselbe Programm ein zweites Mal |
 | E-25 | 30.12.2026 | Datei- und Ordnernamen vor Metadaten | Nutzer benennen ihre Dateien bewusst, Metadaten sind oft falsch oder unvollständig |
+| E-26 | 30.12.2026 | Webseite schon vor der Beta als Vorschau online | Wunsch nach einer Vorschau zum Ausprobieren und Zeigen |
 
 ---
 
@@ -432,3 +434,4 @@ kassettenkind/
 | 30.12.2026 | Sammlung öffnet sofort (REG-32), Untergrund mit Kratzern (REG-33), Seite von Modell 9 überarbeitet: Buchse höher, Beschriftungen mittig (MOD-16) |
 | 30.12.2026 | Kapitelmarken (HSP-3), Bandweg (REG-34), Licht der Batterie-LED (EIN-5), Hilfe zweisprachig mit Covern und Dateinamen (EIN-9), Webseite neu aufgeteilt und Sammlung gemerkt (WEB-3, WEB-4, WEB-13). Fehler behoben: In kleinen Ordnern fehlte ein Cover trotz gleichen Namens |
 | 30.12.2026 | Namen vor Metadaten und einheitliches Format (BIB-3, BIB-11, E-25), Seriencover (BIB-12), Kassetten verschieben (REG-35), Sammlung aktualisieren (REG-36) |
+| 30.12.2026 | Etikett zweizeilig (REG-16), neue Einleitung der deutschen Hilfe (EIN-9), Vorschau der Webseite (WEB-14, E-26) |

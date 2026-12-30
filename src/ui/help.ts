@@ -67,9 +67,10 @@ const TEXTS: Record<Language, Text> = {
     name: 'Deutsch',
     title: 'So funktioniert Kassettenkind',
     close: 'Schließen',
-    intro: 'Ein „Kassettenkind“ gehört zu jener Generation, die in ihrer Jugend mit Begeisterung Hörspiele und Mixtapes gehört hat – '
-      + 'auf kleinen, batteriebetriebenen Geräten für Kassetten. Ich selbst erinnere mich sehr gern an diese tragbaren Player aus Plastik und wollte dieses Erlebnis '
-      + 'zurück in die digitale Welt holen. So funktioniert es:',
+    intro: '„Kassettenkind“ steht für eine Generation, die in ihrer Jugend mit Begeisterung Hörspiele und Mixtapes gehört hat – auf kleinen, batteriebetriebenen Geräten aus buntem Plastik. '
+      + 'Ich selbst erinnere mich sehr gern daran zurück; das Hörspielhören hatte damals eine taktile Komponente, die mir heutzutage manchmal abgeht. '
+      + 'Warum also nicht dieses Erlebnis - zumindest in Teilen - zurück in die digitale Welt holen? '
+      + "Und wer damals lieber alte Madonna-Tapes als 'Masters Of The Universe' gehört hat, kann den Player natürlich auch für Musik benutzen.",
     topics: [
       ['Eine Kassette aussuchen', [
         'Drücke EJECT. Beim ersten Mal wählst du den Ordner mit deinen Hörspielen, Podcasts oder deiner Musik. Jedes Album darin wird zu einer Kassette. Deine Dateien bleiben auf deinem Computer.',

@@ -35,6 +35,8 @@ export interface Album {
   id: string;
   title: string;
   artist: string;
+  /** Written on the cassette: series or artist above, title below. Only the title if there is nothing to go above it. */
+  lines: string[];
   tracks: Track[];
   /** The same for all releases of a series. */
   series: string;
