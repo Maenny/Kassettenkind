@@ -4,7 +4,7 @@ Lebendes Arbeitsdokument. Es gilt immer der Stand in dieser Datei.
 
 - **Stand:** 29.12.2026
 - **Phase:** M3, erstes Gerätemodell
-- **Nächster Schritt:** Rückmeldung zu Version 0.12, danach offen: Modell 2, 5 und 6 oder Kapitelmarken
+- **Nächster Schritt:** Rückmeldung zu Version 0.15, danach Kapitelmarken (HSP-3)
 - **Repository:** https://github.com/Maenny/Kassettenkind
 
 **Status:** `offen` · `in Arbeit` · `fertig` · `später`
@@ -188,6 +188,8 @@ Die Bibliothek ist eine Sammlung echter 3D-Kassetten, in der man stöbert. Sie i
 | REG-29 | Das Cover sitzt auf der Front mit gleichem Rand links und rechts, zum Papier und zur Hülle. Das Papier liegt dicht an den Innenwänden der Hülle | M | in Arbeit |
 | REG-30 | In der Einzelansicht haben Kassetten mit und ohne Hülle denselben Maßstab | M | in Arbeit |
 | REG-31 | Beim Laden dreht sich eine stilisierte Kassette, darunter „loading your library ...“. Sie bleibt, bis die erste Kassette fällt | M | in Arbeit |
+| REG-32 | Die Sammlung öffnet sofort: Ihr Fenster entsteht einmal unsichtbar nach dem Programmstart, Schließen blendet es nur aus. Fertige Einleger und Etikettenfarben werden in einer Datenbank (IndexedDB) gespeichert und nur neu gemacht, wenn sich Dateien, Titel oder die Programmversion ändern | M | in Arbeit |
+| REG-33 | Der farbige Untergrund zeigt feine Kratzer, abgenutzte Stellen und leichte Flecken, in jeder Farbe und ohne sichtbare Wiederholung | S | in Arbeit |
 
 ### EIN – Einstellungen
 
@@ -420,3 +422,4 @@ kassettenkind/
 | 30.12.2026 | Fünf Inlay-Layouts und Serienerkennung (REG-27, REG-28), neues Raumlicht (E-23), Einstellungen (EIN-7, EIN-8). Fehler behoben: Kassetten-Scans neben einem anderen Cover fehlten im Sammlungsfenster des Programms |
 | 30.12.2026 | Hülle mit leuchtenden Kanten und Lampen neben den Covern (REG-26), zentrierte Cover (REG-29), gleicher Maßstab (REG-30), Ladeanimation (REG-31), Einlegen, Modellwechsel und Tasten (MOD-17 bis MOD-19), Layout 5 überarbeitet, E-24 |
 | 30.12.2026 | Modell 9 (Weiß), Größen S bis XL (FEN-6, EIN-6), Hilfe über das Schild (EIN-9), durchsichtige Kassetten aufgewertet (REG-21), Inlay dicht an der Hülle (REG-29), CrO₂ neu abgestimmt (SND-5, SND-8) |
+| 30.12.2026 | Sammlung öffnet sofort (REG-32), Untergrund mit Kratzern (REG-33), Seite von Modell 9 überarbeitet: Buchse höher, Beschriftungen mittig (MOD-16) |

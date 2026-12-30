@@ -13,6 +13,7 @@ import { DeviceView, type ButtonPhase } from './scene/view';
 import { saveSettings, settings, store, type Size } from './settings';
 import { labelColors, type LabelColors } from './tapes/art';
 import type { LibraryState } from './tapes/browser';
+import { keptInks } from './tapes/prints';
 import { HelpPanel } from './ui/help';
 import { PlayerMenu } from './ui/player-menu';
 import { SettingsPanel } from './ui/settings-panel';
@@ -106,7 +107,7 @@ async function runPlayer() {
     desktop.setSize(Math.round(WINDOW * Math.max(1, k)));
   }
 
-  interface Collection { setAlbums(a: Album[], s: LibraryState): void; setCurrent(id: string): void; show(): void }
+  interface Collection { setAlbums(a: Album[], s: LibraryState): void; setCurrent(id: string): void; show(): void; prepare?(): void }
   const collection: Collection = isDesktop
     ? new TapesWindow((id) => { const a = albums.find((x) => x.id === id); if (a) void insert(a); }, () => void chooseFolder())
     : await webCollection();
@@ -149,6 +150,8 @@ async function runPlayer() {
   const inks = new Map<string, LabelColors | null>();
   async function mixInks(album: Album) {
     if (inks.has(album.id)) return;
+    const kept = await keptInks(album);
+    if (kept !== undefined) { inks.set(album.id, kept); return; }
     const cover = await loadCover(album).catch(() => null);
     inks.set(album.id, cover && labelColors(cover.image));
     cover?.image.close();
@@ -289,12 +292,15 @@ async function runPlayer() {
   // ---- Library ----
 
   let albums: Album[] = [];
+  let prepared = false;
   let folder = '';
   let reading = 0;
 
   function setAlbums(list: Album[], s: LibraryState) {
     albums = list;
     collection.setAlbums(list, s);
+    // Once the player stands, the collection gets ready in the background.
+    if (list.length && !prepared) { prepared = true; setTimeout(() => collection.prepare?.(), 1200); }
     panel.setFolder(folder, s === 'locked');
   }
 
