@@ -1,5 +1,6 @@
 import { fold, likeness, LIKELY, pair, parseName, weigher, type Name } from './match';
-import { baseName, dirName, naturalCompare, parseDisc, parseFileName, parseFolderName, type NameInfo } from './names';
+import { asSeries, displayName, parseEpisode, same, telling, withoutSeries, type Episode } from './naming';
+import { baseName, dirName, naturalCompare, parseDisc, parseFileName, parseFolderName } from './names';
 import { nameSeries } from './series';
 import type { Album, FileEntry, Tags, Track } from './types';
 
@@ -62,9 +63,11 @@ export function buildAlbums(files: FileEntry[], tags: Map<string, Tags> = new Ma
     for (const r of releases) found.push(makeAlbum(key, r, releases.length > 1, tags));
   }
   assignCovers(folders, found);
-  const albums = found.map((f) => f.album);
-  nameSeries(albums);
-  return albums.sort((a, b) => naturalCompare(a.artist, b.artist) || compareInside(a, b));
+  nameEpisodes(found);
+  nameSeries(found.map((f) => f.album));
+  const lead = (f: Found) => (f.episode?.number !== undefined && f.episode.series) || f.album.artist;
+  const count = (f: Found) => (f.episode?.season ?? 0) * 10000 + (f.episode?.number ?? 0);
+  return found.sort((a, b) => naturalCompare(lead(a), lead(b)) || count(a) - count(b) || compareInside(a.album, b.album)).map((f) => f.album);
 }
 
 // ---- Which files form a cassette? -------------------------------------------
@@ -144,8 +147,9 @@ function splitFolder(key: string, audio: Entry[], images: FileEntry[], tags: Map
     }));
   }
 
-  // Pictures named after files. Bare numbers do not count: booklet pages are often called 1.jpg, 2.jpg.
-  const pictures = images.filter((i) => !isExtra(i)).map((i) => parseName(withoutExtension(i.path))).filter((n) => n.words.length);
+  // Pictures named after files. Bare numbers only count with three digits, like 012.jpg:
+  // booklet pages are often called 1.jpg, 2.jpg.
+  const pictures = images.filter((i) => !isExtra(i)).map((i) => withoutExtension(i.path)).filter((n) => /^\d{3}$/.test(n) || parseName(n).words.length).map(parseName);
   const matches = pair(stems.map((s) => parseName(s.stem)), pictures);
   if (matches.size >= 2 && matches.size >= Math.min(stems.length, pictures.length) * 0.5) return stems;
   return whole;
@@ -153,16 +157,24 @@ function splitFolder(key: string, audio: Entry[], images: FileEntry[], tags: Map
 
 // ---- What is it called? -------------------------------------------------------
 
-interface Found { album: Album; folder: string; name: Name; alone: boolean }
+interface Found {
+  album: Album;
+  folder: string;
+  /** For finding the cover. */
+  name: Name;
+  /** The only release in its folder. */
+  alone: boolean;
+  /** Name of the recording if its files are named after it. Otherwise they are named after tracks and the folder counts. */
+  own: string;
+  tags: { title?: string; album?: string; artist?: string; track?: number; duration: number };
+  /** Set when the release has a number in a series. */
+  episode?: Episode;
+}
 
-/** Tag titles such as "Track 01" say less than the file name. */
-const EMPTY_TITLE = /^(?:track|titel|title|spur|audio|teil|part|kapitel|chapter)?[\s\-_.]*\d*$/i;
-const useful = (title?: string) => (title && !EMPTY_TITLE.test(title) ? title : undefined);
-
-/** Keeps the episode number visible when a single file becomes a cassette. */
-const numberedTitle = (n: NameInfo) =>
-  (n.number === undefined || /\d/.test(n.title) ? n.title : `${String(n.number).padStart(2, '0')} - ${n.title}`);
-
+/**
+ * Names are what the user has chosen, so they count more than tags. Tags fill
+ * in what the names do not say.
+ */
 function makeAlbum(key: string, { suffix, stem, entries }: Release, shared: boolean, tags: Map<string, Tags>): Found {
   const fromTags = entries.map(({ file }) => tags.get(file.path));
   const names = entries.map(({ file }) => parseFileName(file.path));
@@ -170,30 +182,117 @@ function makeAlbum(key: string, { suffix, stem, entries }: Release, shared: bool
 
   const tracks: Track[] = entries.map(({ file, disc }, i) => ({
     file,
-    title: useful(fromTags[i]?.title) || names[i].title,
-    disc: disc || fromTags[i]?.disc || names[i].disc || 1,
-    number: fromTags[i]?.track || names[i].number || 0,
+    title: telling(names[i].title) || telling(fromTags[i]?.title) || names[i].title,
+    disc: disc || names[i].disc || fromTags[i]?.disc || 1,
+    number: names[i].number || fromTags[i]?.track || 0,
+    chapters: fromTags[i]?.chapters,
   }));
   tracks.sort((a, b) => a.disc - b.disc || a.number - b.number || naturalCompare(a.file.path, b.file.path));
 
   const tagAlbum = mostCommon(fromTags.map((t) => t?.album));
   const tagArtist = mostCommon(fromTags.map((t) => t?.albumArtist)) ?? mostCommon(fromTags.map((t) => t?.artist));
   const album = tagAlbum && (parseDisc(tagAlbum)?.rest || tagAlbum);
-  const own = stem ? parseFileName(`${stem}.x`) : null;
-  const title = own
-    ? (entries.length === 1 && useful(fromTags[0]?.title)) || numberedTitle(own)
-    : album || mostCommon(names.map((n) => n.album)) || folderInfo.title || 'Loose tracks';
-  const artist = tagArtist || own?.artist || folderInfo.artist || (own && shared && folderInfo.title)
-    || mostCommon(names.map((n) => n.artist)) || '';
+  const single = entries.length === 1;
+  const tagTitle = single ? telling(fromTags[0]?.title) : undefined;
 
-  // For finding the cover. File names of a whole album count tracks, so only single recordings use them.
-  const text = own ? `${stem} ${title}` : shared ? title : `${baseName(key)} ${title}`;
+  const fileName = single ? withoutExtension(entries[0].file.path) : '';
+  const whole = single ? parseEpisode(fileName) : {};
+  const byFile = !!stem || (single && (key === '' || suffix.startsWith('album:') || !!(whole.series && whole.title && whole.number !== undefined && !whole.weak)));
+  const own = byFile && (single ? telling(fileName) : stem) || '';
+  const info = own ? parseFileName(`${stem || fileName}.x`) : null;
+
+  const title = info
+    ? telling(info.title) || tagTitle || info.title
+    : suffix.startsWith('album:') ? album!
+      : asSeries(folderInfo.title) || mostCommon(names.map((n) => n.album)) || album || tagTitle || folderInfo.title || names[0].title;
+  const artist = info?.artist || (!info && !suffix && folderInfo.artist) || tagArtist || folderInfo.artist
+    || (info && shared && asSeries(folderInfo.title)) || mostCommon(names.map((n) => n.artist)) || '';
+
+  // File names of a whole album count tracks, so only single recordings use them.
+  const text = own ? `${stem || fileName} ${tagTitle ?? ''}` : shared ? title : `${baseName(key)} ${title}`;
   return {
     album: { id: suffix ? `${key}#${suffix}` : key || '#', title, artist, tracks, series: '', cover: null, coverIsGuess: false, alternates: [] },
     folder: key,
     name: parseName(text),
     alone: !shared,
+    own,
+    tags: { title: tagTitle, album, artist: tagArtist, track: fromTags[0]?.track, duration: single ? fromTags[0]?.duration ?? 0 : 0 },
   };
+}
+
+/** Pictures often say of what kind they are. */
+const PICTURE_WORD = /[\s_\-–(\[]*\b(?:front ?cover|covers?|front|mc|kassette|cassette|tape|scan|hq|hd)\b[)\]]*/gi;
+
+/**
+ * Gathers series, number and title of every episode from file name, folder,
+ * picture and tags, in this order, and names it `Series - 01 - Title`.
+ */
+function nameEpisodes(found: Found[]) {
+  const sources = found.map((f) => {
+    const cover = f.album.cover && !f.album.coverIsGuess ? parseEpisode(withoutExtension(f.album.cover.path).replace(PICTURE_WORD, ' ')) : {};
+    return {
+      f,
+      name: f.own ? parseEpisode(f.own) : f.album.id.includes('#album:') || !f.folder ? {} : parseEpisode(baseName(f.folder)),
+      // "Der Turm 2.jpg" is a second picture, "Erdsee 02 - Der Turm.jpg" names an episode.
+      cover: cover.title && cover.number !== undefined ? cover : {},
+      tags: [f.tags.album, f.tags.title].map((t) => parseEpisode(t ?? '')),
+    };
+  });
+
+  // A name such as "Blink 182 - Title" is a series only if there are other numbers, or a folder of that name.
+  const numbers = new Map<string, Set<number>>();
+  for (const { name, cover, tags } of sources) for (const e of [name, cover, ...tags]) {
+    if (!e.series || e.number === undefined) continue;
+    const k = fold(e.series);
+    numbers.set(k, (numbers.get(k) ?? new Set()).add(e.number));
+  }
+  const above = (f: Found) => (f.own ? f.folder : dirName(f.folder)).split('/').map((d) => asSeries(parseFolderName(d).title));
+  const sure = (e: Episode, f: Found) => e.number !== undefined
+    && (!e.weak || (!!e.series && ((numbers.get(fold(e.series))?.size ?? 0) > 1 || above(f).some((d) => same(d, e.series)))));
+
+  // Tags of long recordings that share one album count its episodes.
+  const together = new Map<string, Found[]>();
+  for (const f of found) {
+    if (!f.own || f.alone || !f.folder || !f.tags.album || !f.tags.track || f.tags.duration < 15 * 60) continue;
+    const k = `${f.folder}\n${fold(f.tags.album)}`;
+    together.set(k, [...(together.get(k) ?? []), f]);
+  }
+  const counted = new Set([...together.values()].filter((l) => l.length > 1 && new Set(l.map((f) => f.tags.track)).size === l.length).flat());
+
+  const leads = new Map<string, number>(); // "01 - Erdsee - Title"
+  const leadOf = (e: Episode) => e.title?.match(/^(.+?)\s+[-–—]\s+\S/)?.[1];
+  for (const { name } of sources) { const l = leadOf(name); if (l) leads.set(fold(l), (leads.get(fold(l)) ?? 0) + 1); }
+
+  for (const { f, name, cover, tags } of sources) {
+    const numbered = [name, cover, ...tags].find((e) => sure(e, f));
+    const number = numbered?.number ?? (counted.has(f) ? f.tags.track : undefined);
+    if (number === undefined) continue;
+    const mine = sure(name, f) ? name : { title: telling(f.own ? f.album.title : parseFolderName(baseName(f.folder)).title) };
+    const parent = f.alone && f.own ? undefined : above(f).at(-1);
+    const lead = leadOf(mine);
+    const series = ('series' in mine ? mine.series : undefined)
+      ?? (lead && (same(lead, parent) || (leads.get(fold(lead)) ?? 0) > 1) ? lead : undefined)
+      ?? (sure(name, f) || !f.album.artist || !f.own || !parseFileName(`${f.own}.x`).artist ? undefined : f.album.artist)
+      ?? cover.series ?? parent
+      ?? tags.find((e) => sure(e, f))?.series
+      ?? (counted.has(f) ? asSeries(f.tags.album) : undefined)
+      ?? lead ?? asSeries(f.tags.artist?.replace(/[\s\d]+$/, ''));
+    const title = [mine.title, cover.title, ...tags.map((e) => e.title).reverse()]
+      .map((t) => withoutSeries(t, series)).find((t) => t && !same(t, series));
+    f.episode = { series, title, number, season: numbered?.season, digits: numbered?.digits };
+  }
+
+  const digits = new Map<string, number>();
+  const keyOf = (e: Episode) => fold(e.series ?? '');
+  for (const { episode: e } of found) if (e) digits.set(keyOf(e), Math.max(2, digits.get(keyOf(e)) ?? 0, e.digits ?? 0, String(e.number).length));
+  for (const f of found) {
+    const e = f.episode;
+    if (!e) continue;
+    f.album.title = displayName(e, digits.get(keyOf(e)));
+    // The name of the series is not repeated as artist.
+    const artist = asSeries(f.tags.artist) ?? '';
+    f.album.artist = !artist || fold(f.album.title).includes(fold(artist)) || fold(artist).includes(fold(e.series ?? '-')) ? '' : artist;
+  }
 }
 
 /** Episodes from one folder follow their file names, because tags often lack the number. */
@@ -215,8 +314,9 @@ function assignCovers(folders: Map<string, Folder>, found: Found[]) {
   for (const f of found) inFolder.set(f.folder, [...(inFolder.get(f.folder) ?? []), f]);
   const left = new Map<string, FileEntry[]>();
 
-  for (const [key, { images }] of folders) {
+  for (const [key, folder] of folders) {
     const albums = inFolder.get(key) ?? [];
+    let { images } = folder;
     if (!images.length) continue;
     if (albums.length === 1) {
       const [a] = albums;
@@ -226,8 +326,13 @@ function assignCovers(folders: Map<string, Folder>, found: Found[]) {
       left.set(key, []);
       continue;
     }
+    const forAll = seriesPictures(albums, images, key);
+    images = images.filter((i) => !forAll.has(i));
     const named = images.filter((i) => !isGeneric(i) && !isExtra(i));
     left.set(key, match(albums, named));
+    for (const [picture, episodes] of forAll) {
+      for (const a of episodes) if (!a.album.cover) Object.assign(a.album, { cover: picture, coverIsGuess: true });
+    }
     // One cassette and one picture remain: they most likely belong together.
     const open = albums.filter((a) => !a.album.cover);
     const rest = left.get(key)!;
@@ -245,8 +350,41 @@ function assignCovers(folders: Map<string, Folder>, found: Found[]) {
   for (const [key, images] of [...left].sort((a, b) => b[0].length - a[0].length)) {
     if (!images.length) continue;
     const below = found.filter((f) => (!f.album.cover || f.album.coverIsGuess) && f.folder !== key && (key === '' || f.folder.startsWith(`${key}/`)));
-    if (below.length) match(below, images);
+    if (!below.length) continue;
+    const forAll = seriesPictures(below, images, key);
+    match(below, images.filter((i) => !forAll.has(i)));
+    for (const [picture, episodes] of forAll) {
+      for (const a of episodes) if (!a.album.cover) Object.assign(a.album, { cover: picture, coverIsGuess: true });
+    }
   }
+
+  // Series/cover.jpg above Series/01 - Title/: only directly above, and not in folders for everything.
+  for (const f of found) {
+    const above = dirName(f.folder);
+    if (f.album.cover || !above || !asSeries(baseName(above))) continue;
+    const general = folders.get(above)?.images.find(isGeneric);
+    if (general && parseEpisode(baseName(f.folder)).number !== undefined) Object.assign(f.album, { cover: general, coverIsGuess: true });
+  }
+}
+
+/**
+ * `Erdsee.jpg` beside `Erdsee - 01 - …`, `Erdsee - 02 - …` belongs to all of
+ * them: its name is found in several releases and says nothing about one alone.
+ */
+function seriesPictures(albums: Found[], images: FileEntry[], key: string): Map<FileEntry, Found[]> {
+  const folderName = fold(parseFolderName(baseName(key)).title);
+  const result = new Map<FileEntry, Found[]>();
+  for (const i of images) {
+    if (isGeneric(i) || isExtra(i)) continue;
+    const { words, number } = parseName(withoutExtension(i.path));
+    if (!words.length || number !== undefined) continue;
+    if (albums.some((a) => a.name.number === undefined && a.name.words.join() === words.join())) continue; // a release of exactly this name
+    const named = albums.filter((a) => words.every((w, n) => a.name.words[n] === w));
+    // Episodes may leave out the name of the series when their folder has it.
+    const episodes = named.length > 1 ? named : fold(parseName(folderName).words.join(' ')) === words.join(' ') ? albums : [];
+    if (episodes.length > 1) result.set(i, episodes);
+  }
+  return result;
 }
 
 /** Gives every album its most likely picture and returns the pictures nobody took. */

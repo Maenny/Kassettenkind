@@ -27,15 +27,18 @@ export class TapesWindow {
   private state: LibraryState = 'none';
   private current = '';
 
-  constructor(onInsert: (id: string) => void, onChooseFolder: () => void) {
+  constructor(onInsert: (id: string) => void, onChooseFolder: () => void, onUpdate: () => void) {
     void listen('tapes-ready', () => this.send());
     void listen<string>('tapes-insert', (e) => onInsert(e.payload));
     void listen('tapes-choose-folder', () => onChooseFolder());
+    void listen('tapes-update', () => onUpdate());
   }
 
   setAlbums(albums: Album[], state: LibraryState) { this.albums = albums; this.state = state; this.send(); }
   setCurrent(id: string) { this.current = id; void emitTo('tapes', 'tapes-current', id); }
   show() { void invoke('show_tapes'); }
+  /** Opens the window hidden and lets it get everything ready, so that it appears at once later. */
+  prepare() { void invoke('prepare_tapes'); }
 
   private send() {
     void emitTo('tapes', 'tapes-albums', { albums: this.albums.map(pack), state: this.state, current: this.current } satisfies Shipment);
@@ -49,16 +52,19 @@ export async function runTapesWindow() {
   container.className = 'whole';
   document.body.replaceChildren(container);
   const browser = new TapeBrowser(container, {
-    onInsert(album) { void emitTo('main', 'tapes-insert', album.id); void invoke('hide_tapes'); },
+    onInsert(album) { browser.show(false); void emitTo('main', 'tapes-insert', album.id); void invoke('hide_tapes'); },
     onChooseFolder: () => void emitTo('main', 'tapes-choose-folder'),
+    onUpdate: () => void emitTo('main', 'tapes-update'),
     onClose: () => void invoke('hide_tapes'), // Esc
   });
   browser.setAlbums([], 'reading'); // the real state arrives a moment later
-  browser.show(true);
+  // It is made hidden and says itself when it is shown or put away.
+  await listen<boolean>('tapes-visible', (e) => { if (e.payload !== browser.open) browser.show(e.payload, true); });
   await listen<Shipment>('tapes-albums', ({ payload }) => {
     browser.setCurrent(payload.current);
     browser.setAlbums((payload.albums as Packed[]).map(unpack), payload.state);
   });
   await listen<string>('tapes-current', (e) => browser.setCurrent(e.payload));
   await emitTo('main', 'tapes-ready');
+  if (!browser.open && (await invoke<boolean>('tapes_visible'))) browser.show(true, true);
 }

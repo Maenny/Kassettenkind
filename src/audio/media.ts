@@ -1,5 +1,6 @@
 import { ALL_FORMATS, AudioBufferSink, CustomSource, Input, type InputAudioTrack } from 'mediabunny';
 import type { FileEntry, Tags } from '../library/types';
+import { readChapters } from './chapters';
 
 function open(file: FileEntry): Input {
   return new Input({
@@ -34,9 +35,10 @@ export async function readTags(file: FileEntry): Promise<Tags> {
   try {
     const t = await input.getMetadataTags();
     const duration = await input.getDurationFromMetadata().catch(() => null);
+    const chapters = await readChapters(file, t.raw).catch(() => []);
     return {
       title: t.title?.trim(), artist: t.artist?.trim(), album: t.album?.trim(), albumArtist: t.albumArtist?.trim(),
-      track: t.trackNumber, disc: t.discNumber, duration: duration ?? undefined,
+      track: t.trackNumber, disc: t.discNumber, duration: duration ?? undefined, chapters: chapters.length ? chapters : undefined,
     };
   } finally {
     input.dispose();

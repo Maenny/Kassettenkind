@@ -46,12 +46,13 @@ function alike(a: string, b: string): boolean {
 
 /**
  * Words found in nearly every name, such as the name of the series, say little
- * about which episode is meant. Rare words decide.
+ * about which episode is meant. Rare words decide. Twice is not nearly every:
+ * that is how often the words of one release and its own picture appear.
  */
 export function weigher(names: Name[]): (word: string) => number {
   const count = new Map<string, number>();
   for (const n of names) for (const w of n.words) count.set(w, (count.get(w) ?? 0) + 1);
-  return (w) => (FILLER.has(w) ? 0.15 : 1) * (names.length > 2 && (count.get(w) ?? 0) > names.length * 0.5 ? 0.12 : 1);
+  return (w) => (FILLER.has(w) ? 0.15 : 1) * ((count.get(w) ?? 0) > Math.max(2, names.length * 0.5) ? 0.12 : 1);
 }
 
 /** 0 means nothing in common, 1 and more a certain match. The more words agree, the higher. */

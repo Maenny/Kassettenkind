@@ -1,5 +1,5 @@
 import { loadFonts } from './fonts';
-import { collect } from './library/collection';
+import { collect, recall } from './library/collection';
 import { loadCover } from './library/cover';
 import type { Album } from './library/types';
 import { desktop, isDesktop } from './platform/desktop';
@@ -13,6 +13,7 @@ import { DeviceView, type ButtonPhase } from './scene/view';
 import { saveSettings, settings, store, type Size } from './settings';
 import { labelColors, type LabelColors } from './tapes/art';
 import type { LibraryState } from './tapes/browser';
+import { keptInks } from './tapes/prints';
 import { HelpPanel } from './ui/help';
 import { PlayerMenu } from './ui/player-menu';
 import { SettingsPanel } from './ui/settings-panel';
@@ -29,6 +30,7 @@ if (isDesktop && location.hash === '#tapes') await runTapesWindow();
 else await runPlayer();
 
 async function runPlayer() {
+  if (!isDesktop) document.body.classList.add('web');
   const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
   const stage = $('#stage');
   const popout = $<HTMLButtonElement>('#popout');
@@ -62,6 +64,7 @@ async function runPlayer() {
     onVolume: volume,
     onHover(id) { $('#device').title = (id && TIPS[id]) || ''; },
     onMenu: (x, y) => menu.show(x, y),
+    wheelAnywhere: () => isDesktop || popped,
     ...(isDesktop && {
       onMoveWindow: desktop.moveWindow,
       onMask: (w: number, h: number, solid: Uint8Array) => desktop.setMask(w, h, solid, Math.min(1, SIZES[settings.size])),
@@ -106,26 +109,33 @@ async function runPlayer() {
     desktop.setSize(Math.round(WINDOW * Math.max(1, k)));
   }
 
-  interface Collection { setAlbums(a: Album[], s: LibraryState): void; setCurrent(id: string): void; show(): void }
+  interface Collection { setAlbums(a: Album[], s: LibraryState): void; setCurrent(id: string): void; show(): void; prepare?(): void }
   const collection: Collection = isDesktop
-    ? new TapesWindow((id) => { const a = albums.find((x) => x.id === id); if (a) void insert(a); }, () => void chooseFolder())
+    ? new TapesWindow((id) => { const a = albums.find((x) => x.id === id); if (a) void insert(a); }, () => void chooseFolder(), () => void updateLibrary())
     : await webCollection();
+
+  function gently(): ScrollBehavior { return matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'; }
+  function toTop() { window.scrollTo({ top: 0, behavior: gently() }); }
 
   async function webCollection(): Promise<Collection> {
     const { TapeBrowser } = await import('./tapes/browser');
     const place = Object.assign(document.createElement('div'), { id: 'tapes' });
     document.body.append(place);
     const browser = new TapeBrowser(place, {
-      onInsert(album) { browser.show(false); void insert(album); },
+      onTake(album) { if (locked) { wanted = album.id; opening ??= chooseFolder().finally(() => { opening = null; }); } },
+      onInsert(album) { toTop(); void insert(album); },
       onChooseFolder: () => void chooseFolder(),
-      onClose: () => browser.show(false),
-      backButton: true,
+      onUpdate: () => void updateLibrary(),
+      onClose: toTop,
+      embedded: true,
     });
+    // It draws only while it can be seen. Before that it gets ready quietly.
+    new IntersectionObserver(([e]) => { if (e.isIntersecting !== browser.open) browser.show(e.isIntersecting, true); }, { threshold: 0.12 }).observe(place);
     return {
       setAlbums: (a, s) => browser.setAlbums(a, s),
       setCurrent: (id) => browser.setCurrent(id),
       show() {
-        browser.show(true);
+        place.scrollIntoView({ behavior: gently(), block: 'start' });
         if (popped) notify('Choose a cassette in the browser tab.');
       },
     };
@@ -149,6 +159,8 @@ async function runPlayer() {
   const inks = new Map<string, LabelColors | null>();
   async function mixInks(album: Album) {
     if (inks.has(album.id)) return;
+    const kept = await keptInks(album);
+    if (kept !== undefined) { inks.set(album.id, kept); return; }
     const cover = await loadCover(album).catch(() => null);
     inks.set(album.id, cover && labelColors(cover.image));
     cover?.image.close();
@@ -177,7 +189,7 @@ async function runPlayer() {
 
   function caption() {
     if (popped) hint.textContent = 'Keep this tab open while the mini player is running.';
-    else if (!state?.album) hint.textContent = 'Press EJECT to choose a cassette. Turn the player with the right mouse button, double-click to reset.';
+    else if (!state?.album) hint.textContent = 'Press EJECT or scroll down to choose a cassette. Turn the player with the right mouse button, double-click to reset.';
     else hint.textContent = [state.sides > 1 && `Side ${'AB'[state.side]}`, state.track, clock(state.pos)].filter(Boolean).join(' · ');
   }
 
@@ -272,7 +284,13 @@ async function runPlayer() {
   const door = () => player.sound('door');
   device.onDoor = door;
   let wanted = '';
-  async function insert(album: Album) {
+  /** Runs while the browser asks for the folder of last time. */
+  let opening: Promise<void> | null = null;
+  async function insert(chosen: Album) {
+    if (opening) await opening;
+    // After opening the folder the same album comes with files that can be read.
+    const album = albums.find((a) => a.id === chosen.id) ?? chosen;
+    if (locked) { wanted = ''; notify('Your browser needs your permission to open the folder again.'); return; }
     if (player.current?.id === album.id) { player.play(); return; }
     wanted = album.id;
     await mixInks(album);
@@ -289,16 +307,19 @@ async function runPlayer() {
   // ---- Library ----
 
   let albums: Album[] = [];
+  let prepared = false;
   let folder = '';
   let reading = 0;
 
   function setAlbums(list: Album[], s: LibraryState) {
     albums = list;
     collection.setAlbums(list, s);
+    // Once the player stands, the collection gets ready in the background.
+    if (list.length && !prepared) { prepared = true; setTimeout(() => collection.prepare?.(), 1200); }
     panel.setFolder(folder, s === 'locked');
   }
 
-  async function use(library: Library) {
+  async function use(library: Library, whole = false) {
     const token = ++reading;
     folder = library.name;
     let restored = false;
@@ -308,15 +329,19 @@ async function runPlayer() {
       // Put last time's cassette back in, but do not start the sound.
       const last = !restored && !player.current && albums.find((a) => a.id === store.get('last', ''));
       if (last) { restored = true; void mixInks(last).then(() => { if (!player.current && !wanted) void player.load(last); }); }
-    }, () => token !== reading);
+    }, () => token !== reading, whole);
   }
 
   let locked = false;
   async function chooseFolder() {
     try {
-      const library = locked ? await libraryAccess.unlock() : await libraryAccess.choose();
-      locked = false;
-      if (library) { setAlbums([], 'reading'); await use(library); }
+      const again = locked;
+      const library = again ? await libraryAccess.unlock() : await libraryAccess.choose();
+      if (library) {
+        locked = false;
+        if (!again) setAlbums([], 'reading');
+        void use(library).catch(console.error);
+      }
       else if (!albums.length) setAlbums([], 'none');
     } catch (e) {
       console.error(e);
@@ -324,24 +349,34 @@ async function runPlayer() {
     }
   }
 
+  /** Finds what was added, removed or changed in the folder since it was read. */
+  async function updateLibrary() {
+    const token = ++reading;
+    const library = await libraryAccess.unlock().catch((e) => { console.error(e); return null; });
+    if (token !== reading) return; // another folder was chosen meanwhile
+    if (!library) { setAlbums(albums, 'failed'); return; }
+    inks.clear();
+    void use(library, true).catch(console.error);
+  }
+
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { openPanel(false); openHelp(false); return; }
-    if (panel.open || help.open || e.target instanceof HTMLButtonElement || document.querySelector('#tapes > .tapes:not([hidden])')) return;
+    if (panel.open || help.open || e.target instanceof HTMLButtonElement || (e.target as Element).closest?.('.tapes')) return;
     const action: Record<string, () => void> = {
       ' ': () => (state?.transport === 'play' ? player.stop() : player.play()),
       ArrowRight: () => player.skip(1),
       ArrowLeft: () => player.skip(-1),
-      ArrowUp: () => volume(0.05),
-      ArrowDown: () => volume(-0.05),
+      // On the website these scroll the page.
+      ...(isDesktop && { ArrowUp: () => volume(0.05), ArrowDown: () => volume(-0.05) }),
     };
     if (action[e.key]) { e.preventDefault(); void player.wake().then(action[e.key]); }
   });
 
   if (!isDesktop) {
-    document.body.classList.add('web');
     popout.className = 'main-button';
     const label = (open: boolean) => {
       popped = open;
+      document.body.classList.toggle('popped', open);
       popout.textContent = open ? 'Back to the table' : 'Pop out player';
       caption();
     };
@@ -352,7 +387,7 @@ async function runPlayer() {
   }
 
   const last = await libraryAccess.restore().catch(() => null);
-  if (last === 'ask') { locked = true; setAlbums([], 'locked'); }
+  if (last?.locked) { locked = true; folder = last.name; setAlbums(recall(last.files), 'locked'); }
   else if (last) { setAlbums([], 'reading'); void use(last); }
   else setAlbums([], 'none');
 }

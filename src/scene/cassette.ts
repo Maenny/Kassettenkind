@@ -98,6 +98,9 @@ interface Kit {
   part(name: string): Mesh;
   /** Reels as they are at the start of side A. */
   packs: { l: THREE.BufferGeometry; r: THREE.BufferGeometry };
+  /** The tape between them, and its material: visible from both sides. */
+  run: THREE.BufferGeometry;
+  film: THREE.Material;
   label: THREE.BufferGeometry;
   clearCase: THREE.Material;
   window: THREE.Material;
@@ -115,6 +118,39 @@ export function windReel(g: THREE.BufferGeometry, original: ArrayLike<number>, r
     p.setXY(v, x * k, y * k);
   }
   p.needsUpdate = true;
+}
+
+const ROLLER = { x: 4.15, y: -2.5, r: 0.33 }, HUB_AT = { x: 2.125, y: 0.2 }, TAPE_WIDE = 0.2;
+const BENDS = 10; // steps around a roller
+
+/**
+ * The tape between the reels: off the outside of the left one, around the left
+ * roller, along the open edge, around the right roller and onto the right reel.
+ * Wider than the rollers, so in the openings only tape is to be seen.
+ */
+export function layTape(g: THREE.BufferGeometry, left: number, right: number) {
+  const half = (radius: number) => {
+    // Outer common tangent of reel and roller, worked out for the right side.
+    const dx = ROLLER.x - HUB_AT.x, dy = ROLLER.y - HUB_AT.y;
+    const angle = Math.atan2(dy, dx) + Math.acos((radius - ROLLER.r) / Math.hypot(dx, dy));
+    const at = (c: { x: number; y: number }, r: number, a: number) => [c.x + Math.cos(a) * r, c.y + Math.sin(a) * r];
+    const points = Array.from({ length: BENDS + 1 }, (_, i) => at(ROLLER, ROLLER.r, -Math.PI / 2 + ((angle + Math.PI / 2) * i) / BENDS));
+    return [...points, at(HUB_AT, radius, angle)]; // from the middle outwards
+  };
+  const line = [...half(left).map(([x, y]) => [-x, y]).reverse(), ...half(right)];
+  const p = g.getAttribute('position') as THREE.BufferAttribute;
+  line.forEach(([x, y], i) => { p.setXYZ(i * 2, x, y, -TAPE_WIDE); p.setXYZ(i * 2 + 1, x, y, TAPE_WIDE); });
+  p.needsUpdate = true;
+  g.computeVertexNormals();
+}
+
+export function tapeGeometry(left: number, right: number) {
+  const n = 2 * (BENDS + 2), g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3));
+  g.setIndex(Array.from({ length: n - 1 }, (_, i) => [i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3]).flat());
+  layTape(g, left, right);
+  g.computeBoundingSphere();
+  return g;
 }
 
 /** Radii of both reels. The wound area moves from one to the other, not the radius. */
@@ -150,6 +186,8 @@ export function cassetteKit(): Promise<Kit> {
     return {
       part,
       packs: { l: reel(l), r: reel(r) },
+      run: tapeGeometry(l, r),
+      film: Object.assign(part('pack_l').material.clone(), { side: THREE.DoubleSide, polygonOffset: false }),
       label: new THREE.PlaneGeometry(LABEL.w, LABEL.h).translate(0, LABEL.y, 0.411),
       clearCase: mouldedPlastic({ color: 0xe9f2f4, opacity: 0.012, rough: 0.06, ior: 1.59, edge: 0.5, fresnel: 0.1, shine: 1.6 }),
       window: clearPlastic(0xe6eef0, 0.14, 0.3),
@@ -195,6 +233,8 @@ export interface Tape {
   label: Mesh;
   hubs: [THREE.Object3D, THREE.Object3D];
   packs: [Mesh, Mesh];
+  /** The tape between the reels, only where it can be seen. */
+  run: Mesh | null;
 }
 
 /** How the cassette lies in its case: open edge at the hinge, as in a real one. */
@@ -228,13 +268,18 @@ export async function makeTape(style: ShellStyle, map: THREE.Texture, close: boo
   add('tape_window', { material: kit.window, order: 2 });
   add('tape_screws');
   if (style.pill) add('tape_pill');
-  if (close || style.clear) for (const name of ['tape_rollers', 'tape_path', 'tape_pad']) add(name);
+  let run: Mesh | null = null;
+  if (close || style.clear) {
+    for (const name of ['tape_rollers', 'tape_pad']) add(name);
+    run = new THREE.Mesh(kit.run, kit.film) as unknown as Mesh;
+    root.add(run);
+  }
   if (close) {
     const back = new THREE.Mesh(kit.label, label.material);
     back.rotation.y = Math.PI;
     root.add(back);
   }
-  return { root, label, hubs, packs };
+  return { root, label, hubs, packs, run };
 }
 
 export interface Case {

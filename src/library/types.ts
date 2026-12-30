@@ -6,6 +6,9 @@ export interface FileEntry {
   read(start: number, end: number): Promise<Uint8Array>;
 }
 
+/** A mark inside a long recording. `start` in seconds. */
+export interface Chapter { start: number; title: string }
+
 export interface Tags {
   title?: string;
   artist?: string;
@@ -15,6 +18,7 @@ export interface Tags {
   disc?: number;
   /** Seconds, may be an estimate. */
   duration?: number;
+  chapters?: Chapter[];
 }
 
 export interface Track {
@@ -22,6 +26,8 @@ export interface Track {
   title: string;
   disc: number;
   number: number;
+  /** At least two, or none at all. */
+  chapters?: Chapter[];
 }
 
 export interface Album {
@@ -38,3 +44,6 @@ export interface Album {
   /** Other pictures of the same release. One of them may be the real cassette cover. */
   alternates: FileEntry[];
 }
+
+/** What can be chosen on a cassette: its tracks, and the chapters inside long ones. */
+export const contents = (album: Album): string[] => album.tracks.flatMap((t) => t.chapters?.map((c) => c.title) ?? [t.title]);

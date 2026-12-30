@@ -6,7 +6,7 @@ import inlay5 from './inlays/5.webp';
 import { HAND_FONT, LOGO_FONT, handwritten } from '../fonts';
 import type { Cover } from '../library/cover';
 import type { Rect } from '../library/shape';
-import type { Album } from '../library/types';
+import { contents, type Album } from '../library/types';
 import { CARD, LABEL, type ShellStyle } from '../scene/cassette';
 
 export type Rgb = [number, number, number];
@@ -239,7 +239,8 @@ function writeFlap(ctx: CanvasRenderingContext2D, album: Album, end: number) {
   ctx.rotate(Math.PI / 2);
   ctx.textAlign = 'left';
   fit(ctx, album.title, `bold ${SANS}`, 44, room, 0, 20);
-  const text = album.tracks.length > 1 ? album.tracks.map((t, i) => `${i + 1} ${t.title}`).join('  ·  ') : album.artist;
+  const parts = contents(album);
+  const text = parts.length > 1 ? parts.map((t, i) => `${i + 1} ${t}`).join('  ·  ') : album.artist;
   for (const lines of [3, 4, 5, 6, 7]) {
     const step = Math.min(46, (across - 56) / lines);
     ctx.font = `${step * 0.8}px ${SANS}`;
@@ -250,6 +251,19 @@ function writeFlap(ctx: CanvasRenderingContext2D, album: Album, end: number) {
     break;
   }
   ctx.restore();
+}
+
+/** A soft outline on the table where a cassette would be put down. */
+export function placeMark(): HTMLCanvasElement {
+  const c = Object.assign(document.createElement('canvas'), { width: 256, height: 396 }), ctx = c.getContext('2d')!;
+  ctx.beginPath();
+  ctx.roundRect(12, 12, 232, 372, 14);
+  ctx.fillStyle = 'rgb(255 255 255 / .1)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgb(255 255 255 / .6)';
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  return c;
 }
 
 let fibres: HTMLCanvasElement | null = null;
@@ -410,24 +424,94 @@ export const TABLES = [
 ];
 
 /** Slightly worn table top in light grey. The material gives it its colour. */
+/** How bright the picture of the table is on average, 0 to 1 and as light, not as a colour value. */
+export const TABLE_MEAN = 0.29;
+
+/**
+ * The top of the table in grey, its colour comes from the light. Used for years:
+ * faint stains, worn patches, fine scratches and specks. Repeats without a seam
+ * and is always the same.
+ */
 export function table(): HTMLCanvasElement {
-  const { c, ctx, w, h } = canvas(1, 1, 1024);
-  ctx.fillStyle = '#c0c0c0';
-  ctx.fillRect(0, 0, w, h);
-  const noise = ctx.getImageData(0, 0, w, h);
-  for (let i = 0; i < noise.data.length; i += 4) {
-    const n = (Math.random() - 0.5) * 26;
-    for (let k = 0; k < 3; k++) noise.data[i + k] += n;
+  const { c, ctx, w } = canvas(1, 1, 2048);
+  let seed = 20001;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const between = (a: number, b: number) => a + random() * (b - a);
+  ctx.fillStyle = '#909090'; // leaves room above for light scratches
+  ctx.fillRect(0, 0, w, w);
+
+  /** Small random picture that is laid over the table enlarged and soft, or tiled. */
+  const noise = (size: number, alpha: (v: number) => number) => {
+    const n = canvas(1, 1, size), data = n.ctx.createImageData(size, size);
+    for (let i = 0; i < data.data.length; i += 4) {
+      const v = random() * 2 - 1;
+      data.data.fill(v > 0 ? 255 : 0, i, i + 3);
+      data.data[i + 3] = 255 * alpha(Math.abs(v));
+    }
+    n.ctx.putImageData(data, 0, 0);
+    return n.c;
+  };
+  // Clouds from coarse to fine. Neighbours on every side keep the edges matching.
+  for (const [size, strength] of [[5, 0.08], [11, 0.07], [26, 0.06], [70, 0.06]]) {
+    const n = noise(size, (v) => v * strength), tiled = canvas(1, 1, size * 3);
+    for (const a of [0, 1, 2]) for (const b of [0, 1, 2]) tiled.ctx.drawImage(n, a * size, b * size);
+    ctx.drawImage(tiled.c, -w, -w, w * 3, w * 3);
   }
-  ctx.putImageData(noise, 0, 0);
-  for (let i = 0; i < 26; i++) {
-    ctx.strokeStyle = `rgb(255 255 255 / ${0.15 + Math.random() * 0.3})`;
-    ctx.lineWidth = 0.6 + Math.random();
-    const [x, y, a, l] = [Math.random() * w, Math.random() * h, Math.random() * 6.3, 20 + Math.random() * 110];
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.quadraticCurveTo(x + Math.cos(a) * l, y + Math.sin(a) * l, x + Math.cos(a + 0.2) * l * 1.8, y + Math.sin(a + 0.2) * l * 1.8);
-    ctx.stroke();
+
+  /** Draws something again on the other side where it crosses an edge. */
+  const wrapped = (x: number, y: number, reach: number, draw: () => void) => {
+    for (const dx of [-w, 0, w]) for (const dy of [-w, 0, w]) {
+      if (x + dx + reach < 0 || x + dx - reach > w || y + dy + reach < 0 || y + dy - reach > w) continue;
+      ctx.save();
+      ctx.translate(x + dx, y + dy);
+      draw();
+      ctx.restore();
+    }
+  };
+  ctx.lineCap = 'round';
+  const scratch = (x: number, y: number, angle: number, length: number, light: boolean, alpha: number, width: number) => {
+    const bend = between(-0.12, 0.12), gaps = [between(20, 160), between(1, 14), between(8, 60), between(1, 22)];
+    wrapped(x, y, length, () => {
+      ctx.rotate(angle);
+      // Fades out at both ends, and skips here and there.
+      const fade = ctx.createLinearGradient(-length / 2, 0, length / 2, 0);
+      const tone = light ? '255 255 255' : '0 0 0';
+      fade.addColorStop(0, `rgb(${tone} / 0)`);
+      fade.addColorStop(0.3, `rgb(${tone} / ${alpha})`);
+      fade.addColorStop(1, `rgb(${tone} / 0)`);
+      ctx.strokeStyle = fade;
+      ctx.lineWidth = width;
+      ctx.setLineDash(gaps);
+      ctx.beginPath();
+      ctx.moveTo(-length / 2, 0);
+      ctx.quadraticCurveTo(0, bend * length, length / 2, 0);
+      ctx.stroke();
+    });
+  };
+  // Worn patches: many hairlines in nearly the same direction.
+  for (let i = 0; i < 15; i++) {
+    const [x, y, angle, size] = [random() * w, random() * w, random() * 6.3, between(60, 190)];
+    for (let k = 0; k < 34; k++) {
+      scratch(x + between(-size, size), y + between(-size, size) * 0.6, angle + between(-0.16, 0.16), between(30, 170), random() < 0.8, between(0.1, 0.3), between(0.9, 1.8));
+    }
   }
+  for (let i = 0; i < 110; i++) scratch(random() * w, random() * w, random() * 6.3, between(40, 330), random() < 0.7, between(0.14, 0.42), between(1, 2.1));
+  for (let i = 0; i < 9; i++) scratch(random() * w, random() * w, random() * 6.3, between(420, 900), random() < 0.75, between(0.3, 0.55), between(1.4, 2.4));
+  // Specks and small dents
+  for (let i = 0; i < 520; i++) {
+    const [x, y, r] = [random() * w, random() * w, between(0.5, random() < 0.06 ? 3.6 : 1.6)];
+    ctx.fillStyle = random() < 0.5 ? `rgb(255 255 255 / ${between(0.12, 0.4)})` : `rgb(0 0 0 / ${between(0.15, 0.5)})`;
+    wrapped(x, y, r, () => { ctx.beginPath(); ctx.ellipse(0, 0, r, r * between(0.5, 1), 1, 0, 7); ctx.fill(); });
+  }
+  // Fine grain
+  ctx.setLineDash([]);
+  ctx.fillStyle = ctx.createPattern(noise(512, (v) => v * 0.05), 'repeat')!;
+  ctx.fillRect(0, 0, w, w);
+  return c;
+}
+
+export function copy(image: ImageBitmap): HTMLCanvasElement {
+  const c = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
+  c.getContext('2d')!.drawImage(image, 0, 0);
   return c;
 }

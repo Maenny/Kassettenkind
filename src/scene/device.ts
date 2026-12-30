@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { LOGO_FONT } from '../fonts';
 import { label as paperLabel, styleOf, type LabelColors } from '../tapes/art';
 import { VERSION } from '../version';
-import { cassetteKit, clearPlastic, makeTape, reelRadii, texture, windReel, type Tape } from './cassette';
+import { cassetteKit, clearPlastic, makeTape, layTape, reelRadii, texture, windReel, type Tape } from './cassette';
 import blueSilver from './models/blue-silver.glb?url';
 import clearGrey from './models/clear-grey.glb?url';
 import neon from './models/neon.glb?url';
@@ -76,6 +76,11 @@ export interface Device {
   home: THREE.Quaternion;
   buttonOf(o: THREE.Object3D): ButtonId | null;
   setPressed(id: ButtonId, on: boolean): void;
+  /**
+   * Hangs a light in front of the settings lamp. There is only one for all
+   * players: another number of lights would mean building all materials anew.
+   */
+  carry(light: THREE.PointLight): void;
   /** Set by whoever draws the player: `warm` loads something onto the graphics card, `wake` asks for frames. */
   host: { warm(o: THREE.Object3D): Promise<unknown>; wake(): void } | null;
   /** The door opens (true) or falls shut (false). */
@@ -133,25 +138,14 @@ function fitText(c: CanvasRenderingContext2D, text: string, font: string, size: 
   c.fillText(text, x, y);
 }
 
-function haloTexture(): THREE.Texture {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 64;
-  const c = canvas.getContext('2d')!;
-  const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
-  g.addColorStop(0, 'rgba(255,255,255,.9)');
-  g.addColorStop(0.35, 'rgba(255,255,255,.28)');
-  g.addColorStop(1, 'rgba(255,255,255,0)');
-  c.fillStyle = g;
-  c.fillRect(0, 0, 64, 64);
-  return new THREE.CanvasTexture(canvas);
-}
-
 const KEYS: Partial<Record<string, ButtonId>> = {
   btn_rew: 'rew', btn_play: 'play', btn_ff: 'ff', btn_stop: 'stop', btn_eject: 'eject', btn_off: 'off',
   btn_flip: 'flip', volume: 'volume', slider: 'tone', lamp: 'settings',
 };
 
 const OPEN = 0.52; // angle of the open door
+
+const LAMP_POWER = 11;
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const smooth = (t: number) => t * t * (3 - 2 * t);
@@ -265,15 +259,6 @@ export async function createDevice(model: ModelId): Promise<Device> {
   const lamp = part('lamp');
   const glow = new THREE.MeshStandardMaterial({ color: 0x8f100c, emissive: 0xff2414, emissiveIntensity: 0.22, roughness: 0.2 });
   lamp.material = glow;
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: haloTexture(), color: 0xff3a20, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending,
-  }));
-  halo.scale.setScalar(2.2);
-  halo.position.copy(lamp.position);
-  halo.position[lampAxis] += 0.3;
-  halo.visible = false;
-  halo.raycast = () => {};
-  root.add(halo);
   // The lamp is small, so its surroundings count as well.
   const around = new THREE.Mesh(
     lampAxis === 'x' ? new THREE.CylinderGeometry(0.48, 0.48, 0.2, 20).rotateZ(Math.PI / 2)
@@ -284,17 +269,18 @@ export async function createDevice(model: ModelId): Promise<Device> {
   root.add(around);
   owner.set(around, 'settings');
   let hover = 0, hoverGoal = 0;
+  let shineLight: THREE.PointLight | null = null;
 
   // ---- Cassette
   let look: TapeLook = { rate: 0, progress: 0, sideB: false };
   let inside: { tape: Tape; originals: ArrayLike<number>[]; radii: [number, number]; materials: THREE.Material[] } | null = null;
   const wind = () => {
     if (!inside) return;
-    reelRadii(look.progress).forEach((r, i) => {
-      if (Math.abs(inside!.radii[i] - r) < 0.004) return;
-      inside!.radii[i] = r;
-      windReel(inside!.tape.packs[i].geometry, inside!.originals[i], r);
-    });
+    const radii = reelRadii(look.progress);
+    if (radii.every((r, i) => Math.abs(inside!.radii[i] - r) < 0.004)) return;
+    inside.radii = radii;
+    radii.forEach((r, i) => windReel(inside!.tape.packs[i].geometry, inside!.originals[i], r));
+    if (inside.tape.run) layTape(inside.tape.run.geometry, ...radii);
   };
 
   const print = (info: CassetteLook) => texture(paperLabel(info, 110, info.side, info.colors));
@@ -333,6 +319,7 @@ export async function createDevice(model: ModelId): Promise<Device> {
       }
       return flat;
     });
+    if (made.run) made.run.geometry = made.run.geometry.clone();
     return { tape: made, originals: packs, radii: [0, 0] as [number, number], materials: [...materials.values()] };
   }
 
@@ -350,6 +337,7 @@ export async function createDevice(model: ModelId): Promise<Device> {
   const discard = (made: Made) => {
     made.tape.label.material.map?.dispose();
     made.tape.packs.forEach((p) => p.geometry.dispose());
+    made.tape.run?.geometry.dispose();
     made.materials.forEach((m) => m.dispose());
   };
   const exchange = (made: Made | null, next: CassetteLook | null) => {
@@ -442,6 +430,13 @@ export async function createDevice(model: ModelId): Promise<Device> {
         mesh.geometry?.dispose();
       });
     },
+    carry(light) {
+      shineLight = light;
+      light.position.copy(lamp.position);
+      light.position[lampAxis] += 0.6;
+      light.intensity = hover * LAMP_POWER;
+      root.add(light);
+    },
     setHover(id) { hoverGoal = id === 'settings' ? 1 : 0; },
     setVolume(v) { wheel.rotation[wheelAxis] = 1.2 - v * 2.4; },
     update(dt) {
@@ -457,9 +452,8 @@ export async function createDevice(model: ModelId): Promise<Device> {
       if (hover !== hoverGoal) {
         hover += (hoverGoal - hover) * Math.min(1, dt * 14);
         if (Math.abs(hoverGoal - hover) < 0.01) hover = hoverGoal;
-        glow.emissiveIntensity = 0.22 + hover * 2.6;
-        halo.material.opacity = hover * 0.75;
-        halo.visible = hover > 0;
+        glow.emissiveIntensity = 0.22 + hover * 1.3;
+        if (shineLight) shineLight.intensity = hover * LAMP_POWER;
         moving = true;
       }
       if (lights.size) {

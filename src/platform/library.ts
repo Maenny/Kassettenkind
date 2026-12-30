@@ -3,15 +3,20 @@ import type { FileEntry } from '../library/types';
 import { isAudio, isImage } from '../library/albums';
 import { isDesktop } from './desktop';
 
-export interface Library { name: string; files: FileEntry[] }
+export interface Library {
+  name: string;
+  files: FileEntry[];
+  /** Only the list from last time. The files can be read after `unlock`. */
+  locked?: boolean;
+}
 
 /** Where music comes from: the program reads folders itself, browsers hand them out. */
 export interface LibraryAccess {
   /** Lets the user choose a folder. `null` when cancelled. */
   choose(): Promise<Library | null>;
-  /** The folder of last time. `'ask'` means a click is needed to unlock it. */
-  restore(): Promise<Library | 'ask' | null>;
-  /** After `'ask'`, must be called from a click. */
+  /** The folder of last time. */
+  restore(): Promise<Library | null>;
+  /** Reads the same folder again, also after a locked one. Must be called from a click. */
   unlock(): Promise<Library | null>;
 }
 
@@ -60,6 +65,19 @@ function database<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRe
   });
 }
 
+/** Keeps the names and sizes of all files, so that the collection can be shown before the folder is open again. */
+async function remember(library: Library): Promise<Library> {
+  await database('readwrite', (s) => s.put({ name: library.name, files: library.files.map((f) => [f.path, f.size]) }, 'listing'));
+  return library;
+}
+
+async function remembered(): Promise<Library | null> {
+  const list = await database<{ name: string; files: [string, number][] }>('readonly', (s) => s.get('listing'));
+  const read = () => Promise.reject(new Error('The folder is not open yet'));
+  return list ? { name: list.name, locked: true, files: list.files.map(([path, size]) => ({ path, size, read })) } : null;
+}
+
+/** Firefox and Safari only hand out folders for one visit. */
 function chooseWithInput(): Promise<Library | null> {
   return new Promise((resolve) => {
     const input = document.createElement('input');
@@ -72,7 +90,7 @@ function chooseWithInput(): Promise<Library | null> {
       const files = list
         .map((f) => fromFile(f.webkitRelativePath.slice(name.length + 1), f))
         .filter((f) => wanted(f.path));
-      resolve(list.length ? { name, files } : null);
+      resolve(list.length ? remember({ name, files }) : null);
     });
     input.click();
   });
@@ -82,10 +100,11 @@ const web: LibraryAccess = {
   async choose() {
     const pick = pickDirectory();
     if (!pick) return chooseWithInput();
+    void navigator.storage?.persist?.(); // asks for nothing in the browsers that get here
     try {
       const dir = await pick.call(window, { id: 'library', mode: 'read' });
       await database('readwrite', (s) => s.put(dir, 'library'));
-      return { name: dir.name, files: await walk(dir) };
+      return remember({ name: dir.name, files: await walk(dir) });
     } catch (e) {
       if ((e as Error).name === 'AbortError') return null;
       throw e;
@@ -93,13 +112,13 @@ const web: LibraryAccess = {
   },
   async restore() {
     const dir = await database<DirectoryHandle>('readonly', (s) => s.get('library'));
-    if (!dir) return null;
-    return (await dir.queryPermission({ mode: 'read' })) === 'granted' ? { name: dir.name, files: await walk(dir) } : 'ask';
+    if (dir && (await dir.queryPermission({ mode: 'read' })) === 'granted') return remember({ name: dir.name, files: await walk(dir) });
+    return remembered();
   },
   async unlock() {
     const dir = await database<DirectoryHandle>('readonly', (s) => s.get('library'));
-    if (!dir || (await dir.requestPermission({ mode: 'read' })) !== 'granted') return null;
-    return { name: dir.name, files: await walk(dir) };
+    if (!dir) return chooseWithInput();
+    return (await dir.requestPermission({ mode: 'read' })) === 'granted' ? remember({ name: dir.name, files: await walk(dir) }) : null;
   },
 };
 

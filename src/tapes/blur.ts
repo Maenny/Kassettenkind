@@ -42,6 +42,22 @@ export class Blur {
 
   resize(w: number, h: number) { this.targets.forEach((t) => t.setSize(w, h)); }
 
+  /** Prepares materials for being drawn here. Must not be called in the middle of a frame. */
+  compile(what: THREE.Object3D, camera: THREE.Camera, scene: THREE.Scene) {
+    this.renderer.setRenderTarget(this.targets[0]);
+    const done = this.renderer.compileAsync(what, camera, scene);
+    this.renderer.setRenderTarget(null);
+    return done;
+  }
+
+  /** Draws everything once without showing it. */
+  rehearse(scene: THREE.Scene, camera: THREE.Camera) {
+    this.renderer.setRenderTarget(this.targets[0]);
+    this.renderer.clear();
+    this.renderer.render(scene, camera);
+    this.renderer.setRenderTarget(null);
+  }
+
   private toScreen(map: THREE.Texture, light: number, target: THREE.WebGLRenderTarget | null) {
     this.quad.material = this.show;
     this.show.uniforms.map.value = map;

@@ -5,10 +5,11 @@ mod library;
 mod portable;
 
 use hit_test::HitTest;
+use std::sync::Mutex;
 use tauri::{
     menu::{CheckMenuItem, Menu, MenuItem},
     tray::TrayIconBuilder,
-    Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent, Wry,
+    Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent, Wry,
 };
 
 #[tauri::command]
@@ -16,34 +17,64 @@ fn quit(app: tauri::AppHandle) {
     app.exit(0);
 }
 
-/// The collection has its own window. It is only hidden after a choice, so it
-/// comes back at once and in the same place.
-// Must be async: creating a window in a normal command blocks on Windows.
-#[tauri::command(async)]
-fn show_tapes(app: tauri::AppHandle) -> Result<(), String> {
+/// The collection has its own window. It is made once, hidden, and after that
+/// only shown and put away. So it opens at once and in the same place.
+static MAKING: Mutex<()> = Mutex::new(());
+
+fn tapes_window(app: &tauri::AppHandle) -> Result<WebviewWindow, String> {
+    // Asked for twice at the same time, there must still be only one.
+    let _one = MAKING.lock().unwrap();
     let window = match app.get_webview_window("tapes") {
         Some(window) => window,
         None => {
             let mut builder =
-                WebviewWindowBuilder::new(&app, "tapes", WebviewUrl::App("index.html#tapes".into()))
+                WebviewWindowBuilder::new(app, "tapes", WebviewUrl::App("index.html#tapes".into()))
                     .title("Kassettenkind – Your cassettes")
                     .inner_size(1080.0, 760.0)
                     .min_inner_size(480.0, 420.0)
+                    .visible(false)
                     .center();
             if let Some(dir) = portable::data_dir() {
                 builder = builder.data_directory(dir);
             }
-            builder.build().map_err(|e| e.to_string())?
+            let window = builder.build().map_err(|e| e.to_string())?;
+            let handle = app.clone();
+            window.on_window_event(move |event| {
+                if let WindowEvent::CloseRequested { api, .. } = event {
+                    api.prevent_close();
+                    hide_tapes(handle.clone());
+                }
+            });
+            window
         }
     };
+    Ok(window)
+}
+
+// Must be async: creating a window in a normal command blocks on Windows.
+#[tauri::command(async)]
+fn prepare_tapes(app: tauri::AppHandle) -> Result<(), String> {
+    tapes_window(&app).map(|_| ())
+}
+
+#[tauri::command(async)]
+fn show_tapes(app: tauri::AppHandle) -> Result<(), String> {
+    let window = tapes_window(&app)?;
     let _ = window.unminimize();
+    let _ = app.emit_to("tapes", "tapes-visible", true);
     window.show().and_then(|_| window.set_focus()).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn tapes_visible(app: tauri::AppHandle) -> bool {
+    app.get_webview_window("tapes").is_some_and(|w| w.is_visible().unwrap_or(true))
 }
 
 #[tauri::command]
 fn hide_tapes(app: tauri::AppHandle) {
     if let Some(window) = app.get_webview_window("tapes") {
         let _ = window.hide();
+        let _ = app.emit_to("tapes", "tapes-visible", false);
     }
 }
 
@@ -95,6 +126,8 @@ fn main() {
             library::last_library,
             library::read_file,
             show_tapes,
+            prepare_tapes,
+            tapes_visible,
             hide_tapes,
             set_on_top,
             set_size,
