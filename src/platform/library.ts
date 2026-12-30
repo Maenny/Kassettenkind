@@ -16,7 +16,7 @@ export interface LibraryAccess {
   choose(): Promise<Library | null>;
   /** The folder of last time. */
   restore(): Promise<Library | null>;
-  /** After a locked one, must be called from a click. */
+  /** Reads the same folder again, also after a locked one. Must be called from a click. */
   unlock(): Promise<Library | null>;
 }
 

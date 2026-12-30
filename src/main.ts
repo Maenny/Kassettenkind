@@ -111,7 +111,7 @@ async function runPlayer() {
 
   interface Collection { setAlbums(a: Album[], s: LibraryState): void; setCurrent(id: string): void; show(): void; prepare?(): void }
   const collection: Collection = isDesktop
-    ? new TapesWindow((id) => { const a = albums.find((x) => x.id === id); if (a) void insert(a); }, () => void chooseFolder())
+    ? new TapesWindow((id) => { const a = albums.find((x) => x.id === id); if (a) void insert(a); }, () => void chooseFolder(), () => void updateLibrary())
     : await webCollection();
 
   function gently(): ScrollBehavior { return matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'; }
@@ -125,6 +125,7 @@ async function runPlayer() {
       onTake(album) { if (locked) { wanted = album.id; opening ??= chooseFolder().finally(() => { opening = null; }); } },
       onInsert(album) { toTop(); void insert(album); },
       onChooseFolder: () => void chooseFolder(),
+      onUpdate: () => void updateLibrary(),
       onClose: toTop,
       embedded: true,
     });
@@ -318,7 +319,7 @@ async function runPlayer() {
     panel.setFolder(folder, s === 'locked');
   }
 
-  async function use(library: Library) {
+  async function use(library: Library, whole = false) {
     const token = ++reading;
     folder = library.name;
     let restored = false;
@@ -328,7 +329,7 @@ async function runPlayer() {
       // Put last time's cassette back in, but do not start the sound.
       const last = !restored && !player.current && albums.find((a) => a.id === store.get('last', ''));
       if (last) { restored = true; void mixInks(last).then(() => { if (!player.current && !wanted) void player.load(last); }); }
-    }, () => token !== reading);
+    }, () => token !== reading, whole);
   }
 
   let locked = false;
@@ -346,6 +347,16 @@ async function runPlayer() {
       console.error(e);
       notify('This folder could not be opened.');
     }
+  }
+
+  /** Finds what was added, removed or changed in the folder since it was read. */
+  async function updateLibrary() {
+    const token = ++reading;
+    const library = await libraryAccess.unlock().catch((e) => { console.error(e); return null; });
+    if (token !== reading) return; // another folder was chosen meanwhile
+    if (!library) { setAlbums(albums, 'failed'); return; }
+    inks.clear();
+    void use(library, true).catch(console.error);
   }
 
   document.addEventListener('keydown', (e) => {

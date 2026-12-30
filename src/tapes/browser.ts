@@ -6,14 +6,18 @@ import { store } from '../settings';
 import { contents, type Album } from '../library/types';
 import * as art from './art';
 import { Blur } from './blur';
-import { keepPrint, keptPrint, tidyPrints } from './prints';
+import { cellAt, inRows, spot, within, withPlaces, type Cell, type Places } from './places';
+import { keepPrint, keptPrint, signature, tidyPrints } from './prints';
 import { CASE, IN_CASE, TAPE, makeCase, makeTape, texture, type Case } from '../scene/cassette';
 
-export type LibraryState = 'none' | 'locked' | 'reading' | 'ready';
+/** `failed`: the folder could not be read again, the collection is the one from before. */
+export type LibraryState = 'none' | 'locked' | 'reading' | 'ready' | 'failed';
 
 export interface BrowserEvents {
   onInsert(album: Album): void;
   onChooseFolder(): void;
+  /** Look into the folder again. */
+  onUpdate(): void;
   /** Leave the collection without choosing. */
   onClose(): void;
   /** A cassette is on its way into the player. Still inside the click, so a browser may ask for permission. */
@@ -23,11 +27,13 @@ export interface BrowserEvents {
 }
 
 const TILT = -0.52; // the rows lie at an angle, as on the reference picture
-const CELL = { w: 9.4, h: 13.2 };
 const FOV = 28;
 const ZOOM = { min: 34, start: 72, max: 150 };
 const CLICK = 5; // pixels a click may move
 const DOUBLE = 380; // milliseconds
+const HOLD = 350; // milliseconds until a finger lifts a cassette instead of moving the table
+const CARRY = 2.6; // how high a cassette is held while it is moved, compared to one under the mouse
+const EDGE = 46; // pixels from the edge where the table begins to move along
 const KEEP = 140; // finished cassettes kept in memory
 const OVERVIEW_PX = 58, CLOSE_PX = 150; // print resolution per centimetre
 
@@ -40,6 +46,7 @@ interface Item {
   /** Place on the table and where it is heading while the collection is sorted. */
   pos: THREE.Vector2;
   goal: THREE.Vector2;
+  cell: Cell;
   angle: number;
   holder: THREE.Group | null;
   kind: 'case' | 'tape';
@@ -61,6 +68,17 @@ interface Item {
   used: number;
   /** What the sharp version replaced while the cassette is held up close. */
   far: { map?: THREE.Texture; root?: THREE.Object3D; label?: THREE.Mesh } | null;
+}
+
+/** A cassette on its way to another place. */
+interface Carried {
+  item: Item;
+  /** From the mouse to the middle of the cassette. */
+  grip: THREE.Vector2;
+  mouse: { clientX: number; clientY: number };
+  cell: Cell;
+  /** Makes room and shows where it will go. */
+  other: Item | null;
 }
 
 interface Focus {
@@ -99,6 +117,10 @@ export class TapeBrowser {
   private choose = document.createElement('button');
   private waiting = document.createElement('div');
   private reopen = document.createElement('button');
+  private update = document.createElement('button');
+  private news = document.createElement('p');
+  /** The cassettes before the library was read again. */
+  private before: Set<string> | null = null;
   private active = false;
 
   private renderer: THREE.WebGLRenderer;
@@ -113,14 +135,20 @@ export class TapeBrowser {
 
   private items = new Map<string, Item>();
   private order: Item[] = [];
-  private bounds = new THREE.Vector2();
+  private bounds = new THREE.Box2(new THREE.Vector2(), new THREE.Vector2());
+  private places = store.get<Places | null>('places', null);
+  /** Where cell 0/0 lies before the table is turned. */
+  private origin = new THREE.Vector2();
+  private carried: Carried | null = null;
+  /** Shows the place on the table where the cassette would go. */
+  private mark: THREE.Mesh;
   private state: LibraryState = 'none';
   private view = new THREE.Vector3(0, 0, ZOOM.start);
   private zoomGoal = ZOOM.start;
   private speed = new THREE.Vector2();
   private hovered: Item | null = null;
   private focus: Focus | null = null;
-  private drag: { id: number; x: number; y: number; far: boolean; turn: boolean; click: boolean; time: number } | null = null;
+  private drag: { id: number; x: number; y: number; far: boolean; turn: boolean; click: boolean; time: number; item: Item | null; hold: number } | null = null;
   private click = { time: -Infinity, id: '' };
   private frame = 0;
   private last = 0;
@@ -162,6 +190,25 @@ export class TapeBrowser {
       close.onclick = () => events.onClose();
       top.append(close);
     }
+    this.update.type = 'button';
+    this.update.className = 'update';
+    this.update.title = 'update library';
+    this.update.setAttribute('aria-label', 'update library');
+    this.update.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.6 10.2A8 8 0 0 0 5 8.1M4.4 13.8A8 8 0 0 0 19 15.9"/><path d="M4.6 3.6v4.9h4.9M19.4 20.4v-4.9h-4.9"/></svg>';
+    this.update.onclick = () => {
+      if (this.before) return;
+      this.before = new Set(this.items.keys());
+      this.news.hidden = true;
+      this.showUpdate();
+      events.onUpdate();
+    };
+    this.news.className = 'news';
+    this.news.hidden = true;
+    this.news.setAttribute('role', 'status');
+    const right = document.createElement('div');
+    right.className = 'right';
+    right.append(this.news, ...top.querySelectorAll('button:not(.reopen)'), this.update);
+    top.append(right);
     const vignette = document.createElement('div');
     vignette.className = 'vignette';
     this.swatches.className = 'swatches';
@@ -227,13 +274,18 @@ export class TapeBrowser {
     this.sun.layers.enableAll();
     this.shade.visible = false;
     this.shade.castShadow = true;
+    this.mark = new THREE.Mesh(new THREE.PlaneGeometry(CASE.w + 0.9, CASE.h + 0.9), new THREE.MeshBasicMaterial({ map: texture(art.placeMark()), transparent: true, depthWrite: false, toneMapped: false }));
+    this.mark.rotation.z = TILT;
+    this.mark.position.z = 0.04;
+    this.mark.visible = false;
+    this.scene.add(this.mark);
     this.scene.add(this.table, this.shade, this.sun, this.sun.target);
     this.paint(store.get('table', 'green'), true);
 
     this.canvas.addEventListener('pointerdown', this.down);
     this.canvas.addEventListener('pointermove', this.move);
     this.canvas.addEventListener('pointerup', this.up);
-    this.canvas.addEventListener('pointercancel', () => { this.drag = null; });
+    this.canvas.addEventListener('pointercancel', () => { clearTimeout(this.drag?.hold); this.drag = null; this.canvas.classList.remove('dragging'); this.putDown(false); });
     this.canvas.addEventListener('pointerleave', () => this.hover(null));
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     this.canvas.addEventListener('wheel', this.wheel, { passive: false });
@@ -282,8 +334,7 @@ export class TapeBrowser {
       const old = this.items.get(album.id);
       if (old) {
         // Tags arrive step by step, so title or cover may have changed.
-        const changed = old.album.title !== album.title || old.album.artist !== album.artist || old.album.cover?.path !== album.cover?.path
-          || art.inlayNumber(old.album) !== art.inlayNumber(album) || contents(old.album).join() !== contents(album).join();
+        const changed = signature(old.album) !== signature(album);
         old.album = album;
         if (old.unsure && state !== 'locked') { old.unsure = false; old.stale = true; }
         if (changed) old.stale = true;
@@ -291,24 +342,47 @@ export class TapeBrowser {
       }
       const h = art.hash(album.id);
       this.items.set(album.id, {
-        album, pos: new THREE.Vector2(NaN, NaN), goal: new THREE.Vector2(), angle: ((h % 100) / 100 - 0.5) * 0.05,
+        album, pos: new THREE.Vector2(NaN, NaN), goal: new THREE.Vector2(), cell: [0, 0], angle: ((h % 100) / 100 - 0.5) * 0.05,
         holder: null, kind: 'case', model: null, label: null, loading: false, stale: false, unsure: false, inks: null, drop: 1, fall: null, lift: 0, used: 0, far: null,
       });
     }
     for (const [id, item] of this.items) {
       if (seen.has(id)) continue;
       if (this.focus?.item === item) this.dropFocus();
+      if (this.hovered === item) this.hovered = null;
       this.dispose(item);
       this.items.delete(id);
     }
     this.order = albums.map((a) => this.items.get(a.id)!);
     this.layOut();
-    if (state === 'ready') void tidyPrints(albums);
+    if (state === 'ready') { void tidyPrints(albums); this.tidyPlaces(); }
+    if (this.before && (state === 'ready' || state === 'failed')) {
+      const { before } = this;
+      this.before = null;
+      const added = albums.filter((a) => !before.has(a.id)).length, gone = [...before].filter((id) => !seen.has(id)).length;
+      this.tell(state === 'failed' ? 'The folder was not opened'
+        : [added && `${added} new`, gone && `${gone} removed`].filter(Boolean).join(', ') || 'Your library is up to date');
+    }
+    this.showUpdate();
+  }
+
+  private tell(text: string) {
+    this.news.textContent = text;
+    this.news.hidden = false;
+    clearTimeout(this.telling);
+    this.telling = window.setTimeout(() => { this.news.hidden = true; }, 5000);
+  }
+  private telling = 0;
+
+  private showUpdate() {
+    this.update.hidden = this.state === 'none' || this.state === 'locked' || (this.state === 'reading' && !this.order.length);
+    this.update.classList.toggle('busy', !!this.before);
   }
 
   // ---- Placement --------------------------------------------------------------
 
   private layOut() {
+    this.putDown(false);
     const words = this.search.value.toLowerCase().split(/\s+/).filter(Boolean);
     const list = this.order.filter((i) => {
       const text = `${i.album.artist} ${i.album.title}`.toLowerCase();
@@ -317,23 +391,17 @@ export class TapeBrowser {
     const shown = new Set(list);
     for (const i of this.items.values()) if (!shown.has(i)) { this.dispose(i); i.pos.set(NaN, NaN); }
 
-    const columns = Math.max(1, Math.ceil(Math.sqrt(list.length * (CELL.h / CELL.w) * 1.35)));
-    const rows = Math.ceil(list.length / columns);
-    list.forEach((item, i) => {
-      const c = i % columns, r = Math.floor(i / columns);
-      const h = art.hash(item.album.id);
-      const x = (c - (columns - 1) / 2) * CELL.w + (((h >> 8) % 100) / 100 - 0.5) * 0.5;
-      // Every other column is shifted by half a cassette.
-      const y = ((rows - 1) / 2 - r) * CELL.h - (c % 2 ? CELL.h / 2 : 0) + CELL.h / 4 + (((h >> 16) % 100) / 100 - 0.5) * 0.5;
-      item.goal.set(x, y);
-    });
-    // Columns are shifted and the last row may be short, so the middle is worked out from what is there.
-    const box = new THREE.Box2().setFromPoints(list.map((i) => i.goal)), middle = box.getCenter(new THREE.Vector2());
+    // While searching, what was found lies close together. The own arrangement comes back afterwards.
+    const own = words.length ? null : withPlaces(list.map((i) => i.album.id), this.places);
+    const cells = own ?? inRows(list.length);
+    list.forEach((item, i) => { item.cell = cells[i]; });
+    if (own) this.origin.fromArray(this.places!.origin);
+    else this.origin.copy(this.around(list).getCenter(new THREE.Vector2()).negate()); // columns are shifted and the last row may be short
+    this.setBounds(list);
     for (const item of list) {
-      item.goal.sub(middle).rotateAround(new THREE.Vector2(), TILT);
+      this.aim(item);
       if (Number.isNaN(item.pos.x)) item.pos.copy(item.goal);
     }
-    this.bounds.set(Math.max(0, (columns - 1) / 2) * CELL.w, Math.max(0, rows / 2) * CELL.h);
     if (!this.placed && list.length) { this.placed = true; this.goTo(this.current); }
 
     const total = this.order.length;
@@ -349,7 +417,88 @@ export class TapeBrowser {
       locked: 'Your browser needs a click to open your folder again.',
       reading: '',
       ready: 'No audio files found in this folder.',
+      failed: 'The folder could not be opened.',
     }[this.state];
+    this.invalidate();
+  }
+
+  private around(list: Item[]) {
+    return new THREE.Box2().setFromPoints(list.length ? list.map((i) => new THREE.Vector2(...spot(i.cell))) : [new THREE.Vector2()]);
+  }
+
+  /** The view may go as far as there are cassettes. */
+  private setBounds(list = this.order) { this.bounds.copy(this.around(list)).translate(this.origin); }
+
+  private toWorld(cell: Cell) { return new THREE.Vector2(...spot(cell)).add(this.origin).rotateAround(new THREE.Vector2(), TILT); }
+
+  /** Sends a cassette to its place. It never lies perfectly straight. */
+  private aim(item: Item, cell = item.cell) {
+    const h = art.hash(item.album.id);
+    item.goal.set((((h >> 8) % 100) / 100 - 0.5) * 0.5, (((h >> 16) % 100) / 100 - 0.5) * 0.5).rotateAround(new THREE.Vector2(), TILT).add(this.toWorld(cell));
+  }
+
+  private savePlaces() {
+    this.places = { origin: [this.origin.x, this.origin.y], at: Object.fromEntries(this.order.map((i) => [i.album.id, i.cell])) };
+    store.set('places', this.places);
+  }
+
+  /** New cassettes get a lasting place, missing ones lose theirs. Another library leaves the arrangement alone. */
+  private tidyPlaces() {
+    if (!this.places || this.search.value.trim() || !this.order.some((i) => Object.hasOwn(this.places!.at, i.album.id))) return;
+    this.savePlaces();
+  }
+
+  // ---- Moving cassettes ----------------------------------------------------------
+
+  private get movable() { return this.rain === null && !this.search.value.trim(); }
+
+  private take(item: Item, e: { clientX: number; clientY: number }) {
+    this.hover(null);
+    this.speed.set(0, 0);
+    this.carried = { item, grip: new THREE.Vector2(), mouse: { clientX: e.clientX, clientY: e.clientY }, cell: item.cell, other: null };
+    const { x, y } = this.toTable(e);
+    this.carried.grip.set(item.pos.x - x, item.pos.y - y);
+    this.canvas.classList.add('dragging');
+    this.carry();
+  }
+
+  /** The cassette follows the mouse, and the one in the place below it makes room. */
+  private carry() {
+    const c = this.carried!;
+    const { x, y } = this.toTable(c.mouse), under = new THREE.Vector2(x, y).add(c.grip);
+    // Held up it is closer to the eye. It must still be seen above the place where it will lie.
+    const view = new THREE.Vector2(this.view.x, this.view.y);
+    c.item.goal.copy(under).sub(view).multiplyScalar((this.view.z - CARRY * 1.5) / this.view.z).add(view);
+    const p = under.rotateAround(new THREE.Vector2(), -TILT).sub(this.origin);
+    const cell = within(cellAt(p.x, p.y), this.order.map((i) => i.cell));
+    if (cell.join() !== c.cell.join()) {
+      if (c.other) this.aim(c.other);
+      c.cell = cell;
+      c.other = this.order.find((i) => i !== c.item && i.cell.join() === cell.join()) ?? null;
+      if (c.other) this.aim(c.other, c.item.cell);
+    }
+    const mark = this.toWorld(c.cell);
+    this.mark.position.setX(mark.x);
+    this.mark.position.setY(mark.y);
+    this.mark.visible = true;
+    this.invalidate();
+  }
+
+  /** Lets go of the cassette, in its new place or back in the old one. */
+  private putDown(there: boolean) {
+    const c = this.carried;
+    if (!c) return;
+    this.carried = null;
+    this.mark.visible = false;
+    if (there && c.cell.join() !== c.item.cell.join()) {
+      if (c.other) c.other.cell = c.item.cell;
+      c.item.cell = c.cell;
+      this.setBounds();
+      this.savePlaces();
+    }
+    this.aim(c.item);
+    if (c.other) this.aim(c.other);
+    this.canvas.classList.remove('dragging');
     this.invalidate();
   }
 
@@ -364,8 +513,9 @@ export class TapeBrowser {
   private goTo(id: string) {
     const item = this.items.get(id);
     this.speed.set(0, 0);
-    this.view.setX(item && !this.search.value ? item.goal.x : 0);
-    this.view.setY(item && !this.search.value ? item.goal.y : 0);
+    const to = item && !this.search.value ? item.goal : this.bounds.getCenter(new THREE.Vector2()).rotateAround(new THREE.Vector2(), TILT);
+    this.view.setX(to.x);
+    this.view.setY(to.y);
     this.invalidate();
   }
 
@@ -374,7 +524,8 @@ export class TapeBrowser {
 
   private limitView() {
     const p = new THREE.Vector2(this.view.x, this.view.y).rotateAround(new THREE.Vector2(), -TILT);
-    p.set(clamp(p.x, -this.bounds.x, this.bounds.x), clamp(p.y, -this.bounds.y, this.bounds.y));
+    const { min, max } = this.bounds;
+    p.set(clamp(p.x, min.x, max.x), clamp(p.y, min.y, max.y));
     p.rotateAround(new THREE.Vector2(), TILT);
     this.view.setX(p.x);
     this.view.setY(p.y);
@@ -477,9 +628,9 @@ export class TapeBrowser {
     if (this.rain !== null) near.sort((a, b) => this.order.indexOf(a) - this.order.indexOf(b));
     for (const i of near) {
       i.used = now;
-      if ((!i.holder || i.stale) && !i.loading && this.jobs < 5 && i !== this.focus?.item) void this.build(i);
+      if ((!i.holder || i.stale) && !i.loading && this.jobs < 5 && i !== this.focus?.item && i !== this.carried?.item) void this.build(i);
     }
-    const built = this.order.filter((i) => i.holder && i.used !== now && i !== this.focus?.item);
+    const built = this.order.filter((i) => i.holder && i.used !== now && i !== this.focus?.item && i !== this.carried?.item);
     for (const i of built) i.holder!.visible = false;
     for (const i of near) if (i.holder && !i.fall) i.holder.visible = true;
     // The shower ends when everything in view has landed. What is scrolled in later appears quietly.
@@ -686,7 +837,19 @@ export class TapeBrowser {
     const turn = e.button === 2 || e.ctrlKey || e.pointerType === 'touch';
     if (e.button === 2 && !this.focus?.goal) return;
     this.speed.set(0, 0);
-    this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, far: false, turn, click: e.button === 0, time: performance.now() };
+    const item = e.button === 0 && !e.ctrlKey && !this.focus && this.movable ? this.itemAt(e) : null;
+    const d = { id: e.pointerId, x: e.clientX, y: e.clientY, far: false, turn, click: e.button === 0, time: performance.now(), item, hold: 0 };
+    this.drag = d;
+    // A finger moves the table. It has to rest on a cassette for a moment to lift it.
+    if (item && e.pointerType === 'touch') {
+      d.item = null;
+      d.hold = window.setTimeout(() => {
+        if (this.drag !== d || d.far || this.focus || this.items.get(item.album.id) !== item || !item.holder) return;
+        d.far = true;
+        d.item = item;
+        this.take(item, { clientX: d.x, clientY: d.y });
+      }, HOLD);
+    }
     this.canvas.setPointerCapture(e.pointerId);
   };
 
@@ -701,7 +864,19 @@ export class TapeBrowser {
     if (e.pointerId !== d.id) return;
     const dx = e.clientX - d.x, dy = e.clientY - d.y;
     if (!d.far && Math.hypot(dx, dy) < CLICK) return;
-    if (!d.far) { d.far = true; this.hover(null); this.canvas.classList.add('dragging'); }
+    if (!d.far) {
+      d.far = true;
+      clearTimeout(d.hold);
+      this.hover(null);
+      this.canvas.classList.add('dragging');
+      if (d.item?.holder && this.items.get(d.item.album.id) === d.item && !this.focus) this.take(d.item, { clientX: d.x, clientY: d.y });
+    }
+    if (this.carried) {
+      this.carried.mouse = { clientX: e.clientX, clientY: e.clientY };
+      this.carry();
+      return;
+    }
+    if (d.item) return; // it was taken away while being held
     d.x = e.clientX;
     d.y = e.clientY;
     if (this.focus?.goal) {
@@ -724,7 +899,9 @@ export class TapeBrowser {
     const d = this.drag;
     if (!d || e.pointerId !== d.id) return;
     this.drag = null;
+    clearTimeout(d.hold);
     this.canvas.classList.remove('dragging');
+    if (this.carried) { this.putDown(true); return; }
     if (!d.click) return; // a right click alone does nothing
     if (d.far) {
       if (performance.now() - d.time > 80) this.speed.set(0, 0); // held still before letting go
@@ -757,7 +934,8 @@ export class TapeBrowser {
   private key = (e: KeyboardEvent) => {
     const typing = e.target === this.search;
     if (e.key === 'Escape') {
-      if (this.focus) this.putBack();
+      if (this.carried) this.putDown(false);
+      else if (this.focus) this.putBack();
       else if (typing && this.search.value) { this.search.value = ''; this.placed = false; this.layOut(); }
       else this.events.onClose();
     } else if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
@@ -827,6 +1005,18 @@ export class TapeBrowser {
     const dz = this.zoomGoal - this.view.z;
     this.view.z = Math.abs(dz) < 0.05 ? this.zoomGoal : this.view.z + dz * Math.min(1, dt * 11);
     let moving = Math.abs(dz) >= 0.05;
+    if (this.carried) {
+      // Near the edge the table moves along.
+      const r = this.canvas.getBoundingClientRect(), { clientX: x, clientY: y } = this.carried.mouse;
+      const push = (from: number, to: number) => clamp((EDGE - from) / EDGE, 0, 1) - clamp((EDGE - to) / EDGE, 0, 1);
+      const dx = push(r.right - x, x - r.left), dy = push(y - r.top, r.bottom - y);
+      if (dx || dy) {
+        const step = this.reach * 1.1 * dt;
+        this.view.x += dx * step;
+        this.view.y += dy * step;
+        moving = true;
+      }
+    }
     if (!this.drag && this.speed.lengthSq() > 0) {
       this.view.x += this.speed.x * dt;
       this.view.y += this.speed.y * dt;
@@ -835,6 +1025,7 @@ export class TapeBrowser {
       moving = true;
     }
     this.limitView();
+    if (this.carried && moving) this.carry();
     this.camera.position.copy(this.view);
 
     const r = Math.max(this.reach, this.reach * this.camera.aspect) + 12;
@@ -857,7 +1048,9 @@ export class TapeBrowser {
     for (const i of this.order) {
       if (Number.isNaN(i.pos.x)) continue;
       if (!i.holder || (!i.holder.visible && !i.fall)) { i.pos.copy(i.goal); continue; }
-      i.pos.set(approach(i.pos.x, i.goal.x, 8), approach(i.pos.y, i.goal.y, 8));
+      const held = i === this.carried?.item;
+      if (held) i.pos.copy(i.goal);
+      else i.pos.set(approach(i.pos.x, i.goal.x, 8), approach(i.pos.y, i.goal.y, 8));
       if (i.fall) {
         moving = true;
         if (i.fall.t >= 0) i.fall.t += dt;
@@ -865,7 +1058,7 @@ export class TapeBrowser {
         continue;
       }
       i.drop = approach(i.drop, 0, 9);
-      i.lift = approach(i.lift, i === this.hovered ? 1 : 0, 14);
+      i.lift = approach(i.lift, held ? CARRY : i === this.hovered ? 1 : 0, 14);
       if (i === this.focus?.item) continue;
       i.holder.position.set(i.pos.x, i.pos.y, i.drop * 5 + i.lift * 1.5);
       i.holder.rotation.set(0, 0, TILT + i.angle + i.drop * 0.12);

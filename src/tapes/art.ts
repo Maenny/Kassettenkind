@@ -253,6 +253,19 @@ function writeFlap(ctx: CanvasRenderingContext2D, album: Album, end: number) {
   ctx.restore();
 }
 
+/** A soft outline on the table where a cassette would be put down. */
+export function placeMark(): HTMLCanvasElement {
+  const c = Object.assign(document.createElement('canvas'), { width: 256, height: 396 }), ctx = c.getContext('2d')!;
+  ctx.beginPath();
+  ctx.roundRect(12, 12, 232, 372, 14);
+  ctx.fillStyle = 'rgb(255 255 255 / .1)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgb(255 255 255 / .6)';
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  return c;
+}
+
 let fibres: HTMLCanvasElement | null = null;
 /** Fine fibres and soft stains, laid over fresh print. */
 function age(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number) {

@@ -2,9 +2,9 @@
 
 Lebendes Arbeitsdokument. Es gilt immer der Stand in dieser Datei.
 
-- **Stand:** 29.12.2026
+- **Stand:** 30.12.2026
 - **Phase:** M3, erstes Gerätemodell
-- **Nächster Schritt:** Rückmeldung zu Version 0.16, danach Webseite online stellen oder Podcasts per Abo
+- **Nächster Schritt:** Rückmeldung zu Version 0.17. Die Webseite wartet, bis die Änderungen an der Sammlung fertig sind
 - **Repository:** https://github.com/Maenny/Kassettenkind
 
 **Status:** `offen` · `in Arbeit` · `fertig` · `später`
@@ -40,7 +40,7 @@ Ein einfacher Audio-Player für lokale Hörspiele, Podcasts und Musik, dessen Ob
 |---|---|---|---|
 | BIB-1 | Bibliotheksordner auswählen, alle Unterordner werden durchsucht | M | in Arbeit |
 | BIB-2 | Formate: MP3, AAC/M4A, FLAC, OGG, Opus, WAV | M | in Arbeit |
-| BIB-3 | Titel, Künstler, Album und Tracknummer in dieser Reihenfolge ermitteln: Metadaten → Dateiname → Ordnername | M | in Arbeit |
+| BIB-3 | Angaben in dieser Reihenfolge ermitteln: Dateiname → Ordnername → Name des Covers → Metadaten. Namen haben Vorrang, weil Nutzer sie bewusst vergeben. Was fehlt, kommt aus der nächsten Quelle | M | in Arbeit |
 | BIB-4 | Gängige Dateinamen verstehen, z. B. `01 - Titel`, `01 Artist - Titel`, `Artist - Album - 01 - Titel` | M | in Arbeit |
 | BIB-5 | Ein Ordner entspricht normalerweise einem Album, `CD1`/`CD2` werden zusammengefasst. Mehrere Hörspiele in einem Ordner werden anhand von Album-Tags, Folgennummern, Länge und passenden Bildern getrennt, Teile eines Hörspiels bleiben zusammen | M | in Arbeit |
 | BIB-6 | Cover nach Wahrscheinlichkeit zuordnen: übereinstimmende Wörter (seltene zählen mehr, der Serienname kaum), gleiche Folgennummer, kleine Tippfehler erlaubt. Auch Bilder aus übergeordneten Ordnern. Unsichere Treffer kommen erst nach dem Bild in der Audiodatei | M | in Arbeit |
@@ -48,6 +48,8 @@ Ein einfacher Audio-Player für lokale Hörspiele, Podcasts und Musik, dessen Ob
 | BIB-8 | Ergebnis zwischenspeichern, beim Start nur Änderungen einlesen | S | in Arbeit |
 | BIB-9 | Unlesbare Dateien überspringen und in einer Liste anzeigen, kein Abbruch | M | in Arbeit |
 | BIB-10 | ALAC und WMA (brauchen einen Zusatzdecoder) | K | später |
+| BIB-11 | Folgen einer Serie heißen im Programm überall `[Serie] - [Episodennummer] - [Titel]`. Andere Schreibweisen werden umgeformt, Staffeln erscheinen als `S01E02`. Die Nummer hat mindestens zwei Stellen, innerhalb einer Serie gleich viele. Musikalben behalten Künstler und Titel | M | in Arbeit |
+| BIB-12 | Ein Bild mit dem Namen der Serie (`Erdsee.jpg`) oder ein `cover.jpg` im Serienordner gilt für alle Folgen ohne eigenes Bild | M | in Arbeit |
 
 ### ABS – Wiedergabe und Tasten
 
@@ -191,6 +193,8 @@ Die Bibliothek ist eine Sammlung echter 3D-Kassetten, in der man stöbert. Sie i
 | REG-32 | Die Sammlung öffnet sofort: Ihr Fenster entsteht einmal unsichtbar nach dem Programmstart, Schließen blendet es nur aus. Fertige Einleger und Etikettenfarben werden in einer Datenbank (IndexedDB) gespeichert und nur neu gemacht, wenn sich Dateien, Titel oder die Programmversion ändern | M | in Arbeit |
 | REG-33 | Der farbige Untergrund zeigt feine Kratzer, abgenutzte Stellen und leichte Flecken, in jeder Farbe und ohne sichtbare Wiederholung | S | in Arbeit |
 | REG-34 | Das Magnetband läuft vom linken Wickel um beide Rollen zum rechten Wickel und folgt deren Größe. In den Öffnungen ist nur Band zu sehen, nie eine weiße Rolle | M | in Arbeit |
+| REG-35 | Kassetten lassen sich im Raster verschieben: auf eine andere (beide tauschen) oder auf einen leeren Platz. Die Anordnung wird gespeichert, neue Kassetten kommen ans Ende. Die Ansicht bewegt sich nur beim Ziehen zwischen den Kassetten, auf Touchscreens hebt kurzes Halten eine Kassette an. Während einer Suche liegt das Ergebnis zusammen, danach gilt wieder die eigene Anordnung | M | in Arbeit |
+| REG-36 | Knopf mit zwei Pfeilen im Kreis oben rechts, Tooltip „update library“: liest den Ordner neu ein, nimmt Neues auf, entfernt Fehlendes und meldet kurz das Ergebnis | M | in Arbeit |
 
 ### EIN – Einstellungen
 
@@ -314,6 +318,7 @@ kassettenkind/
 | E-22 | 30.12.2026 | Raumlicht aus einer 360°-Aufnahme von Poly Haven (CC0), Farben abgeschwächt | Realistische Spiegelungen, freie Lizenz, nur 190 KB |
 | E-23 | 30.12.2026 | Raumlicht ist die Lagerhalle („warehouse“), um 180° gedreht, in ihren echten Farben, für Gerät und Sammlung. Ersetzt die Halle aus E-22 | Auswahl aus der Vorschau |
 | E-24 | 30.12.2026 | Builds entstehen nur noch im Pull Request, nicht beim Zusammenführen | Beim Zusammenführen entstünde dasselbe Programm ein zweites Mal |
+| E-25 | 30.12.2026 | Datei- und Ordnernamen vor Metadaten | Nutzer benennen ihre Dateien bewusst, Metadaten sind oft falsch oder unvollständig |
 
 ---
 
@@ -426,3 +431,4 @@ kassettenkind/
 | 30.12.2026 | Modell 9 (Weiß), Größen S bis XL (FEN-6, EIN-6), Hilfe über das Schild (EIN-9), durchsichtige Kassetten aufgewertet (REG-21), Inlay dicht an der Hülle (REG-29), CrO₂ neu abgestimmt (SND-5, SND-8) |
 | 30.12.2026 | Sammlung öffnet sofort (REG-32), Untergrund mit Kratzern (REG-33), Seite von Modell 9 überarbeitet: Buchse höher, Beschriftungen mittig (MOD-16) |
 | 30.12.2026 | Kapitelmarken (HSP-3), Bandweg (REG-34), Licht der Batterie-LED (EIN-5), Hilfe zweisprachig mit Covern und Dateinamen (EIN-9), Webseite neu aufgeteilt und Sammlung gemerkt (WEB-3, WEB-4, WEB-13). Fehler behoben: In kleinen Ordnern fehlte ein Cover trotz gleichen Namens |
+| 30.12.2026 | Namen vor Metadaten und einheitliches Format (BIB-3, BIB-11, E-25), Seriencover (BIB-12), Kassetten verschieben (REG-35), Sammlung aktualisieren (REG-36) |

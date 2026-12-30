@@ -63,7 +63,7 @@ describe('albums', () => {
     expect(build(['X CD1/01 - A.mp3', 'X CD2/01 - B.mp3'])).toHaveLength(1);
   });
 
-  it('prefers tags over names', () => {
+  it('uses tags when names say nothing', () => {
     const [a] = build(['x/01 - a.mp3'], { 'x/01 - a.mp3': { title: 'Real', album: 'Real Album', artist: 'Real Band' } });
     expect(a).toMatchObject({ title: 'Real Album', artist: 'Real Band' });
     expect(a.tracks[0].title).toBe('Real');
@@ -72,7 +72,7 @@ describe('albums', () => {
   it('makes a cassette of every long episode', () => {
     const p = ['Pod/Folge 2.mp3', 'Pod/Folge 10.mp3'];
     const list = build(p, { [p[0]]: { duration: 3000, album: 'Pod' }, [p[1]]: { duration: 3600, album: 'Pod' } });
-    expect(list.map((a) => a.title)).toEqual(['Folge 2', 'Folge 10']);
+    expect(list.map((a) => a.title)).toEqual(['Pod - 02', 'Pod - 10']);
   });
 
   it('keeps an album together when only some tracks are long', () => {
@@ -119,7 +119,7 @@ describe('several radio plays in one folder', () => {
     expect(covers([
       'S/Die Bande - Folge 1 - Der Turm.mp3', 'S/Die Bande - Folge 2 - Der See.mp3', 'S/Die Bande - Folge 11 - Das Moor.mp3',
       'S/001.jpg', 'S/002.jpg', 'S/011.jpg',
-    ])).toEqual({ 'Folge 1 - Der Turm': '001.jpg', 'Folge 2 - Der See': '002.jpg', 'Folge 11 - Das Moor': '011.jpg' });
+    ])).toEqual({ 'Die Bande - 01 - Der Turm': '001.jpg', 'Die Bande - 02 - Der See': '002.jpg', 'Die Bande - 11 - Das Moor': '011.jpg' });
   });
 
   it('trusts the words when only they differ, not the series name', () => {
@@ -140,7 +140,7 @@ describe('several radio plays in one folder', () => {
       'S/Folge 2 - Der See Teil 2.mp3', 'S/Folge 2.jpg', 'S/Folge 1.jpg',
     ]);
     expect(list.map((a) => [a.title, a.tracks.length, a.cover?.path])).toEqual([
-      ['Folge 1 - Der Turm', 2, 'S/Folge 1.jpg'], ['Folge 2 - Der See', 2, 'S/Folge 2.jpg'],
+      ['01 - Der Turm', 2, 'S/Folge 1.jpg'], ['02 - Der See', 2, 'S/Folge 2.jpg'],
     ]);
   });
 
@@ -151,7 +151,7 @@ describe('several radio plays in one folder', () => {
   });
 
   it('uses the folder as the name of the series', () => {
-    expect(build(['Die Bande/Folge 1 - Der Turm.mp3', 'Die Bande/Folge 2 - Der See.mp3'])[0].artist).toBe('Die Bande');
+    expect(build(['Die Bande/Folge 1 - Der Turm.mp3', 'Die Bande/Folge 2 - Der See.mp3'])[0].title).toBe('Die Bande - 01 - Der Turm');
   });
 
   it('finds pictures in a folder above', () => {
@@ -216,9 +216,84 @@ describe('names as described in the help', () => {
     const albums = build(['Serie/Serie 012 - Der Turm.mp3', 'Serie/Serie 013 - Das Schiff.mp3', 'Serie/covers/012.jpg', 'Serie/covers/013.jpg']);
     expect(albums.map((a) => a.cover?.path)).toEqual(['Serie/covers/012.jpg', 'Serie/covers/013.jpg']);
   });
+  it('Series - Number - Title with pictures by name, by number and for the series', () => {
+    const albums = build(['Serie/Serie - 01 - Titel.mp3', 'Serie/Serie - 02 - Anderes.mp3', 'Serie/Serie - 03 - Drittes.mp3', 'Serie/Serie - 01 - Titel.jpg', 'Serie/02.jpg', 'Serie/Serie.jpg'],
+      Object.fromEntries(['01 - Titel', '02 - Anderes', '03 - Drittes'].map((n) => [`Serie/Serie - ${n}.mp3`, { duration: 2000 }])));
+    expect(albums.map((a) => [a.title, a.cover?.path])).toEqual([['Serie - 01 - Titel', 'Serie/Serie - 01 - Titel.jpg'], ['Serie - 02 - Anderes', 'Serie/02.jpg'], ['Serie - 03 - Drittes', 'Serie/Serie.jpg']]);
+  });
   it('discs in folders', () => {
     const albums = build(['A - B/CD1/01 - Eins.mp3', 'A - B/CD2/01 - Zwei.mp3', 'A - B/cover.jpg']);
     expect(albums).toHaveLength(1);
     expect(albums[0].cover?.path).toBe('A - B/cover.jpg');
+  });
+});
+
+describe('Series - Number - Title', () => {
+  const titles = (paths: string[], tags: Record<string, Tags> = {}) => build(paths, tags).map((a) => a.title);
+  const long = (paths: string[], more: (i: number) => Tags = () => ({})) => Object.fromEntries(paths.map((p, i) => [p, { duration: 3000, ...more(i) }]));
+
+  it('gives all episodes the one cover of the series', () => {
+    const p = ['Erdsee/Erdsee - 01 - Der wahre Name.mp3', 'Erdsee/Erdsee - 02 - Der Schatten.mp3', 'Erdsee/Erdsee - 03 - Die Spaehvoraus.mp3'];
+    const list = build([...p, 'Erdsee/Erdsee.jpg'], long(p, (i) => ({ title: `Kapitel ${i}`, album: 'Earthsea', artist: 'Someone' })));
+    expect(list.map((a) => a.title)).toEqual(['Erdsee - 01 - Der wahre Name', 'Erdsee - 02 - Der Schatten', 'Erdsee - 03 - Die Spaehvoraus']);
+    expect(list.map((a) => a.cover?.path)).toEqual(Array(3).fill('Erdsee/Erdsee.jpg'));
+  });
+  it('also with two episodes, in a folder with others, and with one own cover', () => {
+    const p = ['H/Erdsee - 01 - Der wahre Name.mp3', 'H/Erdsee - 02 - Der Schatten.mp3', 'H/Das Moor.mp3', 'H/Der Leuchtturm.mp3', 'H/Die Uhr.mp3'];
+    const list = build([...p, 'H/Erdsee.jpg', 'H/Erdsee 02.jpg', 'H/Das Moor.jpg'], long(p));
+    expect(Object.fromEntries(list.map((a) => [a.title, a.cover?.path]))).toEqual({
+      'Erdsee - 01 - Der wahre Name': 'H/Erdsee.jpg', 'Erdsee - 02 - Der Schatten': 'H/Erdsee 02.jpg', 'Das Moor': 'H/Das Moor.jpg',
+      'Der Leuchtturm': undefined, 'Die Uhr': undefined,
+    });
+  });
+  it('also for folders below', () => {
+    const list = build(['Erdsee/01 - Der wahre Name/1.mp3', 'Erdsee/01 - Der wahre Name/2.mp3', 'Erdsee/02 - Der Schatten/1.mp3', 'Erdsee/Erdsee.jpg']);
+    expect(list.map((a) => [a.title, a.cover?.path])).toEqual([['Erdsee - 01 - Der wahre Name', 'Erdsee/Erdsee.jpg'], ['Erdsee - 02 - Der Schatten', 'Erdsee/Erdsee.jpg']]);
+  });
+  it('takes cover.jpg from the folder of the series', () => {
+    const list = build(['Erdsee/01 - Der wahre Name/1.mp3', 'Erdsee/02 - Der Schatten/1.mp3', 'Erdsee/cover.jpg']);
+    expect(list.map((a) => a.cover?.path)).toEqual(['Erdsee/cover.jpg', 'Erdsee/cover.jpg']);
+  });
+  it('finds the number in the name of the picture', () => {
+    const p = ['Erdsee/Der wahre Name.mp3', 'Erdsee/Der Schatten.mp3'];
+    expect(titles([...p, 'Erdsee/Erdsee 01 - Der wahre Name.jpg', 'Erdsee/Erdsee 02 - Der Schatten (Cover).jpg'], long(p)))
+      .toEqual(['Erdsee - 01 - Der wahre Name', 'Erdsee - 02 - Der Schatten']);
+  });
+  it('does not take a second picture for an episode', () => {
+    const p = ['H/Der Turm.mp3', 'H/Der See.mp3'];
+    expect(titles([...p, 'H/Der Turm 2.jpg', 'H/Der See.jpg'], long(p)).sort()).toEqual(['Der See', 'Der Turm']);
+  });
+  it('takes the title from picture or tags when the file has only a number', () => {
+    const p = ['Erdsee/Erdsee 01.mp3', 'Erdsee/Erdsee 02.mp3'];
+    expect(titles([...p, 'Erdsee/Erdsee 01 - Der wahre Name.jpg'], long(p, (i) => ({ title: ['x', 'Folge 2: Der Schatten'][i] }))))
+      .toEqual(['Erdsee - 01 - Der wahre Name', 'Erdsee - 02 - Der Schatten']);
+  });
+  it('takes the number from tags when no name has it', () => {
+    const p = ['Erdsee/Der wahre Name.mp3', 'Erdsee/Der Schatten.mp3'];
+    expect(titles(p, long(p, (i) => ({ album: 'Erdsee', track: i + 1 })))).toEqual(['Erdsee - 01 - Der wahre Name', 'Erdsee - 02 - Der Schatten']);
+  });
+  it('brings many ways of writing into one form', () => {
+    const p = ['Folge 1 - Der Turm', 'Die Bande 002 - Der See', 'Die Bande (3) Das Moor', '004 Die Uhr', 'Die Bande - Folge 5 - Der Zug', '06. Die Bande - Das Tor', 'die_bande_-_07_-_Der_Wald']
+      .map((n) => `Die Bande/${n}.mp3`);
+    expect(titles(p, long(p)).map((t) => t.toLowerCase())).toEqual(['001 - der turm', '002 - der see', '003 - das moor', '004 - die uhr', '005 - der zug', '006 - das tor', '007 - der wald'].map((t) => `die bande - ${t}`));
+  });
+  it('keeps every title that stands in its place', () => {
+    const p = ['O/Klassiker - 01 - 1984.mp3', 'O/Klassiker - 02 - Teil 2.mp3'];
+    expect(titles(p, long(p, () => ({ title: 'Something', album: 'Else' })))).toEqual(['Klassiker - 01 - 1984', 'Klassiker - 02 - Teil 2']);
+  });
+  it('sorts by number and knows seasons', () => {
+    const p = ['P/Nacht S01E10 - Zehn.mp3', 'P/Nacht S01E02 - Zwei.mp3', 'P/Nacht S02E01 - Neu.mp3'];
+    expect(titles(p, long(p))).toEqual(['Nacht - S01E02 - Zwei', 'Nacht - S01E10 - Zehn', 'Nacht - S02E01 - Neu']);
+  });
+  it('leaves music alone', () => {
+    expect(titles(['Blink 182 - Zoom/01 - A.mp3', 'Blink 182 - Zack/01 - B.mp3', 'X - Greatest Hits Vol. 2/01 - C.mp3', 'Y - 1984/01 - D.mp3', 'Mambo Nr. 5.mp3', '99 Ballons.mp3']).sort())
+      .toEqual(['1984', '99 Ballons', 'Greatest Hits Vol. 2', 'Mambo Nr. 5', 'Zack', 'Zoom']);
+  });
+  it('prefers the folder of an album, tags fill in the artist', () => {
+    const [a] = build(['Mein Album/01 - Erstes.mp3'], { 'Mein Album/01 - Erstes.mp3': { title: 'First', album: 'My Album', artist: 'The Band' } });
+    expect(a).toMatchObject({ title: 'Mein Album', artist: 'The Band', tracks: [{ title: 'Erstes' }] });
+  });
+  it('does not name an album after a folder for everything', () => {
+    expect(titles(['Musik/01.mp3', 'Musik/02.mp3'], { 'Musik/01.mp3': { album: 'My Album' }, 'Musik/02.mp3': { album: 'My Album' } })).toEqual(['My Album']);
   });
 });

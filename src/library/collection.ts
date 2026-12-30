@@ -15,8 +15,10 @@ export function recall(files: FileEntry[]): Album[] {
 /**
  * Turns files into albums: at once from the names, then better and better
  * while the tags are being read. Tags are kept, so the next start is fast.
+ * `whole` waits for the complete result: half known, a folder may look like one
+ * album, and cassettes that already lie on the table would vanish for a moment.
  */
-export async function collect(files: FileEntry[], onUpdate: (albums: Album[], done: boolean) => void, cancelled: () => boolean) {
+export async function collect(files: FileEntry[], onUpdate: (albums: Album[], done: boolean) => void, cancelled: () => boolean, whole = false) {
   const audio = files.filter((f) => isAudio(f.path));
   const known = store.get<Record<string, [number, Tags]>>(KEPT, {});
   const tags = new Map<string, Tags>();
@@ -26,7 +28,7 @@ export async function collect(files: FileEntry[], onUpdate: (albums: Album[], do
     tags.set(f.path, k[1]);
     return false;
   });
-  onUpdate(buildAlbums(files, tags), !missing.length);
+  if (!whole || !missing.length) onUpdate(buildAlbums(files, tags), !missing.length);
   if (!missing.length) return;
 
   let last = performance.now(), next = 0;
@@ -35,7 +37,7 @@ export async function collect(files: FileEntry[], onUpdate: (albums: Album[], do
       const f = missing[next++];
       // An empty entry marks files without readable tags, their names are used.
       tags.set(f.path, await readTags(f).catch(() => ({})));
-      if (performance.now() - last > 1500) { last = performance.now(); onUpdate(buildAlbums(files, tags), false); }
+      if (!whole && performance.now() - last > 1500) { last = performance.now(); onUpdate(buildAlbums(files, tags), false); }
     }
   };
   await Promise.all(Array.from({ length: 6 }, worker));

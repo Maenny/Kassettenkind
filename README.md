@@ -6,7 +6,7 @@ A fun radioplay and podcast player with a retro UI: a 3D cassette player that li
 
 ## Using it
 
-Press **EJECT** and choose the folder with your radio plays, podcasts or music. Your cassettes lie on a table: drag to look around, click one to pick it up, and click it again to play it (or double-click right away). Click beside it or right-click to put it back. Every cassette remembers where you stopped.
+Press **EJECT** and choose the folder with your radio plays, podcasts or music. Your cassettes lie on a table: drag between them to look around, drag a cassette to give it another place, click one to pick it up, and click it again to play it (or double-click right away). Click beside it or right-click to put it back. Every cassette remembers where you stopped.
 
 | | |
 |---|---|

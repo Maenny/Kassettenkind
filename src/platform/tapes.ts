@@ -27,10 +27,11 @@ export class TapesWindow {
   private state: LibraryState = 'none';
   private current = '';
 
-  constructor(onInsert: (id: string) => void, onChooseFolder: () => void) {
+  constructor(onInsert: (id: string) => void, onChooseFolder: () => void, onUpdate: () => void) {
     void listen('tapes-ready', () => this.send());
     void listen<string>('tapes-insert', (e) => onInsert(e.payload));
     void listen('tapes-choose-folder', () => onChooseFolder());
+    void listen('tapes-update', () => onUpdate());
   }
 
   setAlbums(albums: Album[], state: LibraryState) { this.albums = albums; this.state = state; this.send(); }
@@ -53,6 +54,7 @@ export async function runTapesWindow() {
   const browser = new TapeBrowser(container, {
     onInsert(album) { browser.show(false); void emitTo('main', 'tapes-insert', album.id); void invoke('hide_tapes'); },
     onChooseFolder: () => void emitTo('main', 'tapes-choose-folder'),
+    onUpdate: () => void emitTo('main', 'tapes-update'),
     onClose: () => void invoke('hide_tapes'), // Esc
   });
   browser.setAlbums([], 'reading'); // the real state arrives a moment later
