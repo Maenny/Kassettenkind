@@ -11,7 +11,7 @@ export const TAPE = { w: 10.04, h: 6.38, d: 1.2 };
 /** The label lies in a recess, a little above the middle. */
 export const LABEL = { w: 9, h: 4.3, y: 0.78 };
 /** The inlay from flap to front edge, and where it is folded. */
-export const CARD = { w: 9.31, h: 10.2, spine: 1.585, front: 2.825 };
+export const CARD = { w: 9.38, h: 10.2, spine: 1.585, front: 2.825 };
 const HUB = 0.78, FULL = 2.3; // radius of an empty and of a full reel
 
 export interface ShellStyle {
@@ -42,6 +42,37 @@ export function clearPlastic(color = 0xe6eef0, opacity = 0.12, rim = 0.5, polish
       #include <opaque_fragment>`).replace('#include <premultiplied_alpha_fragment>', '');
   };
   m.customProgramCacheKey = () => `clear-${opacity}-${rim}`;
+  return m;
+}
+
+/**
+ * The clear polystyrene of the case. Seen from the front it is hardly there and
+ * only mirrors a little. The flatter the view, the more it mirrors (Fresnel).
+ * Light that enters runs along inside and comes out at the edges, so these glow.
+ */
+function casePlastic(): THREE.MeshPhysicalMaterial {
+  const m = new THREE.MeshPhysicalMaterial({
+    color: 0xe9f2f4, transparent: true, opacity: 0.012, roughness: 0.06, ior: 1.59, depthWrite: false, premultipliedAlpha: true, side: THREE.DoubleSide,
+    polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, // see cassetteKit
+  });
+  m.onBeforeCompile = (shader) => {
+    // All walls are straight. Where the shape points in between, it is a bevel, a rounding or a cut.
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vShape;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvShape = normal;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vShape;')
+      .replace('#include <opaque_fragment>', `
+      vec3 shape = abs(normalize(vShape));
+      float edge = smoothstep(0.004, 0.12, 1.0 - max(shape.x, max(shape.y, shape.z)));
+      float fresnel = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 4.0);
+      vec3 gloss = max(outgoingLight - totalDiffuse, vec3(0.0));
+      // The even glow of the room would only be a grey veil, windows and lamps are what one sees.
+      // Single lamps are held back, or they would glitter.
+      gloss = min(gloss * gloss / (gloss + 0.12) * 1.6, vec3(1.0));
+      diffuseColor.a = clamp(diffuseColor.a + edge * 0.5 + fresnel * 0.1, 0.0, 0.8);
+      outgoingLight = totalDiffuse * diffuseColor.a + gloss;
+      #include <opaque_fragment>`).replace('#include <premultiplied_alpha_fragment>', '');
+  };
+  m.customProgramCacheKey = () => 'case';
   return m;
 }
 
@@ -85,6 +116,11 @@ export function cassetteKit(): Promise<Kit> {
       if (!o) throw new Error(`The cassette has no part "${name}"`);
       return o as Mesh;
     };
+    // Surfaces seen edge-on shine through the paper in front of them as bright dots, so they step back a little.
+    scene.traverse((o) => {
+      const m = (o as Mesh).material;
+      if (m && !m.name.startsWith('card_')) Object.assign(m, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+    });
     // The upright edge of a reel would shine through the label as a dotted line, so it steps back a little.
     Object.assign(part('pack_l').material, { polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 });
     Object.assign(part('pack_r').material, { polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 });
@@ -99,7 +135,7 @@ export function cassetteKit(): Promise<Kit> {
       part,
       packs: { l: reel(l), r: reel(r) },
       label: new THREE.PlaneGeometry(LABEL.w, LABEL.h).translate(0, LABEL.y, 0.411),
-      clearCase: clearPlastic(0xe6eef0, 0.02, 0.42, 0.3),
+      clearCase: casePlastic(),
       window: clearPlastic(0xe6eef0, 0.14, 0.3),
       caster: new THREE.BoxGeometry(TAPE.w - 0.1, TAPE.h - 0.1, 0.6),
       unseen: new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }),

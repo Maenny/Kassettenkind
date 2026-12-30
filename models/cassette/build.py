@@ -97,34 +97,35 @@ for side, x in zip('lr', HUBS):
 # ---- Case, standing upright, hinge on the left
 CW, CH, CD, WALL = 7.0, 10.9, 1.7, 0.11
 clear = plain('clear_case', (0.9, 0.95, 1), rough=0.08, alpha=0.2)
-back = block('case_base', (CW, CH, WALL), (0, 0, -CD / 2 + WALL / 2), clear, corner=0.12, edge=0.03)
+back = block('case_base', (CW, CH, WALL), (0, 0, -CD / 2 + WALL / 2), clear, corner=0.12, edge=0.045)
 walls = [
-    block('w', (WALL, CH - 0.05, CD - 0.26), (CW / 2 - WALL / 2, 0, -0.06), clear, edge=0.03),
-    *[block('w', (CW - 0.5, WALL, CD - 0.26), (0.2, s * (CH / 2 - WALL / 2), -0.06), clear, edge=0.03) for s in (-1, 1)],
+    block('w', (WALL, CH - 0.05, CD - 0.26), (CW / 2 - WALL / 2, 0, -0.06), clear, edge=0.045),
+    *[block('w', (CW - 0.5, WALL, CD - 0.26), (0.2, s * (CH / 2 - WALL / 2), -0.06), clear, edge=0.045) for s in (-1, 1)],
     # Two posts that keep the reels from turning
     # (the cassette stands with its open edge at the hinge)
-    *[block('p', (0.62, 0.16, 0.95), (HUB_Y, y, -0.33), clear, edge=0.03) for y in HUBS], *[block('p', (0.16, 0.62, 0.95), (HUB_Y, y, -0.33), clear, edge=0.03) for y in HUBS],
+    *[block('p', (0.62, 0.16, 0.95), (HUB_Y, y, -0.33), clear, edge=0.045) for y in HUBS], *[block('p', (0.16, 0.62, 0.95), (HUB_Y, y, -0.33), clear, edge=0.045) for y in HUBS],
     *[cylinder('h', 0.16, 0.1, (-CW / 2 + 0.3, s * (CH / 2 - 0.03), -0.5), clear, 'y', 0.02, 20) for s in (-1, 1)],  # hinge pins
 ]
 base = join('case_base', back, *walls)
-front = block('case_lid', (CW, CH, WALL), (0, 0, CD / 2 - WALL / 2), clear, corner=0.12, edge=0.035)
+front = block('case_lid', (CW, CH, WALL), (0, 0, CD / 2 - WALL / 2), clear, corner=0.12, edge=0.055)
 cut(front, cylinder('t', 0.55, 1, (CW / 2 + 0.33, 0, CD / 2), clear))  # notch for the thumb
 soften(front, 0.02, 1, 50)
 # The lid is a pocket: spine, slanted side walls and a lip behind the open edge
 # of the cassette. Inlay and cassette sit in it and swing along.
 side = [(-0.68, -3.40), (0.74, -3.40), (0.74, 1.4), (0.55, 1.4), (-0.20, -1.55), (-0.68, -1.55)]
 lid = join('case_lid', front,
-           block('w', (WALL, CH - 0.05, CD - 0.1), (-CW / 2 + WALL / 2, 0, 0), clear, edge=0.03),
-           *[prism('s', [(x, -z) for z, x in side], 0.07, (0, s * (CH / 2 - 0.17), 0), clear, 'y', edge=0.015, segments=1) for s in (-1, 1)],
+           block('w', (WALL, CH - 0.05, CD - 0.1), (-CW / 2 + WALL / 2, 0, 0), clear, edge=0.045),
+           *[prism('s', [(x, -z) for z, x in side], 0.07, (0, s * (CH / 2 - 0.17), 0), clear, 'y', edge=0.022, segments=2) for s in (-1, 1)],
            block('lip', (1.75, CH - 0.4, 0.035), (-2.50, 0, -0.722), clear, corner=0.1),
            *[block('tab', (0.5, 0.5, 0.05), (CW / 2 - 0.5, s * (CH / 2 - 0.55), CD / 2 - 0.32), clear, corner=0.1) for s in (-1, 1)])
 
 # ---- Inlay: flap at the back, spine, front. Outside printed, inside plain paper
-CARD_H, FRONT, SPINE, FLAP = 10.2, 6.5, 1.27, 1.6
+# The front is centred in the case.
+CARD_H, FRONT, SPINE, FLAP = 10.2, 6.57, 1.27, 1.6
 
 
 def fold(offset):
-    x0, zb, zf = -3.32 + offset, -0.69 + offset, 0.67 - offset
+    x0, zb, zf = -FRONT / 2 + offset, -0.69 + offset, 0.67 - offset
     r = 0.07
     def bend(cx, cz, a0, a1):
         return [(cx + math.cos(math.radians(a0 + (a1 - a0) * i / 5)) * r, cz + math.sin(math.radians(a0 + (a1 - a0) * i / 5)) * r) for i in range(6)]

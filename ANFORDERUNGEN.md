@@ -119,6 +119,9 @@ Ein einfacher Audio-Player für lokale Hörspiele, Podcasts und Musik, dessen Ob
 | MOD-14 | Glasklar: rauchig dunkler Kunststoff, die Kassette füllt fast die ganze Breite, keine Schraubpfosten im Blickfeld | M | in Arbeit |
 | MOD-15 | Geräte und Sammlung werden von einer 360°-Aufnahme eines echten Raums beleuchtet, damit Metall und Kunststoff glaubwürdig spiegeln. Auf dem Tisch kommt ein Licht für die Schatten dazu | M | in Arbeit |
 | MOD-16 | Beschriftungen haben Abstand zu Kanten, Fugen und Bedienteilen. Das gilt auch für den Text auf dem Batteriedeckel | M | in Arbeit |
+| MOD-17 | Einlegen ins leere Gerät: Klappe auf, Kassette erscheint und gleitet hinein, Klappe zu, Play-Taste. Die Kassette wird vorher fertig geladen | M | in Arbeit |
+| MOD-18 | Beim Modellwechsel bleibt alles stehen: gleiche Drehung, Kassette liegt schon drin, keine Animation, der Ton läuft weiter | M | in Arbeit |
+| MOD-19 | Jede sichtbar gedrückte Taste löst ihre Funktion aus, auch am Rand und wenn sie unter der Maus wegsinkt. Nur deutliches Wegziehen bricht ab | M | in Arbeit |
 
 **Die acht Modelle**
 
@@ -177,9 +180,12 @@ Die Bibliothek ist eine Sammlung echter 3D-Kassetten, in der man stöbert. Sie i
 | REG-23 | Fünf Farbknöpfe unten links ändern die Farbe des Tisches: Nachtblau, Pflaume, Grün, Graphit, Ocker. Die Wahl bleibt gespeichert | M | in Arbeit |
 | REG-24 | Leichte Vignette über der Szene, nicht über der Bedienoberfläche | S | in Arbeit |
 | REG-25 | Suchfeld mit dem Text „Search [X] cassettes“, keine weitere Anzeige daneben. Kein eigener Schließen-Knopf im Programm; nur die Webseite hat „Back to the player“ | M | in Arbeit |
-| REG-26 | Klare Hüllen spiegeln die Fenster und Lampen des Raums, die Spiegelungen wandern beim Schieben | S | in Arbeit |
+| REG-26 | Die Hülle sieht aus wie klares Polystyrol: Flächen fast unsichtbar, Kanten leuchten, je flacher der Blick, desto stärker die Spiegelung (Fresnel). Die Lampen des Raums stehen seitlich, sodass sie nicht auf den Covern liegen | S | in Arbeit |
 | REG-27 | Fünf gezeichnete Inlay-Layouts mit Fenster für das Cover. Die Farben bleiben, wie sie gezeichnet sind. Das Programm schreibt Titel und Künstler auf den Rücken und die Trackliste auf die Lasche | M | in Arbeit |
 | REG-28 | Das Layout wird zufällig verteilt und bleibt bei jedem Start gleich. Alle Ausgaben einer Serie bekommen dasselbe. Eine Serie wird am Künstler oder am Namen vor der Folgennummer erkannt | M | in Arbeit |
+| REG-29 | Das Cover sitzt auf der Front mit gleichem Rand links und rechts, zum Papier und zur Hülle | M | in Arbeit |
+| REG-30 | In der Einzelansicht haben Kassetten mit und ohne Hülle denselben Maßstab | M | in Arbeit |
+| REG-31 | Beim Laden dreht sich eine stilisierte Kassette, darunter „loading your library ...“. Sie bleibt, bis die erste Kassette fällt | M | in Arbeit |
 
 ### EIN – Einstellungen
 
@@ -300,6 +306,7 @@ kassettenkind/
 | E-21 | 30.12.2026 | Neon ist das dritte Modell. Nachtblau rückt auf Platz 6 | Neue Vorlage |
 | E-22 | 30.12.2026 | Raumlicht aus einer 360°-Aufnahme von Poly Haven (CC0), Farben abgeschwächt | Realistische Spiegelungen, freie Lizenz, nur 190 KB |
 | E-23 | 30.12.2026 | Raumlicht ist die Lagerhalle („warehouse“), um 180° gedreht, in ihren echten Farben, für Gerät und Sammlung. Ersetzt die Halle aus E-22 | Auswahl aus der Vorschau |
+| E-24 | 30.12.2026 | Builds entstehen nur noch im Pull Request, nicht beim Zusammenführen | Beim Zusammenführen entstünde dasselbe Programm ein zweites Mal |
 
 ---
 
@@ -408,3 +415,4 @@ kassettenkind/
 | 30.12.2026 | Raumlicht (MOD-15, E-22), Drehen überall mit rechts (FEN-5, REG-13), Hüllenanimation (REG-7), Milchglas-Kassetten (REG-21), Modelle 7 (Silber) und 8 (Gelb) in erster Fassung |
 | 30.12.2026 | Beschriftungen aller Geräte überarbeitet (MOD-16), Modellnamen und Rechtsklick-Menü (EIN-6), Sammlung mit Tischfarben, Vignette und neuem Suchfeld (REG-23 bis REG-26), flüssigerer Start (QUA-6 bis QUA-8) |
 | 30.12.2026 | Fünf Inlay-Layouts und Serienerkennung (REG-27, REG-28), neues Raumlicht (E-23), Einstellungen (EIN-7, EIN-8). Fehler behoben: Kassetten-Scans neben einem anderen Cover fehlten im Sammlungsfenster des Programms |
+| 30.12.2026 | Hülle mit leuchtenden Kanten und Lampen neben den Covern (REG-26), zentrierte Cover (REG-29), gleicher Maßstab (REG-30), Ladeanimation (REG-31), Einlegen, Modellwechsel und Tasten (MOD-17 bis MOD-19), Layout 5 überarbeitet, E-24 |

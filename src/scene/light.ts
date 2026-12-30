@@ -6,11 +6,12 @@ import roomUrl from './light/room.exr?url';
  * Lights a scene with a photographed room (a 360° picture with real
  * brightness), so metal and clear plastic have something to reflect.
  * `turn` tips the room forward and around, until its windows and lamps
- * show up in the front of a player or on the table.
+ * show up in the front of a player. On the table they stand at the sides:
+ * edges and side walls of the cases catch them, the covers stay free.
  */
 const LOOK = {
   player: { strength: 1, turn: [0, Math.PI] },
-  table: { strength: 0.6, turn: [2.3, Math.PI] },
+  table: { strength: 1, turn: [3.9, 2.6] },
 } as const;
 let picture: Promise<THREE.DataTexture> | null = null;
 

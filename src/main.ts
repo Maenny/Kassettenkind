@@ -7,7 +7,7 @@ import { libraryAccess, type Library } from './platform/library';
 import { MiniPlayer } from './platform/miniplayer';
 import { runTapesWindow, TapesWindow } from './platform/tapes';
 import { Player, type PlayerState } from './player/player';
-import { createDevice, MODELS, type ButtonId } from './scene/device';
+import { createDevice, MODELS, type ButtonId, type CassetteLook } from './scene/device';
 import { fetchRoom } from './scene/light';
 import { DeviceView, type ButtonPhase } from './scene/view';
 import { saveSettings, settings, store } from './settings';
@@ -44,7 +44,8 @@ async function runPlayer() {
   let mini: MiniPlayer | null = null;
   let popped = false;
   let label = '';
-  let changing = 0; // milliseconds the last change of cassettes takes
+  let changing: Promise<void> = Promise.resolve(); // until the door is closed again
+  let loaded = false; // the first cassette is simply there when the program starts
   let state: PlayerState | null = null;
 
   const player = new Player((s) => { state = s; show(s); }, notify);
@@ -127,12 +128,19 @@ async function runPlayer() {
     cover?.image.close();
   }
 
+  const looks = (s: PlayerState): CassetteLook | null => {
+    if (!s.album) return null;
+    const { id, title } = s.album;
+    return { id, title, side: s.sides > 1 ? 'AB'[s.side] : '', colors: inks.get(id) ?? null };
+  };
+
   function show(s: PlayerState) {
     const side = s.sides > 1 ? 'AB'[s.side] : '';
     const next = s.album ? `${side}|${s.album.title}` : '';
     if (next !== label) {
       label = next;
-      changing = device.setCassette(s.album ? { id: s.album.id, title: s.album.title, side, colors: inks.get(s.album.id) ?? null } : null);
+      changing = device.setCassette(looks(s), !loaded);
+      loaded = true;
       if (s.album) collection.setCurrent(s.album.id);
     }
     device.setTape({ rate: s.rate, progress: s.progress, sideB: s.side === 1 });
@@ -161,12 +169,20 @@ async function runPlayer() {
     if (next) await view.prepare(next).catch(console.error);
     if (!next) { notify('This player could not be loaded.'); return; }
     if (model !== settings.model) { next.dispose(); return; } // another one was chosen meanwhile
+    next.setVolume(settings.volume);
+    next.setPressed('tone', settings.retro);
+    if (state) {
+      await next.setCassette(looks(state), true);
+      next.setTape({ rate: state.rate, progress: state.progress, sideB: state.side === 1 });
+      next.setPressed('play', state.transport === 'play');
+    }
+    if (model !== settings.model) { next.dispose(); return; }
+    next.update(1); // all controls are where they belong
     view.setDevice(next);
     device = next;
-    device.setVolume(settings.volume);
-    device.setPressed('tone', settings.retro);
+    device.onDoor = door;
     label = '';
-    if (state) show(state);
+    if (state) show(state); // whatever changed in the meantime
   }
 
   function openPanel(open: boolean) {
@@ -219,17 +235,18 @@ async function runPlayer() {
     setTimeout(() => (isDesktop ? desktop.quit() : mini?.close()), wait);
   }
 
+  const door = () => player.sound('door');
+  device.onDoor = door;
   let wanted = '';
   async function insert(album: Album) {
     if (player.current?.id === album.id) { player.play(); return; }
     wanted = album.id;
     await mixInks(album);
     if (wanted !== album.id) return; // another one was picked meanwhile
+    loaded = true;
     if (!(await player.load(album))) return;
-    player.sound('door');
-    await new Promise((r) => setTimeout(r, changing));
+    await changing;
     if (player.current?.id !== album.id) return;
-    player.sound('door');
     // The door is closed, now the button goes down by itself.
     await new Promise((r) => setTimeout(r, 220));
     if (player.current?.id === album.id) { player.sound('down'); player.play(); }
@@ -302,6 +319,6 @@ async function runPlayer() {
 
   const last = await libraryAccess.restore().catch(() => null);
   if (last === 'ask') { locked = true; setAlbums([], 'locked'); }
-  else if (last) void use(last);
+  else if (last) { setAlbums([], 'reading'); void use(last); }
   else setAlbums([], 'none');
 }

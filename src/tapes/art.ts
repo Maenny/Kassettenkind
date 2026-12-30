@@ -143,8 +143,10 @@ function place(ctx: CanvasRenderingContext2D, image: ImageBitmap, from: Rect, w:
 
 /** Drawn by hand, 200 pixels per centimetre. See models/cassette/inlay for the drawing sheet. */
 const INLAY = {
-  w: 1862, h: 2040, spine: 317, front: 565,
-  window: { x: 601, y: 780, w: 1211, h: 1212 }, // see-through place for the cover, a hair larger
+  w: 1876, h: 2040, spine: 317, front: 565,
+  /** The front of the pictures starts here, so that the cover has the same margin on both sides. */
+  from: 546,
+  window: { x: 620, y: 780, w: 1211, h: 1212 }, // see-through place for the cover, a hair larger
 };
 /** `end` keeps the text away from stripes at the bottom. */
 const INLAYS = [{ url: inlay1, end: 1990 }, { url: inlay2, end: 1990 }, { url: inlay3, end: 1680 }, { url: inlay4, end: 1990 }, { url: inlay5, end: 1990 }];
@@ -183,17 +185,19 @@ export function card(album: Album, { image, scan }: Cover, inlay: Inlay, px: num
   ctx.scale(w / INLAY.w, c.height / INLAY.h);
   const { window: hole, spine, front, h } = INLAY;
   if (!scan) cover(ctx, image, hole.x, hole.y, hole.w, hole.h);
-  ctx.drawImage(inlay.image, 0, 0, INLAY.w, h);
+  const { image: paper } = inlay, { from } = INLAY;
+  ctx.drawImage(paper, 0, 0, front, h, 0, 0, front, h);
+  ctx.drawImage(paper, from, 0, INLAY.w - front, h, front, 0, INLAY.w - front, h);
   ctx.fillStyle = inlay.ink;
   ctx.shadowColor = inlay.halo;
   ctx.shadowBlur = 10 * (w / INLAY.w);
   if (!scan?.spine) writeSpine(ctx, album, inlay.end);
   if (!scan?.flap) writeFlap(ctx, album, inlay.end);
   ctx.shadowColor = 'transparent';
-  const part = (from: Rect, x: number, width: number) => {
+  const part = (piece: Rect, x: number, width: number) => {
     ctx.save();
     ctx.translate(x, 0);
-    place(ctx, image, from, width, h);
+    place(ctx, image, piece, width, h);
     ctx.restore();
   };
   if (scan?.flap) part(scan.flap, 0, spine);
@@ -284,7 +288,7 @@ export function label(album: { id: string; title: string }, px: number, side = '
   const { main, second, accent } = colors ?? INKS[seed % INKS.length];
   const strip = !!styleOf(album).clear;
   const { c, ctx, w, h } = canvas(LABEL.w, LABEL.h, px);
-  const bottom = strip ? 0.40 : 1;
+  const bottom = strip ? 0.42 : 1;
   const chamfer = strip ? h * 0.02 : h * 0.075;
   const rect = (color: Rgb, y0: number, y1: number) => { ctx.fillStyle = css(color); ctx.fillRect(0, h * y0, w, h * (y1 - y0)); };
   const rows = (color: Rgb, from: number, step: number, count: number, thick = 0.011) => {
@@ -306,8 +310,8 @@ export function label(album: { id: string; title: string }, px: number, side = '
   if (strip) {
     ground = foot = PAPER;
     rect(PAPER, 0, 1);
-    rect(main, 0.325, 0.40);
-    rows([second, accent][seed % 2], 0.30, 0.1, 1, 0.014);
+    rect(main, 0.365, 0.42);
+    rows([second, accent][seed % 2], 0.342, 0.1, 1, 0.012);
   } else switch ((seed >>> 6) % 6) {
     case 0: // one colour above, its darker shade below
       foot = mix(main, INK, 0.38);
@@ -366,7 +370,7 @@ export function label(album: { id: string; title: string }, px: number, side = '
     fit(ctx, 'KASSETTENKIND', LOGO_FONT, h * 0.075, w, w / 2, h * 0.925);
     ctx.globalAlpha = 1;
   }
-  const top = strip ? h * 0.05 : h * 0.15, high = strip ? h * 0.23 : h * 0.27, right = w * 0.94;
+  const top = strip ? h * 0.12 : h * 0.15, high = strip ? h * 0.21 : h * 0.27, right = w * 0.94;
   let left = w * 0.06;
   if (side) {
     const box = high * 0.86, y = top + (high - box) / 2;

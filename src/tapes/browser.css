@@ -24,3 +24,12 @@
 .tapes .swatches button { width: 24px; height: 24px; padding: 0; border: 3px solid rgb(255 255 255 / .42); border-radius: 50%; cursor: pointer; transition: border-color .15s; }
 .tapes .swatches button:hover { border-color: rgb(255 255 255 / .7); }
 .tapes .swatches button[aria-pressed=true] { border-color: #fff; }
+
+.tapes .waiting { position: absolute; inset: 0; margin: auto; width: fit-content; height: fit-content; text-align: center; pointer-events: none; perspective: 520px; }
+.tapes .waiting .spin { animation: tape-turn 2.4s linear infinite; }
+.tapes .waiting svg { display: block; width: 132px; margin: 0 auto; }
+.tapes .waiting p { margin: 22px 0 0; font-size: 17px; text-shadow: 0 1px 4px rgb(0 0 0 / .6); }
+.tapes .waiting .reel { transform-box: fill-box; transform-origin: center; animation: tape-reel 1.6s linear infinite; }
+@keyframes tape-turn { to { transform: rotateY(360deg); } }
+@keyframes tape-reel { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .tapes .waiting :is(.spin, .reel) { animation: none; } }

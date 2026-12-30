@@ -51,6 +51,7 @@ export class DeviceView {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.scene.add(device.root);
     device.root.quaternion.copy(device.home);
+    device.host = { warm: (o) => this.warm(o), wake: () => this.invalidate() };
     void room(this.renderer, this.scene, 'player').then(() => this.prepare(device)).catch(console.error).then(() => { this.lit = true; this.invalidate(); });
 
     canvas.addEventListener('pointerdown', this.down);
@@ -69,21 +70,29 @@ export class DeviceView {
 
   /** Gets everything onto the graphics card, so that the first picture is complete and smooth. */
   async prepare(device: Device) {
-    await this.renderer.compileAsync(device.root, this.camera, this.scene);
-    device.root.traverse((o) => {
+    device.host = { warm: (o) => this.warm(o), wake: () => this.invalidate() };
+    await this.warm(device.root);
+  }
+
+  private async warm(root: THREE.Object3D) {
+    await this.renderer.compileAsync(root, this.camera, this.scene);
+    root.traverse((o) => {
       const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
       for (const map of [m?.map, m?.normalMap, m?.roughnessMap, m?.metalnessMap, m?.aoMap]) if (map?.image) this.renderer.initTexture(map);
     });
   }
 
-  /** Shows another player and lets it turn to its own resting position. */
+  /** Puts another player in the same place, turned the same way. */
   setDevice(next: Device) {
     next.root.quaternion.copy(this.device.root.quaternion);
+    // Players that stand upright are built lying on their side.
+    const quarter = Number(next.upright) - Number(this.device.upright);
+    if (quarter) next.root.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), (quarter * Math.PI) / 2));
     this.scene.remove(this.device.root);
     this.device.dispose();
     this.device = next;
     this.scene.add(next.root);
-    this.goingHome = true;
+    this.goingHome = false;
     this.maskDirty = true;
     this.invalidate();
   }
@@ -157,7 +166,11 @@ export class DeviceView {
     this.scene.overrideMaterial = null;
     const solid = new Uint8Array(MASK * MASK);
     for (let y = 0; y < MASK; y++) { // WebGL rows start at the bottom
-      for (let x = 0; x < MASK; x++) solid[y * MASK + x] = data[((MASK - 1 - y) * MASK + x) * 4 + 3] ? 1 : 0;
+      for (let x = 0; x < MASK; x++) {
+        if (!data[((MASK - 1 - y) * MASK + x) * 4 + 3]) continue;
+        // One cell wider all around, so that the edges of the keys belong to it as well.
+        for (let v = Math.max(0, y - 1); v <= Math.min(MASK - 1, y + 1); v++) solid.fill(1, v * MASK + Math.max(0, x - 1), v * MASK + Math.min(MASK, x + 2));
+      }
     }
     this.opts.onMask(MASK, MASK, solid);
   }
@@ -227,14 +240,17 @@ export class DeviceView {
 
   private up = (e: PointerEvent) => {
     if (this.drag?.id !== e.pointerId) return;
-    const { mode, menu } = this.drag;
+    const { mode, menu, x, y } = this.drag;
     this.end();
     if (menu && e.type === 'pointerup') {
       const r = this.canvas.getBoundingClientRect();
       this.opts.onMenu?.(e.clientX - r.left, e.clientY - r.top);
     }
     if (mode === 'rotate' || mode === 'pending') return;
-    this.opts.onButton(mode, e.type === 'pointerup' && this.hit(e) === mode ? 'up' : 'cancel');
+    // A pressed key sinks away from under the mouse, so what lies there now does not
+    // matter. Only moving clearly away takes the press back.
+    const near = Math.hypot(e.clientX - x, e.clientY - y) < 28;
+    this.opts.onButton(mode, e.type === 'pointerup' && (near || this.hit(e) === mode) ? 'up' : 'cancel');
   };
 
   private end() {

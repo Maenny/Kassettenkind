@@ -65,14 +65,19 @@ export interface CassetteLook { id: string; title: string; side: string; colors:
 /** A player model from Blender, brought to life. 1 unit = 1 cm. See models/ for how it is made. */
 export interface Device {
   root: THREE.Group;
+  upright: boolean;
   home: THREE.Quaternion;
   buttonOf(o: THREE.Object3D): ButtonId | null;
   setPressed(id: ButtonId, on: boolean): void;
+  /** Set by whoever draws the player: `warm` loads something onto the graphics card, `wake` asks for frames. */
+  host: { warm(o: THREE.Object3D): Promise<unknown>; wake(): void } | null;
+  /** The door opens (true) or falls shut (false). */
+  onDoor: ((open: boolean) => void) | null;
   /**
-   * Shows a cassette. A different one is changed through the open door.
-   * Returns the milliseconds until the door is closed again.
+   * Shows a cassette. A different one is changed through the open door, or
+   * simply lies there if `atOnce`. Resolves when the door is closed again.
    */
-  setCassette(look: CassetteLook | null): number;
+  setCassette(look: CassetteLook | null, atOnce?: boolean): Promise<void>;
   setTape(look: TapeLook): void;
   setVolume(v: number): void;
   setHover(id: ButtonId | null): void;
@@ -306,11 +311,11 @@ export async function createDevice(model: ModelId): Promise<Device> {
       }
       mesh.material = own;
     });
-    const packs = made.packs.map((p) => {
+    const packs = made.packs.map((p): ArrayLike<number> => {
       p.geometry = p.geometry.clone();
       const at = p.geometry.getAttribute('position').array;
       // The shared reels are already wound, so go back to a radius of one.
-      const flat = Float32Array.from(at);
+      const flat: ArrayLike<number> & Float32Array = Float32Array.from(at);
       const outer = Math.max(...Array.from({ length: at.length / 3 }, (_, v) => Math.hypot(at[v * 3], at[v * 3 + 1])));
       for (let v = 0; v < flat.length; v += 3) {
         if (Math.hypot(flat[v], flat[v + 1]) > 0.75) { flat[v] /= outer; flat[v + 1] /= outer; }
@@ -321,66 +326,93 @@ export async function createDevice(model: ModelId): Promise<Device> {
   }
 
   // ---- Changing cassettes
-  let shown: CassetteLook | null = null;
-  let change: { start: number; next: CassetteLook | null; out: number; into: number; end: number; swapped: boolean } | null = null;
-  let nextTape: { id: string; ready: Awaited<ReturnType<typeof build>> | null } | null = null;
-  const prepare = (info: CassetteLook | null) => {
-    if (!info) { nextTape = null; return; }
-    const mine = (nextTape = { id: info.id, ready: null as Awaited<ReturnType<typeof build>> | null });
-    build(info).then((ready) => { mine.ready = ready; }, (e: unknown) => {
-      console.error(e);
-      if (nextTape === mine) nextTape = null; // the door closes again without a cassette
-    });
+  // First the new cassette is made and loaded onto the graphics card, then the
+  // door opens. Doing that in between would swallow the whole movement.
+  type Made = Awaited<ReturnType<typeof build>>;
+  const DOOR = 0.32, OUT = 0.42, IN = 0.5, REST = 0.1; // seconds
+  let shown: CassetteLook | null = null, wanted: CassetteLook | null = null;
+  let change: { t: number; made: Made | null; look: CassetteLook | null; out: number; swapped: boolean; shut: boolean } | null = null;
+  let token = 0;
+  let drawn = 0; // time of the last picture
+  let waiting: (() => void)[] = [];
+  const settle = () => { waiting.forEach((f) => f()); waiting = []; };
+  const discard = (made: Made) => {
+    made.tape.label.material.map?.dispose();
+    made.tape.packs.forEach((p) => p.geometry.dispose());
+    made.materials.forEach((m) => m.dispose());
   };
-  const exchange = () => {
-    if (inside) {
-      tape.remove(inside.tape.root);
-      inside.tape.label.material.map?.dispose();
-      inside.tape.packs.forEach((p) => p.geometry.dispose());
-      inside.materials.forEach((m) => m.dispose());
-    }
-    inside = nextTape?.ready ?? null;
-    if (!inside) return;
-    tape.add(inside.tape.root);
-    if (shown) write(shown);
+  const exchange = (made: Made | null, next: CassetteLook | null) => {
+    if (inside) { tape.remove(inside.tape.root); discard(inside); }
+    inside = made;
+    shown = next;
+    if (!made) return;
+    tape.add(made.tape.root);
     wind();
+  };
+  const fade = (made: Made, opacity: number) => {
+    for (const m of made.materials) {
+      const transparent = m.userData.transparent || opacity < 1;
+      if (m.transparent !== transparent) { m.transparent = transparent; m.needsUpdate = true; }
+      m.opacity = m.userData.opacity * opacity;
+      (m as THREE.MeshStandardMaterial).alphaTest = m.userData.print ? Math.max(0.01, 0.5 * opacity) : 0;
+    }
   };
   const place = (away: number) => { // 0 lies in the player, 1 is gone
     tape.position.y = away * 5.2;
     tape.visible = away < 1;
-    const opacity = 1 - smooth(clamp01((away - 0.35) / 0.65));
-    for (const m of inside?.materials ?? []) {
-      const transparent = m.userData.transparent || opacity < 1;
-      if (m.transparent !== transparent) { m.transparent = transparent; m.needsUpdate = true; }
-      m.opacity = m.userData.opacity * opacity;
-      (m as THREE.MeshStandardMaterial).alphaTest = m.userData.print ? 0.5 * opacity : 0;
-    }
+    if (inside) fade(inside, 1 - smooth(clamp01((away - 0.35) / 0.65)));
   };
+  /** Makes a cassette in both states it is drawn in: solid, and see-through while it slides in. */
+  async function ready(info: CassetteLook): Promise<Made> {
+    const made = await build(info);
+    for (const opacity of [0.5, 1]) {
+      fade(made, opacity);
+      await handle.host?.warm(made.tape.root);
+    }
+    return made;
+  }
   place(1);
 
-  return {
+  const handle: Device = {
+    host: null,
+    onDoor: null,
     root,
+    upright: !!upright,
     home: new THREE.Quaternion().setFromEuler(new THREE.Euler(...home)),
     buttonOf: (o) => owner.get(o) ?? null,
     setPressed(id, on) { const c = controls.get(id); if (c) c.on = on; },
-    setCassette(info) {
-      const target = change ? change.next : shown;
-      if (info?.id === target?.id) {
-        if (info && change && !change.swapped) change.next = info;
-        else if (info) { shown = info; write(info); }
-        return 0;
+    async setCassette(info, atOnce = false) {
+      if (info?.id === wanted?.id) { // the same one, perhaps turned around
+        wanted = info;
+        if (info && shown?.id === info.id) { shown = info; write(info); }
+        return;
       }
-      if (change && !change.swapped) { // chosen anew while the door is still opening
-        change.next = info;
-        prepare(info);
-        change.into = info ? 0.45 : 0.01;
-        change.end = 0.6 + change.out + change.into;
-        return change.end * 1000 - (performance.now() - change.start);
+      wanted = info;
+      const mine = ++token;
+      const made = info && (await ready(info).catch((e: unknown) => { console.error(e); return null; }));
+      if (mine !== token) { if (made) discard(made); return; } // another one was chosen meanwhile
+      const look = made ? wanted : null; // it may have been turned around while it was being made
+      if (change && !change.swapped) { // the door is open already
+        if (change.made) discard(change.made);
+        Object.assign(change, { made, look });
+      } else if (atOnce) {
+        change = null;
+        door.rotation.x = 0;
+        exchange(made, look);
+        if (look) write(look);
+        place(look ? 0 : 1);
+        handle.host?.wake();
+        return;
+      } else {
+        change = { t: 0, made, look, out: shown ? OUT : 0, swapped: false, shut: false };
+        handle.onDoor?.(true);
       }
-      const out = shown ? 0.42 : 0.01, into = info ? 0.45 : 0.01;
-      change = { start: performance.now(), next: info, out, into, end: 0.3 + out + into + 0.3, swapped: false };
-      prepare(info);
-      return change.end * 1000;
+      handle.host?.wake();
+      // Behind other windows no pictures are drawn. Then nobody waits for the door.
+      drawn = performance.now();
+      const watch = setInterval(() => { if (performance.now() - drawn > 1500) settle(); }, 500);
+      await new Promise<void>((done) => waiting.push(done));
+      clearInterval(watch);
     },
     setTape(next) {
       look = next;
@@ -388,6 +420,8 @@ export async function createDevice(model: ModelId): Promise<Device> {
       if (!change || change.swapped) wind();
     },
     dispose() {
+      token++;
+      settle();
       root.traverse((o) => {
         const mesh = o as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
         const m = mesh.material;
@@ -401,6 +435,7 @@ export async function createDevice(model: ModelId): Promise<Device> {
     setVolume(v) { wheel.rotation[wheelAxis] = 1.2 - v * 2.4; },
     update(dt) {
       let moving = false;
+      drawn = performance.now();
       for (const c of controls.values()) {
         const goal = c.on ? c.down : c.up;
         const p = c.mesh.position;
@@ -425,24 +460,20 @@ export async function createDevice(model: ModelId): Promise<Device> {
         }
       }
       if (change) {
-        // Follows the clock, so sound and picture stay together on slow computers as well.
-        let t = (performance.now() - change.start) / 1000;
-        const { out, into, end } = change;
-        // The door stays open until the new cassette is ready, on slow computers this takes a moment.
-        if (t >= 0.25 + out && !change.swapped && nextTape && !nextTape.ready) {
-          change.start += (t - 0.25 - out) * 1000;
-          t = 0.25 + out - 0.001;
+        // One after the other: door opens, old cassette out, new one in, door shuts.
+        const c = change;
+        c.t += dt;
+        const swap = DOOR + c.out, laid = swap + (c.look ? IN : 0), shut = laid + REST;
+        if (c.t >= swap && !c.swapped) {
+          c.swapped = true;
+          exchange(c.made, c.look);
+          if (c.look) write(c.look);
         }
-        door.rotation.x = OPEN * (smooth(clamp01(t / 0.3)) - smooth(clamp01((t - (end - 0.3)) / 0.3)));
-        const swap = 0.25 + out;
-        if (t >= swap && !change.swapped) {
-          change.swapped = true;
-          shown = change.next;
-          exchange();
-        }
-        if (!change.swapped) place(shown ? smooth(clamp01((t - 0.25) / out)) : 1);
-        else place(shown ? 1 - smooth(clamp01((t - swap) / into)) : 1);
-        if (t >= end) change = null;
+        if (!c.swapped) place(shown ? smooth(clamp01((c.t - DOOR) / (c.out || 1))) : 1);
+        else place(shown ? 1 - smooth(clamp01((c.t - swap) / IN)) : 1);
+        door.rotation.x = OPEN * (smooth(clamp01(c.t / DOOR)) - smooth(clamp01((c.t - shut) / DOOR)));
+        if (c.t >= shut + DOOR * 0.8 && !c.shut) { c.shut = true; handle.onDoor?.(false); }
+        if (c.t >= shut + DOOR) { change = null; settle(); }
         moving = true;
       }
       // Tape speed is the same everywhere, so the fuller reel turns slower.
@@ -451,4 +482,5 @@ export async function createDevice(model: ModelId): Promise<Device> {
       return moving || look.rate !== 0;
     },
   };
+  return handle;
 }
