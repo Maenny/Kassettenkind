@@ -25,15 +25,21 @@ export interface ShellStyle {
 /** See-through plastic: nearly invisible from the front, brighter at the edges, with strong reflections. */
 export function clearPlastic(color = 0xe6eef0, opacity = 0.12, rim = 0.5, polish = 1, rough = 0.09): THREE.MeshPhysicalMaterial {
   const m = new THREE.MeshPhysicalMaterial({
-    color, transparent: true, opacity, roughness: rough, clearcoat: polish, clearcoatRoughness: 0.05, depthWrite: false,
+    color, transparent: true, opacity, roughness: rough, clearcoat: polish, clearcoatRoughness: 0.05, depthWrite: false, premultipliedAlpha: true,
   });
   m.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+      // Reflections lie on top of the plastic at full strength, however clear it is.
+      vec3 gloss = max(outgoingLight - totalDiffuse, vec3(0.0));
+      // Faint ones would only look like fog, bright windows and lamps should stand out.
+      gloss *= mix(0.2, 0.6, smoothstep(0.05, 0.4, max(gloss.r, max(gloss.g, gloss.b))));
+      #ifdef TONE_MAPPING // Drawn straight to the screen, adding light counts for much more.
+        gloss *= gloss / (gloss + 0.6);
+      #endif
       float edge = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.5);
-      vec3 shine = reflectedLight.directSpecular + reflectedLight.indirectSpecular;
-      float glare = max(shine.r, max(shine.g, shine.b));
-      diffuseColor.a = clamp(diffuseColor.a * (1.0 + edge * ${(rim / Math.max(opacity, 0.01)).toFixed(2)}) + glare * 0.7 * opacity, 0.0, 0.92);
-      #include <opaque_fragment>`);
+      diffuseColor.a = clamp(diffuseColor.a * (1.0 + edge * ${(rim / Math.max(opacity, 0.01)).toFixed(2)}), 0.0, 0.92);
+      outgoingLight = totalDiffuse * diffuseColor.a + gloss;
+      #include <opaque_fragment>`).replace('#include <premultiplied_alpha_fragment>', '');
   };
   m.customProgramCacheKey = () => `clear-${opacity}-${rim}`;
   return m;
@@ -93,7 +99,7 @@ export function cassetteKit(): Promise<Kit> {
       part,
       packs: { l: reel(l), r: reel(r) },
       label: new THREE.PlaneGeometry(LABEL.w, LABEL.h).translate(0, LABEL.y, 0.411),
-      clearCase: clearPlastic(0xe6eef0, 0.1, 0.42, 0.3),
+      clearCase: clearPlastic(0xe6eef0, 0.045, 0.42, 0.3),
       window: clearPlastic(0xe6eef0, 0.14, 0.3),
       caster: new THREE.BoxGeometry(TAPE.w - 0.1, TAPE.h - 0.1, 0.6),
       unseen: new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }),

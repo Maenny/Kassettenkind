@@ -9,6 +9,8 @@ export interface ViewOptions {
   /** Volume knob: positive is louder. */
   onVolume: (change: number) => void;
   onHover: (id: ButtonId | null) => void;
+  /** Right click on the player without turning it. */
+  onMenu?: (x: number, y: number) => void;
   /** Fires with a new silhouette whenever the outline changed. */
   onMask?: (width: number, height: number, solid: Uint8Array) => void;
   /** True while a drag needs every mouse event. */
@@ -38,16 +40,18 @@ export class DeviceView {
   private frame: { host: Window; id: number } | null = null;
   private last = 0;
   private goingHome = false;
-  private drag: { id: number; x: number; y: number; mode: 'pending' | 'rotate' | ButtonId } | null = null;
+  private drag: { id: number; x: number; y: number; mode: 'pending' | 'rotate' | ButtonId; menu: boolean } | null = null;
   private observer: ResizeObserver | null = null;
   private hovered: ButtonId | null = null;
+  /** Nothing is drawn before the light is there, otherwise the player would be black at first. */
+  private lit = false;
 
   constructor(private canvas: HTMLCanvasElement, private device: Device, private opts: ViewOptions) {
     this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    void room(this.renderer, this.scene, 'player').then(() => this.invalidate());
     this.scene.add(device.root);
     device.root.quaternion.copy(device.home);
+    void room(this.renderer, this.scene, 'player').then(() => this.prepare(device)).catch(console.error).then(() => { this.lit = true; this.invalidate(); });
 
     canvas.addEventListener('pointerdown', this.down);
     canvas.addEventListener('pointermove', this.move);
@@ -61,6 +65,15 @@ export class DeviceView {
     }, { passive: false });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     this.attach();
+  }
+
+  /** Gets everything onto the graphics card, so that the first picture is complete and smooth. */
+  async prepare(device: Device) {
+    await this.renderer.compileAsync(device.root, this.camera, this.scene);
+    device.root.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+      for (const map of [m?.map, m?.normalMap, m?.roughnessMap, m?.metalnessMap, m?.aoMap]) if (map?.image) this.renderer.initTexture(map);
+    });
   }
 
   /** Shows another player and lets it turn to its own resting position. */
@@ -114,6 +127,7 @@ export class DeviceView {
 
   private tick = (now: number) => {
     this.frame = null;
+    if (!this.lit) return;
     const dt = Math.min(0.05, this.last ? (now - this.last) / 1000 : 0.016);
     this.last = now;
     let busy = this.device.update(dt);
@@ -162,7 +176,7 @@ export class DeviceView {
     if (!target) return;
     this.goingHome = false;
     const mode = e.button === 2 || e.ctrlKey || (e.pointerType === 'touch' && target === 'body') ? 'rotate' : target === 'body' ? 'pending' : target;
-    this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, mode };
+    this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, mode, menu: e.button === 2 };
     this.canvas.setPointerCapture(e.pointerId);
     this.opts.onCapture?.(true);
     if (mode !== 'rotate' && mode !== 'pending') this.opts.onButton(mode, 'down');
@@ -193,6 +207,8 @@ export class DeviceView {
       this.opts.onMoveWindow();
       return;
     }
+    if (d.menu && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+    d.menu = false;
     d.x = e.clientX;
     d.y = e.clientY;
     const turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(dy * 0.009, dx * 0.009, 0));
@@ -211,8 +227,12 @@ export class DeviceView {
 
   private up = (e: PointerEvent) => {
     if (this.drag?.id !== e.pointerId) return;
-    const { mode } = this.drag;
+    const { mode, menu } = this.drag;
     this.end();
+    if (menu && e.type === 'pointerup') {
+      const r = this.canvas.getBoundingClientRect();
+      this.opts.onMenu?.(e.clientX - r.left, e.clientY - r.top);
+    }
     if (mode === 'rotate' || mode === 'pending') return;
     this.opts.onButton(mode, e.type === 'pointerup' && this.hit(e) === mode ? 'up' : 'cancel');
   };

@@ -456,19 +456,28 @@ export function label(album: { id: string; title: string }, px: number, side = '
   return c;
 }
 
-/** Dark, slightly worn table top. */
+/** Colours of the table top to choose from. */
+export const TABLES = [
+  { id: 'blue', name: 'Night blue', color: '#16264a' },
+  { id: 'plum', name: 'Plum', color: '#4c1a43' },
+  { id: 'green', name: 'Green felt', color: '#183029' },
+  { id: 'graphite', name: 'Graphite', color: '#2b2b2d' },
+  { id: 'ochre', name: 'Ochre', color: '#5f430f' },
+];
+
+/** Slightly worn table top in light grey. The material gives it its colour. */
 export function table(): HTMLCanvasElement {
   const { c, ctx, w, h } = canvas(1, 1, 1024);
-  ctx.fillStyle = '#183029';
+  ctx.fillStyle = '#c0c0c0';
   ctx.fillRect(0, 0, w, h);
   const noise = ctx.getImageData(0, 0, w, h);
   for (let i = 0; i < noise.data.length; i += 4) {
-    const n = (Math.random() - 0.5) * 11;
+    const n = (Math.random() - 0.5) * 26;
     for (let k = 0; k < 3; k++) noise.data[i + k] += n;
   }
   ctx.putImageData(noise, 0, 0);
   for (let i = 0; i < 26; i++) {
-    ctx.strokeStyle = `rgb(150 180 165 / ${0.04 + Math.random() * 0.07})`;
+    ctx.strokeStyle = `rgb(255 255 255 / ${0.15 + Math.random() * 0.3})`;
     ctx.lineWidth = 0.6 + Math.random();
     const [x, y, a, l] = [Math.random() * w, Math.random() * h, Math.random() * 6.3, 20 + Math.random() * 110];
     ctx.beginPath();

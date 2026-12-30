@@ -13,7 +13,7 @@ wear = scratches(seed=31)
 art = {v: bpy.data.images.load(os.path.join(HERE, 'print', f'{v}.png')) for v in ('front', 'back', 'left', 'right', 'top')}
 
 BARE = dict(under=(0.42, 0.41, 0.39), under_rough=0.45)
-satin = Surface('satin', (0.74, 0.75, 0.76), wear, {'top': art['top']}, metallic=1.0, rough=0.36, edge=0.35, scratch=0.35, **BARE)
+satin = Surface('satin', (0.74, 0.75, 0.76), wear, {k: art[k] for k in ('top', 'left', 'right')}, metallic=1.0, rough=0.36, edge=0.35, scratch=0.35, **BARE)
 brushed = Surface('brushed', (0.84, 0.86, 0.89), wear, {'front': art['front']}, metallic=1.0, rough=0.30, edge=0.35, scratch=0.35, brush=1.7, **BARE)
 chrome = Surface('chrome', (0.88, 0.89, 0.90), wear, {}, metallic=1.0, rough=0.13, edge=0.25, scratch=0.45, **BARE)
 black = Surface('black', (0.020, 0.021, 0.023), wear, {k: art[k] for k in ('back', 'left', 'right')}, rough=0.50, under=(0.12, 0.12, 0.13), under_metal=0.0, under_rough=0.5, edge=0.6, scratch=0.4, grain=0.35)
@@ -48,19 +48,20 @@ cut(shell, WELL2, block('t', (DOOR[0] + 0.10, DOOR[1] + 0.10, 3), (*DOOR[2], 1.3
 cut(cap, block('t', (DOOR[0] + 0.10, DOOR[1] + 0.10, 3), (*DOOR[2], 1.32 + 1.5), C, corner=0.44))
 
 LAYOUT = {  # x, z, width, depth
-    'play': (0.20, 0.47, 2.90, 0.70), 'stop': (2.55, 0.47, 1.22, 0.70),
-    'rew': (-0.02, -0.74, 1.22, 0.66), 'ff': (1.72, -0.74, 1.22, 0.66), 'eject': (3.20, -0.74, 1.12, 0.66),
+    'play': (-0.80, 0.47, 2.90, 0.70), 'stop': (1.55, 0.47, 1.22, 0.70),
+    'rew': (-1.02, -0.74, 1.22, 0.66), 'ff': (0.72, -0.74, 1.22, 0.66), 'eject': (2.20, -0.74, 1.12, 0.66),
 }
 VOLUME = (4.62, 4.72, -0.12)
-SLOT = (-3.05, 0.02)
+LAMP = (-4.98, 4.58, 0.78)
+PHONES = (W / 2, 2.1, 0.34)
+SLOT = (-W / 2, -0.55, 0.34)  # tape switch on the left side
 plate = block('deck', (11.1, 2.82, 0.10), (0, 4.50, -0.08), A, corner=0.30, edge=0.03, axis='y')
 
 
 def openings():
     return [*[block('t', (w + 0.13, d + 0.13, 1.6), (x, 4.6, z), B, corner=0.30, axis='y') for x, z, w, d in LAYOUT.values()],
-            block('t', (1.75, 0.50, 0.7), (SLOT[0], 4.62, SLOT[1]), B, corner=0.10, axis='y'),
             cylinder('t', 0.86, 0.5, (VOLUME[0], 4.72, VOLUME[2]), B, 'y'),
-            cylinder('t', 0.22, 1.2, (-4.9, 4.5, 0.78), B, 'y'), cylinder('t', 0.17, 0.4, (-1.72, 4.6, 0.05), B, 'y')]
+            cylinder('t', 0.17, 0.4, (LAMP[0], 4.6, LAMP[2]), B, 'y')]
 
 
 cut(plate, *openings())
@@ -69,14 +70,15 @@ cut(back, *[block('t', (w + 0.13, d + 0.13, 1.6), (x, 4.6, z), B, corner=0.30, a
 OFF, FLIP = (-W / 2, 1.75, -1.12), (-W / 2, -0.75, -1.12)
 cut(back, cylinder('t', 0.36, 0.5, OFF, B, 'x'), block('t', (0.62, 1.06, 0.4), FLIP, B, corner=0.1, axis='x'),
     cylinder('t', 0.20, 1, (W / 2, 2.1, -1.12), B, 'x'))
+cut(shell, block('t', (0.56, 1.95, 0.4), SLOT, B, corner=0.1, axis='x'), cylinder('t', 0.23, 1, PHONES, B, 'x'))
 for p in (back, shell, cap):
     soften(p, 0.02, 2, 38)
 
 parts = [back, shell, cap, plate]
-sleeve = cylinder('ring', 0.34, 0.10, (-4.9, 4.56, 0.78), Y, 'y', 0.03)
-parts.append(cut(sleeve, cylinder('t', 0.21, 1, (-4.9, 4.56, 0.78), B, 'y')))
-parts.append(cut(cylinder('bezel', 0.23, 0.07, (-1.72, 4.56, 0.05), C, 'y', 0.02), cylinder('t', 0.165, 1, (-1.72, 4.56, 0.05), B, 'y')))
-parts += [screw((s * (W / 2 - 0.01), y, 0.55), 'x' if s > 0 else '-x', C, B, 0.12) for s in (-1, 1) for y in (-3.6, 2.6)]
+sleeve = cylinder('ring', 0.35, 0.10, PHONES, Y, 'x', 0.03)
+parts.append(cut(sleeve, cylinder('t', 0.22, 1, PHONES, B, 'x')))
+parts.append(cut(cylinder('bezel', 0.23, 0.07, (LAMP[0], 4.56, LAMP[2]), C, 'y', 0.02), cylinder('t', 0.165, 1, (LAMP[0], 4.56, LAMP[2]), B, 'y')))
+parts += [screw((s * (W / 2 - 0.01), y, 0.95), 'x' if s > 0 else '-x', C, B, 0.12) for s in (-1, 1) for y in (-3.6, 2.6)]
 parts.append(block('battery', (7.6, 2.3, 0.10), (0, -2.85, -FRONT - 0.02), B, corner=0.2, edge=0.03))
 parts += [block('rib', (1.7, 0.07, 0.1), (0, -2.75 + i * 0.17, -FRONT - 0.08), B, edge=0.02) for i in range(3)]
 parts.append(block('plate', (6.4, 2.6, 0.05), (0, 0.55, -FRONT - 0.01), A, corner=0.18, edge=0.015))
@@ -120,11 +122,10 @@ ridges = 60
 outline = [(math.cos(math.pi * i / ridges) * (0.80 if i % 2 else 0.765), math.sin(math.pi * i / ridges) * (0.80 if i % 2 else 0.765)) for i in range(ridges * 2)]
 volume = join('volume', prism('wheel', outline, 0.42, VOLUME, A, 'y'), cylinder('lid', 0.74, 0.50, VOLUME, U, 'y', 0.045),
               block('mark', (0.045, 0.30, 0.02), (VOLUME[0], VOLUME[1] + 0.25, VOLUME[2] - 0.52), B, axis='y'))
-SLIDER = (SLOT[0] - 0.36, 4.60, SLOT[1])
-thumb = block('thumb', (0.82, 0.42, 0.24), SLIDER, A, corner=0.06, edge=0.03, axis='y')
-cut(thumb, *[block('t', (0.04, 0.36, 0.07), (SLIDER[0] + d, SLIDER[1] + 0.12, SLIDER[2]), A, axis='y') for d in (-0.16, -0.08, 0, 0.08, 0.16)])
+SLIDER = (SLOT[0] - 0.02, SLOT[1] - 0.50, SLOT[2])
+thumb = block('thumb', (0.46, 0.80, 0.40), SLIDER, B, corner=0.06, edge=0.04, axis='x')
+cut(thumb, *[block('t', (0.36, 0.05, 0.08), (SLIDER[0] - 0.20, SLIDER[1] + d, SLIDER[2]), B, axis='x') for d in (-0.2, -0.07, 0.07, 0.2)])
 slider = join('slider', thumb)
-LAMP = (-1.72, 4.58, 0.05)
 lamp = cylinder('lamp', 0.155, 0.18, LAMP, plain('lamp', (0.6, 0.02, 0.015), rough=0.2), 'y', 0.08)
 for o, at in ((volume, VOLUME), (slider, SLIDER), (lamp, LAMP)):
     pivot(o, at)

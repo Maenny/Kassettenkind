@@ -20,8 +20,9 @@ silver = Surface('silver', (0.60, 0.60, 0.60), wear, {'top': art['top']}, metall
 steel = Surface('steel', (0.72, 0.71, 0.69), wear, {}, metallic=1.0, rough=0.20, under=(0.40, 0.37, 0.32), under_rough=0.5, edge=0.4, scratch=0.6)
 red = Surface('red', (0.55, 0.022, 0.018), wear, {}, rough=0.40, under=(0.70, 0.22, 0.16), under_metal=0.0, under_rough=0.6, edge=0.6, scratch=0.5)
 inner = Surface('inner', (0.025, 0.026, 0.028), wear, {}, rough=0.6, edge=0.2, scratch=0.2, under=(0.1, 0.1, 0.1), under_metal=0.0)
-surfaces = [yellow, black, gloss, silver, steel, red, inner]
-Y, B, L, A, S, R, I = (s.mat for s in surfaces)
+mirror = Surface('mirror', (1.0, 1.0, 1.0), wear, {}, metallic=1.0, rough=0.24, under=(0.8, 0.79, 0.77), under_rough=0.4, edge=0.0, scratch=0.15)
+surfaces = [yellow, black, gloss, silver, steel, red, inner, mirror]
+Y, B, L, A, S, R, I, M = (s.mat for s in surfaces)
 
 W, H, DEPTH = 12.8, 9.1, 3.5
 FRONT = DEPTH / 2
@@ -47,7 +48,7 @@ FLIP = (-4.35, 4.66, 0.0)
 
 base = cut(hull('base', Y), block('t', (30, 30, 10), (0, 0, SPLIT - 5), Y), keep=True)
 cut(base, above(), block('t', (10.36, 6.62, 4), (CASSETTE[0], -0.92, 0.06 + 2), I, corner=0.3))
-groove = cut(block('t', (W + 0.4, H + 0.4, 0.06), (0, 0, -0.62), B), block('t', (W - 0.10, H - 0.10, 1), (0, 0, -0.62), B, corner=0.58))
+groove = cut(block('t', (W + 0.4, H + 0.4, 0.06), (0, 0, -1.18), B), block('t', (W - 0.10, H - 0.10, 1), (0, 0, -1.18), B, corner=0.58))
 cut(base, groove)
 strip = cut(hull('strip', B), above(), keep=True)
 cut(strip, *[block('t', (KEY[0] + 0.12, KEY[1] + 0.12, 1.5), (x, 4.6, KEY_Z), B, corner=0.1, axis='y') for x in LAYOUT.values()],
@@ -64,9 +65,9 @@ sleeve = cylinder('ring', 0.36, 0.10, (W / 2, -2.1, -0.42), S, 'x', 0.03)
 parts.append(cut(sleeve, cylinder('t', 0.24, 1, (W / 2, -2.1, -0.42), B, 'x')))
 parts.append(cut(cylinder('bezel', 0.23, 0.06, (5.20, 3.92, FRONT + 0.005), S, 'z', 0.02), cylinder('t', 0.16, 1, (5.20, 3.92, FRONT), B)))
 # Back: battery lid, type plate, screws; belt clip of steel along the lower long side
-parts.append(block('battery', (2.9, 7.0, 0.10), (-3.6, 0, -FRONT - 0.02), Y, corner=0.2, edge=0.03))
-parts += [block('rib', (0.07, 1.7, 0.1), (-2.75 - i * 0.17, 0, -FRONT - 0.08), Y, edge=0.02) for i in range(3)]
-parts.append(block('plate', (2.6, 6.4, 0.05), (3.6, 0, -FRONT - 0.01), S, corner=0.18, edge=0.015))
+parts.append(block('battery', (2.9, 5.9, 0.10), (-3.6, -0.55, -FRONT - 0.02), Y, corner=0.2, edge=0.03))
+parts += [block('rib', (0.07, 1.7, 0.1), (-2.75 - i * 0.17, -0.55, -FRONT - 0.08), Y, edge=0.02) for i in range(3)]
+parts.append(block('plate', (2.6, 6.4, 0.05), (3.6, -0.62, -FRONT - 0.01), A, corner=0.18, edge=0.015))
 parts += [screw((x, y, -FRONT), '-z', S, B) for x in (-5.6, 5.6) for y in (-3.8, 3.8)]
 parts += [block('holder', (0.9, 0.5, 0.7), (2.2, -H / 2 - 0.12, -0.95), S, corner=0.06, edge=0.05),
           block('clip', (6.6, 0.09, 0.62), (-0.7, -H / 2 - 0.42, -0.95), S, edge=0.03),
@@ -91,7 +92,9 @@ cut(door, hole())
 panel = block('panel', (WINDOW[0] - 0.02, WINDOW[1] - 0.02, 0.16), (*WINDOW[2], 1.62), L, corner=0.44, edge=0.02)
 cut(panel, block('t', (PANE[0], PANE[1], 2), (*PANE[2], 1.5), L, corner=0.22))
 soften(door, 0.022, 2, 38)
-door = join('door', door, rim, panel)
+logo = lettering('logo', 'KASSETTENKIND', os.path.join(HERE, '..', '..', 'node_modules/@fontsource/righteous/files/righteous-latin-400-normal.woff2'),
+                 7.5, 0.84, (-4.38, -0.42, FRONT + 0.02), M, turn=-90, depth=0.05, bevel=0.05)
+door = join('door', door, rim, panel, logo)
 glass = block('glass', (PANE[0] - 0.02, PANE[1] - 0.02, 0.05), (*PANE[2], 1.65), plain('clear_smoke', (0.1, 0.1, 0.1), rough=0.05, alpha=0.3), corner=0.21)
 
 # ---- Controls
@@ -118,7 +121,7 @@ for o in (door, glass):
     pivot(o, HINGE)
 
 baked = [body, door, *controls, volume, slider]
-places = [anchor('at_cassette', CASSETTE), anchor('at_arrow', (0.90, -2.72, 1.712)), anchor('at_plate', (3.6, 0, -FRONT - 0.042))]
+places = [anchor('at_cassette', CASSETTE), anchor('at_arrow', (0.90, -2.72, 1.712)), anchor('at_plate', (3.6, -0.62, -FRONT - 0.042))]
 rest = [glass, lamp]
 finish([*baked, *rest, *places])
 bake(baked, surfaces, SIZE, hidden=rest)

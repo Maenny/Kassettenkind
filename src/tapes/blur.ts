@@ -3,9 +3,14 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
 const vertexShader = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 
-/** Draws a scene out of focus. The blurred picture is kept while nothing changes. */
+/**
+ * Draws a scene, on request out of focus with something sharp in front. All of
+ * it is mixed with its real brightness and only then adapted to the screen, so
+ * a cassette looks the same on the table and in the hand. The blurred picture
+ * is kept while nothing changes.
+ */
 export class Blur {
-  private targets = [0, 1, 2].map((i) => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: i ? 0 : 4 }));
+  private targets = [4, 0, 0, 4].map((samples) => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples }));
   private blur = new THREE.ShaderMaterial({
     uniforms: { map: { value: null }, step: { value: new THREE.Vector2() } },
     vertexShader,
@@ -37,9 +42,26 @@ export class Blur {
 
   resize(w: number, h: number) { this.targets.forEach((t) => t.setSize(w, h)); }
 
-  /** `strength` 0 to 1. Pass `redraw: false` to reuse the last blurred picture. */
-  render(scene: THREE.Scene, camera: THREE.Camera, strength: number, redraw: boolean) {
-    const { renderer, targets: [sharp, a, b] } = this;
+  private toScreen(map: THREE.Texture, light: number, target: THREE.WebGLRenderTarget | null) {
+    this.quad.material = this.show;
+    this.show.uniforms.map.value = map;
+    this.show.uniforms.light.value = light;
+    this.renderer.setRenderTarget(target);
+    this.quad.render(this.renderer);
+  }
+
+  /** Everything in focus. */
+  plain(scene: THREE.Scene, camera: THREE.Camera) {
+    const { renderer, targets: [sharp] } = this;
+    renderer.setRenderTarget(sharp);
+    renderer.clear();
+    renderer.render(scene, camera);
+    this.toScreen(sharp.texture, 1, null);
+  }
+
+  /** `strength` 0 to 1. Pass `redraw: false` to reuse the last blurred picture. `front` draws what stays sharp. */
+  render(scene: THREE.Scene, camera: THREE.Camera, strength: number, redraw: boolean, front: () => void) {
+    const { renderer, targets: [sharp, a, b, both] } = this;
     if (redraw) {
       renderer.setRenderTarget(sharp);
       renderer.clear();
@@ -57,11 +79,11 @@ export class Blur {
           from = target;
         }
       }
-      renderer.setRenderTarget(null);
     }
-    this.quad.material = this.show;
-    this.show.uniforms.map.value = b.texture;
-    this.show.uniforms.light.value = 1 - 0.5 * strength;
-    this.quad.render(renderer);
+    renderer.setRenderTarget(both);
+    renderer.clear();
+    this.toScreen(b.texture, 1 - 0.5 * strength, both);
+    front();
+    this.toScreen(both.texture, 1, null);
   }
 }

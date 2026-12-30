@@ -50,7 +50,7 @@ export async function runTapesWindow() {
   const browser = new TapeBrowser(container, {
     onInsert(album) { void emitTo('main', 'tapes-insert', album.id); void invoke('hide_tapes'); },
     onChooseFolder: () => void emitTo('main', 'tapes-choose-folder'),
-    onClose: () => void invoke('hide_tapes'),
+    onClose: () => void invoke('hide_tapes'), // Esc
   });
   browser.setAlbums([], 'reading'); // the real state arrives a moment later
   browser.show(true);

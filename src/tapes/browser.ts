@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { room } from '../scene/light';
 import './browser.css';
 import { loadCover } from '../library/cover';
+import { store } from '../settings';
 import type { Album } from '../library/types';
 import * as art from './art';
 import { Blur } from './blur';
@@ -13,7 +14,9 @@ export interface BrowserEvents {
   onInsert(album: Album): void;
   onChooseFolder(): void;
   /** Leave the collection without choosing. */
-  onClose?(): void;
+  onClose(): void;
+  /** For the website. On the desktop the window itself can be closed. */
+  backButton?: boolean;
 }
 
 const TILT = -0.52; // the rows lie at an angle, as on the reference picture
@@ -41,6 +44,8 @@ interface Item {
   /** The paper label of a cassette without case. */
   label: THREE.Mesh | null;
   loading: boolean;
+  /** Title or cover changed. The old model stays on the table until the new one is ready. */
+  stale: boolean;
   /** Printing inks for the label, taken from the cover. */
   inks: art.LabelColors | null;
   /** 1 is in the air, 0 lies on the table. */
@@ -49,7 +54,8 @@ interface Item {
   fall: { t: number; height: number } | null;
   lift: number;
   used: number;
-  close: THREE.Texture[] | null;
+  /** What the sharp version replaced while the cassette is held up close. */
+  far: { map?: THREE.Texture; root?: THREE.Object3D; label?: THREE.Mesh } | null;
 }
 
 interface Focus {
@@ -62,12 +68,20 @@ interface Focus {
   tape: THREE.Group | null;
 }
 
+/** Shapes and plain materials are shared, only the prints belong to one cassette. */
+function free(root: THREE.Object3D) {
+  root.traverse((o) => {
+    const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+    if (m?.userData.print) { m.map?.dispose(); m.dispose(); }
+  });
+}
+
 /** The collection: cassettes on a table to drag around, pick up and play. */
 export class TapeBrowser {
   readonly root = document.createElement('section');
   private canvas = document.createElement('canvas');
   private search = document.createElement('input');
-  private count = document.createElement('span');
+  private swatches = document.createElement('div');
   private caption = document.createElement('p');
   private empty = document.createElement('div');
   private emptyText = document.createElement('p');
@@ -78,7 +92,10 @@ export class TapeBrowser {
   private camera = new THREE.PerspectiveCamera(FOV, 1, 5, 400);
   private blur: Blur;
   private table: THREE.Mesh;
-  private sun = new THREE.DirectionalLight(0xffecd2, 3.8);
+  private sun = new THREE.DirectionalLight(0xffecd2, 2.9);
+  /** Throws the shadow of the cassette that is being picked up or put back. */
+  private shade = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+  private tone = new THREE.Color();
 
   private items = new Map<string, Item>();
   private order: Item[] = [];
@@ -99,6 +116,10 @@ export class TapeBrowser {
   private current = '';
   /** While cassettes fall in: seconds until the next one may start, otherwise null. */
   private rain: number | null = null;
+  /** The shower starts when everything in view is ready, so that nothing has to be made while it falls. */
+  private rainFrom = 0;
+  private dry: 'waiting' | 'warming' | 'off' = 'waiting';
+  private queue: Promise<unknown> = Promise.resolve();
 
   constructor(container: HTMLElement, private events: BrowserEvents) {
     this.root.className = 'tapes';
@@ -110,20 +131,33 @@ export class TapeBrowser {
     this.caption.className = 'caption';
     const top = document.createElement('div');
     top.className = 'top';
-    top.append(this.search, this.count);
-    if (events.onClose) {
-      const close = Object.assign(document.createElement('button'), { type: 'button', textContent: '×', title: 'Close' });
-      close.onclick = () => events.onClose!();
+    top.append(this.search);
+    if (events.backButton) {
+      const close = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Back to the player' });
+      close.onclick = () => events.onClose();
       top.append(close);
+    }
+    const vignette = document.createElement('div');
+    vignette.className = 'vignette';
+    this.swatches.className = 'swatches';
+    this.swatches.setAttribute('role', 'group');
+    this.swatches.setAttribute('aria-label', 'Colour of the table');
+    for (const { id, name, color } of art.TABLES) {
+      const b = Object.assign(document.createElement('button'), { type: 'button', title: name });
+      b.setAttribute('aria-label', name);
+      b.dataset.id = id;
+      b.style.background = color;
+      b.onclick = () => this.paint(id);
+      this.swatches.append(b);
     }
     this.empty.className = 'empty';
     this.choose.type = 'button';
     this.choose.onclick = () => events.onChooseFolder();
     this.empty.append(this.emptyText, this.choose);
-    this.root.append(this.canvas, top, this.caption, this.empty);
+    this.root.append(this.canvas, vignette, top, this.swatches, this.caption, this.empty);
     container.append(this.root);
 
-    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true });
+    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas }); // edges are smoothed in Blur
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.shadowMap.enabled = true;
     this.renderer.autoClear = false;
@@ -141,7 +175,10 @@ export class TapeBrowser {
     this.sun.shadow.normalBias = 0.03;
     this.sun.shadow.radius = 3;
     this.sun.layers.enableAll();
-    this.scene.add(this.table, this.sun, this.sun.target);
+    this.shade.visible = false;
+    this.shade.castShadow = true;
+    this.scene.add(this.table, this.shade, this.sun, this.sun.target);
+    this.paint(store.get('table', 'green'), true);
 
     this.canvas.addEventListener('pointerdown', this.down);
     this.canvas.addEventListener('pointermove', this.move);
@@ -167,11 +204,23 @@ export class TapeBrowser {
     this.canvas.focus();
   }
 
+  /** Changes the colour of the table, softly unless `at once`. */
+  private paint(id: string, atOnce = false) {
+    const { id: chosen, color } = art.TABLES.find((t) => t.id === id) ?? art.TABLES[2];
+    for (const b of this.swatches.children) b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.id === chosen));
+    this.root.style.backgroundColor = color;
+    this.tone.set(color).multiplyScalar(1.9); // makes up for the grey of the picture
+    if (atOnce) (this.table.material as THREE.MeshStandardMaterial).color.copy(this.tone);
+    else store.set('table', chosen);
+    this.blurValid = false;
+    this.invalidate();
+  }
+
   setCurrent(id: string) { this.current = id; }
 
   setAlbums(albums: Album[], state: LibraryState) {
     this.state = state;
-    if (!this.items.size && albums.length && !slow.matches) this.rain = 0.1;
+    if (!this.items.size && albums.length && !slow.matches) { this.rain = 0; this.rainFrom = performance.now(); this.dry = 'waiting'; }
     const seen = new Set<string>();
     for (const album of albums) {
       seen.add(album.id);
@@ -180,13 +229,13 @@ export class TapeBrowser {
         // Tags arrive step by step, so title or cover may have changed.
         const changed = old.album.title !== album.title || old.album.artist !== album.artist || old.album.cover?.path !== album.cover?.path;
         old.album = album;
-        if (changed && this.focus?.item !== old) this.dispose(old);
+        if (changed) old.stale = true;
         continue;
       }
       const h = art.hash(album.id);
       this.items.set(album.id, {
         album, pos: new THREE.Vector2(NaN, NaN), goal: new THREE.Vector2(), angle: ((h % 100) / 100 - 0.5) * 0.05,
-        holder: null, kind: 'case', model: null, label: null, loading: false, inks: null, drop: 1, fall: null, lift: 0, used: 0, close: null,
+        holder: null, kind: 'case', model: null, label: null, loading: false, stale: false, inks: null, drop: 1, fall: null, lift: 0, used: 0, far: null,
       });
     }
     for (const [id, item] of this.items) {
@@ -225,8 +274,7 @@ export class TapeBrowser {
     if (!this.placed && list.length) { this.placed = true; this.goTo(this.current); }
 
     const total = this.order.length;
-    this.count.textContent = !total ? '' : list.length < total ? `${list.length} of ${total}` : `${total} cassette${total > 1 ? 's' : ''}`;
-    if (this.state === 'reading' && total) this.count.textContent += ' · reading details…';
+    this.search.placeholder = `Search ${total} cassette${total === 1 ? '' : 's'}`;
     this.empty.hidden = list.length > 0;
     this.search.hidden = !total;
     this.choose.hidden = total > 0 || this.state === 'reading';
@@ -264,35 +312,43 @@ export class TapeBrowser {
 
   private async build(item: Item) {
     item.loading = true;
+    item.stale = false;
     this.jobs++;
     const { album } = item;
     try {
       const cover = await loadCover(album).catch(() => null);
-      if (item.album !== album && item.album.title !== album.title) { cover?.image.close(); return; } // changed meanwhile, build again
+      await this.turn();
+      if (this.items.get(album.id) !== item) { cover?.image.close(); return; } // gone meanwhile
       const holder = new THREE.Group();
+      let model: Case | null = null, label: THREE.Mesh | null = null, print: THREE.Texture;
       if (cover) { // only cassettes with a cover have a case
         const colors = art.paletteOf(cover.image);
         item.inks = art.labelColors(cover.image);
-        const model = await makeCase(texture(art.card(album, cover, colors, OVERVIEW_PX)));
+        print = texture(art.card(album, cover, colors, OVERVIEW_PX));
         cover.image.close();
+        model = await makeCase(print);
         model.root.position.z = CASE.d / 2;
         holder.add(model.root);
-        item.kind = 'case';
-        item.model = model;
       } else {
-        const { root, label } = await makeTape(art.styleOf(album), texture(art.label(album, OVERVIEW_PX)), false);
-        item.label = label;
-        root.rotation.z = Math.PI / 2; // lies upright like the cases
-        root.position.z = TAPE.d / 2;
-        holder.add(root);
-        item.kind = 'tape';
-        item.model = null;
+        print = texture(art.label(album, OVERVIEW_PX));
+        const tape = await makeTape(art.styleOf(album), print, false);
+        label = tape.label;
+        tape.root.rotation.z = Math.PI / 2; // lies upright like the cases
+        tape.root.position.z = TAPE.d / 2;
+        holder.add(tape.root);
       }
-      item.holder = holder;
-      item.drop = 1;
-      if (this.rain !== null) {
-        item.drop = 0;
-        item.fall = { t: -1, height: this.view.z * 0.9 }; // waits for its turn
+      this.renderer.initTexture(print); // onto the graphics card now, not in the middle of a movement
+      if (this.focus?.item === item) { item.stale = true; free(holder); return; } // it is being looked at, change it later
+      const before = item.holder;
+      if (before) { holder.position.copy(before.position); holder.rotation.copy(before.rotation); holder.visible = before.visible; this.clear(item); }
+      Object.assign(item, { holder, model, label, kind: model ? 'case' : 'tape' });
+      if (!before) {
+        item.drop = 1;
+        if (this.rain !== null) {
+          item.drop = 0;
+          item.fall = { t: -1, height: this.view.z * 0.9 }; // waits for its turn
+          holder.visible = false;
+        }
       }
       this.scene.add(holder);
     } finally {
@@ -303,20 +359,21 @@ export class TapeBrowser {
     }
   }
 
+  /** Only one cassette is drawn per frame, so moving the table stays smooth. */
+  private turn(): Promise<unknown> {
+    return (this.queue = this.queue.then(() => new Promise((next) => requestAnimationFrame(next))));
+  }
+
+  /** Takes the model of a cassette off the table. */
+  private clear(item: Item) {
+    if (item.far) this.restore(item);
+    if (item.holder) { this.scene.remove(item.holder); free(item.holder); }
+    item.holder = item.model = item.label = null;
+  }
+
   private dispose(item: Item) {
-    item.close?.forEach((t) => t.dispose());
-    item.close = null;
-    if (!item.holder) return;
-    this.scene.remove(item.holder);
-    item.holder.traverse((o) => {
-      // Shapes and plain materials are shared, only the prints belong to this cassette.
-      const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
-      if (m?.userData.print) { m.map?.dispose(); m.dispose(); }
-    });
-    item.holder = null;
+    this.clear(item);
     item.fall = null;
-    item.model = null;
-    item.label = null;
   }
 
   /** Builds what comes into view and forgets what has not been seen for long. */
@@ -328,14 +385,41 @@ export class TapeBrowser {
     if (this.rain !== null) near.sort((a, b) => this.order.indexOf(a) - this.order.indexOf(b));
     for (const i of near) {
       i.used = now;
-      if (!i.holder && !i.loading && this.jobs < 5) void this.build(i);
+      if ((!i.holder || i.stale) && !i.loading && this.jobs < 5 && i !== this.focus?.item) void this.build(i);
     }
     const built = this.order.filter((i) => i.holder && i.used !== now && i !== this.focus?.item);
     for (const i of built) i.holder!.visible = false;
     for (const i of near) if (i.holder && !i.fall) i.holder.visible = true;
     // The shower ends when everything in view has landed. What is scrolled in later appears quietly.
     if (this.rain !== null && near.length && near.every((i) => i.holder && !i.fall)) this.rain = null;
+    if (this.rain !== null && this.dry === 'waiting' && near.length) {
+      const complete = near.every((i) => i.holder && !i.stale && !i.loading);
+      if (complete && (this.state === 'ready' || now - this.rainFrom > 2500)) { this.dry = 'warming'; void this.warmUp(); }
+    }
     if (built.length > KEEP) built.sort((a, b) => a.used - b.used).slice(0, built.length - KEEP).forEach((i) => this.dispose(i));
+  }
+
+  /** Prepares all materials and the parts seen up close, so nothing stutters later. */
+  private async warmUp() {
+    try {
+      const blank = () => texture(document.createElement('canvas'));
+      const group = new THREE.Group();
+      const styles = [...new Set(this.order.slice(0, 60).map((i) => art.styleOf(i.album)))];
+      for (const style of styles) group.add((await makeTape(style, blank(), true)).root);
+      const box = await makeCase(blank());
+      box.paper.visible = true;
+      group.add(box.root);
+      await this.renderer.compileAsync(group, this.camera, this.scene);
+      group.traverse((o) => {
+        const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+        if (!m?.userData.print) for (const map of [m?.map, m?.normalMap, m?.roughnessMap, m?.metalnessMap, m?.aoMap]) if (map?.image) this.renderer.initTexture(map);
+      });
+      free(group);
+    } catch (e) {
+      console.error(e);
+    }
+    this.dry = 'off';
+    this.invalidate();
   }
 
   // ---- Picking up ---------------------------------------------------------------
@@ -345,7 +429,8 @@ export class TapeBrowser {
     if (this.focus) this.dropFocus();
     this.hover(null);
     this.speed.set(0, 0);
-    this.focus = { item, t: 0, goal: 1, spin: new THREE.Quaternion(), load: -1, tape: null };
+    const f: Focus = (this.focus = { item, t: 0, goal: 1, spin: new THREE.Quaternion(), load: -1, tape: null });
+    this.shade.visible = true;
     item.holder.traverse((o) => o.layers.set(1));
     this.blurValid = false;
     const { title, artist, tracks } = item.album;
@@ -356,8 +441,8 @@ export class TapeBrowser {
       Object.assign(document.createElement('small'), { textContent: 'Click again to play · click beside it to put it back · turn it with the right mouse button' }),
     );
     this.root.classList.add('focused');
-    if (item.kind === 'case') this.fill(this.focus);
-    void this.sharpen(item);
+    if (item.kind === 'case') this.fill(f);
+    void this.sharpen(f);
     this.invalidate();
   }
 
@@ -373,6 +458,7 @@ export class TapeBrowser {
     pocket.add(holder);
     lid.add(pocket);
     void makeTape(art.styleOf(f.item.album), texture(art.label(f.item.album, CLOSE_PX, '', f.item.inks)), true).then(({ root }) => {
+      if (this.focus !== f) { free(root); return; }
       root.rotation.z = IN_CASE;
       root.traverse((o) => o.layers.set(1));
       holder.add(root);
@@ -381,45 +467,49 @@ export class TapeBrowser {
   }
 
   /** Close up the overview prints would look soft, so better ones are made. */
-  private async sharpen(item: Item) {
-    const { album } = item;
-    const front = item.model?.card;
+  private async sharpen(f: Focus) {
+    const { item } = f, { album } = item;
     if (item.kind === 'tape') {
-      if (!item.label || item.close) return;
-      const sharp = texture(art.label(album, CLOSE_PX));
+      const { root, label } = await makeTape(art.styleOf(album), texture(art.label(album, CLOSE_PX)), true);
+      if (this.focus !== f || !item.label) { free(root); return; }
       const old = item.label.parent!;
-      const { root, label } = await makeTape(art.styleOf(album), sharp, true);
-      if (item.label?.parent !== old) return; // put back meanwhile
       root.position.copy(old.position);
       root.rotation.copy(old.rotation);
       root.traverse((o) => o.layers.set(1));
       old.parent!.add(root);
       old.removeFromParent();
-      (item.label.material as THREE.MeshStandardMaterial).dispose();
-      item.close = [(item.label.material as THREE.MeshStandardMaterial).map!];
+      item.far = { root: old, label: item.label };
       item.label = label;
-      this.invalidate();
-      return;
+    } else {
+      const cover = await loadCover(album).catch(() => null);
+      if (!cover) return;
+      if (this.focus === f && item.model) {
+        const m = item.model.card.material;
+        item.far = { map: m.map! };
+        m.map = Object.assign(texture(art.card(album, cover, art.paletteOf(cover.image), CLOSE_PX)), { flipY: false });
+      }
+      cover.image.close();
     }
-    if (!front || item.close) return;
-    const cover = await loadCover(album).catch(() => null);
-    if (!cover) return;
-    if (item.model?.card === front && !item.close) {
-      const colors = art.paletteOf(cover.image);
-      item.close = [
-        this.swap(front, Object.assign(texture(art.card(album, cover, colors, CLOSE_PX)), { flipY: false })),
-      ];
-      this.invalidate();
-    }
-    cover.image.close();
+    this.invalidate();
   }
 
-  /** Puts a new print on a part and returns the old one, for later. */
-  private swap(mesh: THREE.Mesh, map: THREE.Texture): THREE.Texture {
-    const m = mesh.material as THREE.MeshStandardMaterial;
-    const old = m.map!;
-    m.map = map;
-    return old;
+  /** Gives a cassette its overview print back. The model itself stays, so it never disappears. */
+  private restore(item: Item) {
+    const { far } = item;
+    item.far = null;
+    if (!far) return;
+    if (far.map && item.model) {
+      const m = item.model.card.material;
+      m.map!.dispose();
+      m.map = far.map;
+    }
+    if (far.root && item.label) {
+      const sharp = item.label.parent!;
+      sharp.parent!.add(far.root);
+      sharp.removeFromParent();
+      free(sharp);
+      item.label = far.label!;
+    }
   }
 
   private putBack() {
@@ -441,11 +531,12 @@ export class TapeBrowser {
     this.root.classList.remove('focused');
     if (!f) return;
     const { item } = f;
-    if (f.tape) f.tape.removeFromParent();
-    // The sharp prints are large, so this cassette is made anew when it is needed.
-    const had = item.holder?.visible;
-    this.dispose(item);
-    if (had) void this.build(item).then(() => { item.drop = 0; });
+    this.shade.visible = false;
+    if (f.tape) { f.tape.parent!.removeFromParent(); free(f.tape); }
+    if (item.model) { item.model.paper.visible = false; item.model.lid.rotation.y = 0; }
+    this.restore(item);
+    item.holder?.traverse((o) => o.layers.set(0));
+    item.lift = item.drop = 0;
     this.blurValid = false;
     this.invalidate();
   }
@@ -560,7 +651,7 @@ export class TapeBrowser {
     if (e.key === 'Escape') {
       if (this.focus) this.putBack();
       else if (typing && this.search.value) { this.search.value = ''; this.placed = false; this.layOut(); }
-      else this.events.onClose?.();
+      else this.events.onClose();
     } else if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
       if (this.focus?.goal) this.insert();
       else if (typing) {
@@ -609,6 +700,12 @@ export class TapeBrowser {
     const dt = Math.min(0.05, this.last ? (now - this.last) / 1000 : 0.016) * (slow.matches ? 20 : 1);
     this.last = now;
     let busy = this.moveView(dt);
+    const cloth = (this.table.material as THREE.MeshStandardMaterial).color;
+    if (!cloth.equals(this.tone)) {
+      cloth.lerp(this.tone, Math.min(1, dt * 9));
+      if (Math.abs(cloth.r - this.tone.r) + Math.abs(cloth.g - this.tone.g) + Math.abs(cloth.b - this.tone.b) < 0.002) cloth.copy(this.tone);
+      busy = true;
+    }
     this.supply(now);
     const tableMoves = this.moveItems(dt) || busy;
     busy = this.moveFocus(dt) || tableMoves || this.jobs > 0;
@@ -640,7 +737,7 @@ export class TapeBrowser {
 
   private moveItems(dt: number): boolean {
     let moving = false;
-    if (this.rain !== null) this.nextInLine(dt);
+    if (this.rain !== null) { if (this.dry === 'off') this.nextInLine(dt); else moving = true; }
     const approach = (from: number, to: number, rate: number) => {
       const next = from + (to - from) * Math.min(1, dt * rate);
       if (Math.abs(to - next) < 0.004) return to;
@@ -738,6 +835,11 @@ export class TapeBrowser {
         holder.position.z += Math.sin(part(0, 0.6) * Math.PI) * 2;
       }
     }
+    // The shadow stays on the table and wanders off as the cassette rises.
+    const size = item.kind === 'case' ? CASE : { w: TAPE.h, h: TAPE.w, d: TAPE.d };
+    this.shade.scale.set(size.w - 0.1, size.h - 0.1, 0.6);
+    this.shade.position.set(0, 0, size.d / 2).applyQuaternion(holder.quaternion).add(holder.position);
+    this.shade.quaternion.copy(holder.quaternion);
     return f.t !== f.goal || f.load >= 0;
   }
 
@@ -745,18 +847,13 @@ export class TapeBrowser {
     const { renderer, camera, scene, focus } = this;
     camera.updateMatrixWorld();
     camera.layers.set(0);
-    if (!focus) {
-      renderer.setRenderTarget(null);
-      renderer.clear();
+    if (!focus) { this.blur.plain(scene, camera); return; }
+    this.blur.render(scene, camera, smooth(focus.t), tableMoves || !this.blurValid, () => {
+      renderer.clearDepth();
+      camera.layers.set(1);
       renderer.render(scene, camera);
-      return;
-    }
-    renderer.clear();
-    this.blur.render(scene, camera, smooth(focus.t), tableMoves || !this.blurValid);
+      camera.layers.set(0);
+    });
     this.blurValid = true;
-    renderer.clearDepth();
-    camera.layers.set(1);
-    renderer.render(scene, camera);
-    camera.layers.set(0);
   }
 }

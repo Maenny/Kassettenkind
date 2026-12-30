@@ -18,6 +18,8 @@ export interface TapeLook { rate: number; progress: number; sideB: boolean }
 type Axis = 'x' | 'y' | 'z';
 interface Model {
   name: string;
+  /** Colour of its dot in the menu. */
+  color: string;
   url: string;
   /** Tilt and turn in the resting position. */
   home: [number, number, number];
@@ -37,23 +39,23 @@ export type ModelId = 'blue-silver' | 'clear-grey' | 'neon' | 'silver' | 'yellow
  */
 export const MODELS: Record<ModelId, Model> = {
   'blue-silver': {
-    name: 'Blue & silver', url: blueSilver, home: [0.3, -0.6, 0.05], wheel: 'z', lamp: 'x',
+    name: 'Ocean Blue Deluxe', color: '#2f73b3', url: blueSilver, home: [0.3, -0.6, 0.05], wheel: 'z', lamp: 'x',
     travel: { flip: ['z', -0.14], tone: ['y', 1.0], settings: ['x', -0.05] },
   },
   'clear-grey': {
-    name: 'Clear grey', url: clearGrey, home: [0.6, -0.5, 0.1], wheel: 'x', lamp: 'y',
+    name: 'See-through Elegance', color: '#8b989c', url: clearGrey, home: [0.6, -0.5, 0.1], wheel: 'x', lamp: 'y',
     travel: { off: ['x', -0.14], tone: ['y', 1.0], settings: ['y', -0.05] },
   },
   neon: {
-    name: 'Neon', url: neon, home: [0.36, 0.42, -0.05], wheel: 'y', lamp: 'z',
+    name: 'Neon Dreams', color: '#7a5cf0', url: neon, home: [0.36, 0.42, -0.05], wheel: 'y', lamp: 'z',
     travel: { flip: ['x', 0.14], off: ['x', 0.14], tone: ['x', 0.8], settings: ['z', -0.05] },
   },
   silver: {
-    name: 'Silver', url: silver, home: [0.44, 0.42, -0.07], wheel: 'y', lamp: 'y',
-    travel: { flip: ['x', 0.1], off: ['x', 0.14], tone: ['x', 0.72], settings: ['y', -0.05] },
+    name: 'Silver Bullet Supra', color: '#d5d8dc', url: silver, home: [0.44, 0.42, -0.07], wheel: 'y', lamp: 'y',
+    travel: { flip: ['x', 0.1], off: ['x', 0.14], tone: ['y', 1.0], settings: ['y', -0.05] },
   },
   yellow: {
-    name: 'Yellow', url: yellow, home: [0.34, 0.5, Math.PI / 2 - 0.12], upright: true, wheel: 'z', lamp: 'z',
+    name: 'Beach Banana', color: '#f2b21c', url: yellow, home: [0.34, 0.5, Math.PI / 2 - 0.12], upright: true, wheel: 'z', lamp: 'z',
     travel: { off: ['x', -0.14], tone: ['y', 1.04], settings: ['z', -0.05] },
   },
 };
