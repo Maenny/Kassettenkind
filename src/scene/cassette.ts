@@ -1,0 +1,215 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import cassetteUrl from './models/cassette.glb?url';
+
+/**
+ * Cassette, case and inlay from models/cassette, used on the table and in the
+ * players. Shapes are shared, so a full table stays cheap. 1 unit = 1 cm.
+ */
+export const CASE = { w: 7, h: 10.9, d: 1.7 };
+export const TAPE = { w: 10.04, h: 6.38, d: 1.2 };
+/** The label lies in a recess, a little above the middle. */
+export const LABEL = { w: 9, h: 4.3, y: 0.78 };
+/** The inlay from flap to front edge, and where it is folded. */
+export const CARD = { w: 9.31, h: 10.2, spine: 1.585, front: 2.825 };
+const HUB = 0.78, FULL = 2.3; // radius of an empty and of a full reel
+
+export interface ShellStyle {
+  shell: number;
+  relief: 'grid' | 'grain';
+  clear?: boolean;
+  /** Dark panel around reels and window. */
+  pill: boolean;
+}
+
+/** See-through plastic: nearly invisible from the front, brighter at the edges, with strong reflections. */
+export function clearPlastic(color = 0xe6eef0, opacity = 0.12, rim = 0.5, polish = 1, rough = 0.09): THREE.MeshPhysicalMaterial {
+  const m = new THREE.MeshPhysicalMaterial({
+    color, transparent: true, opacity, roughness: rough, clearcoat: polish, clearcoatRoughness: 0.05, depthWrite: false,
+  });
+  m.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+      float edge = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.5);
+      vec3 shine = reflectedLight.directSpecular + reflectedLight.indirectSpecular;
+      float glare = max(shine.r, max(shine.g, shine.b));
+      diffuseColor.a = clamp(diffuseColor.a * (1.0 + edge * ${(rim / Math.max(opacity, 0.01)).toFixed(2)}) + glare * 0.7 * opacity, 0.0, 0.92);
+      #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => `clear-${opacity}-${rim}`;
+  return m;
+}
+
+type Mesh = THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+
+interface Kit {
+  part(name: string): Mesh;
+  /** Reels as they are at the start of side A. */
+  packs: { l: THREE.BufferGeometry; r: THREE.BufferGeometry };
+  label: THREE.BufferGeometry;
+  clearCase: THREE.Material;
+  window: THREE.Material;
+  caster: THREE.BufferGeometry;
+  unseen: THREE.Material;
+  shells: Map<string, THREE.MeshStandardMaterial>;
+}
+
+/** Changes the radius of a reel. The hole in the middle stays as it is. */
+export function windReel(g: THREE.BufferGeometry, original: ArrayLike<number>, radius: number) {
+  const p = g.getAttribute('position') as THREE.BufferAttribute;
+  for (let v = 0; v < p.count; v++) {
+    const x = original[v * 3], y = original[v * 3 + 1];
+    const k = Math.hypot(x, y) > 0.75 ? radius : 1;
+    p.setXY(v, x * k, y * k);
+  }
+  p.needsUpdate = true;
+}
+
+/** Radii of both reels. The wound area moves from one to the other, not the radius. */
+export function reelRadii(progress: number): [number, number] {
+  const r = (p: number) => Math.sqrt(HUB ** 2 + (FULL ** 2 - HUB ** 2) * p);
+  return [r(1 - progress), r(progress)];
+}
+
+let loading: Promise<Kit> | null = null;
+
+export function cassetteKit(): Promise<Kit> {
+  loading ??= new GLTFLoader().loadAsync(cassetteUrl).then(({ scene }) => {
+    const part = (name: string) => {
+      const o = scene.getObjectByName(name);
+      if (!o) throw new Error(`The cassette has no part "${name}"`);
+      return o as Mesh;
+    };
+    // The upright edge of a reel would shine through the label as a dotted line, so it steps back a little.
+    Object.assign(part('pack_l').material, { polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 });
+    Object.assign(part('pack_r').material, { polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 });
+    const reel = (radius: number) => {
+      const g = part('pack_l').geometry.clone();
+      windReel(g, part('pack_l').geometry.getAttribute('position').array, radius);
+      g.computeBoundingSphere();
+      return g;
+    };
+    const [l, r] = reelRadii(0);
+    return {
+      part,
+      packs: { l: reel(l), r: reel(r) },
+      label: new THREE.PlaneGeometry(LABEL.w, LABEL.h).translate(0, LABEL.y, 0.411),
+      clearCase: clearPlastic(0xe6eef0, 0.1, 0.42, 0.3),
+      window: clearPlastic(0xe6eef0, 0.14, 0.3),
+      caster: new THREE.BoxGeometry(TAPE.w - 0.1, TAPE.h - 0.1, 0.6),
+      unseen: new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }),
+      shells: new Map(),
+    };
+  });
+  return loading;
+}
+
+/** Paper with a see-through cut-out. No soft transparency, so it never fights with the clear plastic. */
+export const printed = (map: THREE.Texture) => {
+  const m = new THREE.MeshStandardMaterial({ map, roughness: 0.65, alphaTest: 0.5, shadowSide: THREE.DoubleSide });
+  m.userData.print = true; // belongs to one cassette, everything else is shared
+  return m;
+};
+
+function shellMaterial(kit: Kit, style: ShellStyle): THREE.MeshStandardMaterial {
+  const key = `${style.shell}${style.relief}${style.clear ? 'c' : ''}`;
+  const from = kit.part(style.relief === 'grid' ? 'tape_shell' : 'tape_grain').material;
+  let m = kit.shells.get(key);
+  if (!m) {
+    if (style.clear) {
+      // Frosted: it lets the reels shine through, but is not as clear as glass.
+      m = clearPlastic(style.shell, 0.5, 0.35, 0.25, 0.46);
+      m.normalMap = from.normalMap;
+    } else {
+      m = from.clone();
+      m.color.set(style.shell);
+    }
+    kit.shells.set(key, m);
+  }
+  return m;
+}
+
+export interface Tape {
+  /** Lies in landscape format with the label to the viewer. */
+  root: THREE.Group;
+  label: Mesh;
+  hubs: [THREE.Object3D, THREE.Object3D];
+  packs: [Mesh, Mesh];
+}
+
+/** How the cassette lies in its case: open edge at the hinge, as in a real one. */
+export const IN_CASE = -Math.PI / 2;
+
+/** `close` adds the small parts nobody sees on the table. */
+export async function makeTape(style: ShellStyle, map: THREE.Texture, close: boolean): Promise<Tape> {
+  const kit = await cassetteKit();
+  const root = new THREE.Group();
+  const add = (name: string, options: { geometry?: THREE.BufferGeometry; material?: THREE.Material; shadow?: boolean; order?: number } = {}) => {
+    const from = kit.part(name);
+    const m = new THREE.Mesh(options.geometry ?? from.geometry, options.material ?? from.material) as unknown as Mesh;
+    m.position.copy(from.position);
+    m.castShadow = m.receiveShadow = !!options.shadow;
+    m.renderOrder = options.order ?? 0;
+    root.add(m);
+    return m;
+  };
+  const shell = add('tape_shell', { material: shellMaterial(kit, style), order: style.clear ? 2 : 0 });
+  shell.receiveShadow = true;
+  // A plain box throws the shadow. The fine relief of the shell would cover itself with dotted lines.
+  const shadow = new THREE.Mesh(kit.caster, kit.unseen);
+  shadow.castShadow = true;
+  shadow.raycast = () => {};
+  root.add(shadow);
+  const label = new THREE.Mesh(kit.label, printed(map)) as unknown as Mesh;
+  label.receiveShadow = true;
+  root.add(label);
+  const packs: Tape['packs'] = [add('pack_l', { geometry: kit.packs.l }), add('pack_r', { geometry: kit.packs.r })];
+  const hubs: Tape['hubs'] = [add('hub_l'), add('hub_r')];
+  add('tape_window', { material: kit.window, order: 2 });
+  add('tape_screws');
+  if (style.pill) add('tape_pill');
+  if (close || style.clear) for (const name of ['tape_rollers', 'tape_path', 'tape_pad']) add(name);
+  if (close) {
+    const back = new THREE.Mesh(kit.label, label.material);
+    back.rotation.y = Math.PI;
+    root.add(back);
+  }
+  return { root, label, hubs, packs };
+}
+
+export interface Case {
+  /** Stands upright with the front to the viewer. */
+  root: THREE.Group;
+  /** Turns around the hinge on the left and takes the inlay along. */
+  lid: THREE.Group;
+  card: Mesh;
+  /** Inside of the inlay. Hidden on the table, where it would shine past the edge. */
+  paper: Mesh;
+}
+
+export async function makeCase(map: THREE.Texture): Promise<Case> {
+  const kit = await cassetteKit();
+  const root = new THREE.Group(), lid = new THREE.Group();
+  const mesh = (name: string, material?: THREE.Material, shadow = false, order = 0) => {
+    const m = new THREE.Mesh(kit.part(name).geometry, material ?? kit.part(name).material) as unknown as Mesh;
+    m.castShadow = m.receiveShadow = shadow;
+    m.renderOrder = order;
+    return m;
+  };
+  lid.position.copy(kit.part('case_lid').position);
+  map.flipY = false; // the shape comes from a glTF file, where pictures start at the top
+  const card = mesh('case_card', printed(map), true);
+  const paper = mesh('case_paper');
+  paper.visible = false;
+  lid.add(card, paper, mesh('case_lid', kit.clearCase, false, 3));
+  const base = mesh('case_base', kit.clearCase, false, 1);
+  base.position.copy(kit.part('case_base').position);
+  root.add(base, lid);
+  return { root, lid, card, paper };
+}
+
+export function texture(c: HTMLCanvasElement): THREE.CanvasTexture {
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}

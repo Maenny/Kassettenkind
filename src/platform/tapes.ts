@@ -1,0 +1,63 @@
+import { invoke } from '@tauri-apps/api/core';
+import { emitTo, listen } from '@tauri-apps/api/event';
+import type { Album } from '../library/types';
+import type { LibraryState } from '../tapes/browser';
+import { desktopFile } from './library';
+
+/**
+ * In the desktop program the collection is a window of its own. The player
+ * window owns the library and sends it over; the collection only answers
+ * which cassette was picked.
+ */
+interface Shipment { albums: unknown[]; state: LibraryState; current: string }
+
+type Packed = Omit<Album, 'cover' | 'tracks'> & {
+  cover: { path: string; size: number } | null;
+  tracks: (Omit<Album['tracks'][number], 'file'> & { file: { path: string; size: number } })[];
+};
+
+const only = ({ path, size }: { path: string; size: number }) => ({ path, size });
+const pack = (a: Album): Packed => ({ ...a, cover: a.cover && only(a.cover), tracks: a.tracks.map((t) => ({ ...t, file: only(t.file) })) });
+const unpack = (a: Packed): Album => ({ ...a, cover: a.cover && desktopFile(a.cover), tracks: a.tracks.map((t) => ({ ...t, file: desktopFile(t.file) })) });
+
+/** Used by the player window. */
+export class TapesWindow {
+  private albums: Album[] = [];
+  private state: LibraryState = 'none';
+  private current = '';
+
+  constructor(onInsert: (id: string) => void, onChooseFolder: () => void) {
+    void listen('tapes-ready', () => this.send());
+    void listen<string>('tapes-insert', (e) => onInsert(e.payload));
+    void listen('tapes-choose-folder', () => onChooseFolder());
+  }
+
+  setAlbums(albums: Album[], state: LibraryState) { this.albums = albums; this.state = state; this.send(); }
+  setCurrent(id: string) { this.current = id; void emitTo('tapes', 'tapes-current', id); }
+  show() { void invoke('show_tapes'); }
+
+  private send() {
+    void emitTo('tapes', 'tapes-albums', { albums: this.albums.map(pack), state: this.state, current: this.current } satisfies Shipment);
+  }
+}
+
+/** Used by the collection window. */
+export async function runTapesWindow() {
+  const { TapeBrowser } = await import('../tapes/browser');
+  const container = document.createElement('main');
+  container.className = 'whole';
+  document.body.replaceChildren(container);
+  const browser = new TapeBrowser(container, {
+    onInsert(album) { void emitTo('main', 'tapes-insert', album.id); void invoke('hide_tapes'); },
+    onChooseFolder: () => void emitTo('main', 'tapes-choose-folder'),
+    onClose: () => void invoke('hide_tapes'),
+  });
+  browser.setAlbums([], 'reading'); // the real state arrives a moment later
+  browser.show(true);
+  await listen<Shipment>('tapes-albums', ({ payload }) => {
+    browser.setCurrent(payload.current);
+    browser.setAlbums((payload.albums as Packed[]).map(unpack), payload.state);
+  });
+  await listen<string>('tapes-current', (e) => browser.setCurrent(e.payload));
+  await emitTo('main', 'tapes-ready');
+}

@@ -11,6 +11,7 @@ permissions:
 
 jobs:
   build:
+    name: Windows build, run ${{ github.run_number }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -22,15 +23,26 @@ jobs:
         with:
           workspaces: src-tauri
       - run: npm ci
+      # Every run of this workflow gets the next number: 0.1, 0.2, 0.3 …
+      - name: Set version
+        id: version
+        shell: bash
+        run: |
+          v=$(node scripts/version.mjs "$GITHUB_RUN_NUMBER")
+          echo "number=$v" >> "$GITHUB_OUTPUT"
+          echo "KK_VERSION=$v" >> "$GITHUB_ENV"
+          echo "{\"version\":\"$v.0\"}" > version-tauri.json
+          echo "Building Kassettenkind $v" >> "$GITHUB_STEP_SUMMARY"
+      - run: npm test
       - run: npm run build
       - run: cargo test
         working-directory: src-tauri
-      - run: npm run tauri -- build --no-bundle
+      - run: npm run tauri -- build --no-bundle --config version-tauri.json
       - name: Name the program
         shell: bash
-        run: mkdir portable && cp src-tauri/target/release/kassettenkind.exe portable/Kassettenkind.exe
+        run: mkdir portable && cp src-tauri/target/release/kassettenkind.exe portable/Kassettenkind-${{ steps.version.outputs.number }}.exe
       - uses: actions/upload-artifact@v7
         with:
-          name: Kassettenkind-Windows
+          name: Kassettenkind-${{ steps.version.outputs.number }}-Windows
           path: portable
           if-no-files-found: error

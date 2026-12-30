@@ -1,0 +1,748 @@
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import './browser.css';
+import { loadCover } from '../library/cover';
+import type { Album } from '../library/types';
+import * as art from './art';
+import { Blur } from './blur';
+import { CASE, IN_CASE, TAPE, makeCase, makeTape, texture, type Case } from '../scene/cassette';
+
+export type LibraryState = 'none' | 'locked' | 'reading' | 'ready';
+
+export interface BrowserEvents {
+  onInsert(album: Album): void;
+  onChooseFolder(): void;
+  /** Leave the collection without choosing. */
+  onClose?(): void;
+}
+
+const TILT = -0.52; // the rows lie at an angle, as on the reference picture
+const CELL = { w: 9.4, h: 13.2 };
+const FOV = 28;
+const ZOOM = { min: 34, start: 72, max: 150 };
+const CLICK = 5; // pixels a click may move
+const DOUBLE = 380; // milliseconds
+const KEEP = 140; // finished cassettes kept in memory
+const OVERVIEW_PX = 58, CLOSE_PX = 150; // print resolution per centimetre
+
+const slow = matchMedia('(prefers-reduced-motion: reduce)');
+const smooth = (t: number) => t * t * (3 - 2 * t);
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+interface Item {
+  album: Album;
+  /** Place on the table and where it is heading while the collection is sorted. */
+  pos: THREE.Vector2;
+  goal: THREE.Vector2;
+  angle: number;
+  holder: THREE.Group | null;
+  kind: 'case' | 'tape';
+  model: Case | null;
+  /** The paper label of a cassette without case. */
+  label: THREE.Mesh | null;
+  loading: boolean;
+  /** Printing inks for the label, taken from the cover. */
+  inks: art.LabelColors | null;
+  /** 1 is in the air, 0 lies on the table. */
+  drop: number;
+  /** Falls onto the table when the collection appears for the first time. */
+  fall: { t: number; height: number } | null;
+  lift: number;
+  used: number;
+  close: THREE.Texture[] | null;
+}
+
+interface Focus {
+  item: Item;
+  t: number;
+  goal: 0 | 1;
+  spin: THREE.Quaternion;
+  /** Progress of putting the cassette into the player, or -1. */
+  load: number;
+  tape: THREE.Group | null;
+}
+
+/** The collection: cassettes on a table to drag around, pick up and play. */
+export class TapeBrowser {
+  readonly root = document.createElement('section');
+  private canvas = document.createElement('canvas');
+  private search = document.createElement('input');
+  private count = document.createElement('span');
+  private caption = document.createElement('p');
+  private empty = document.createElement('div');
+  private emptyText = document.createElement('p');
+  private choose = document.createElement('button');
+
+  private renderer: THREE.WebGLRenderer;
+  private scene = new THREE.Scene();
+  private camera = new THREE.PerspectiveCamera(FOV, 1, 5, 400);
+  private blur: Blur;
+  private table: THREE.Mesh;
+  private sun = new THREE.DirectionalLight(0xffecd2, 4.2);
+
+  private items = new Map<string, Item>();
+  private order: Item[] = [];
+  private bounds = new THREE.Vector2();
+  private state: LibraryState = 'none';
+  private view = new THREE.Vector3(0, 0, ZOOM.start);
+  private zoomGoal = ZOOM.start;
+  private speed = new THREE.Vector2();
+  private hovered: Item | null = null;
+  private focus: Focus | null = null;
+  private drag: { id: number; x: number; y: number; far: boolean; time: number } | null = null;
+  private click = { time: -Infinity, id: '' };
+  private frame = 0;
+  private last = 0;
+  private blurValid = false;
+  private jobs = 0;
+  private placed = false;
+  private current = '';
+  /** While cassettes fall in: seconds until the next one may start, otherwise null. */
+  private rain: number | null = null;
+
+  constructor(container: HTMLElement, private events: BrowserEvents) {
+    this.root.className = 'tapes';
+    this.root.hidden = true;
+    this.root.setAttribute('aria-label', 'Your cassettes');
+    this.canvas.tabIndex = 0;
+    Object.assign(this.search, { type: 'search', placeholder: 'Search' });
+    this.search.setAttribute('aria-label', 'Search cassettes');
+    this.caption.className = 'caption';
+    const top = document.createElement('div');
+    top.className = 'top';
+    top.append(this.search, this.count);
+    if (events.onClose) {
+      const close = Object.assign(document.createElement('button'), { type: 'button', textContent: '×', title: 'Close' });
+      close.onclick = () => events.onClose!();
+      top.append(close);
+    }
+    this.empty.className = 'empty';
+    this.choose.type = 'button';
+    this.choose.onclick = () => events.onChooseFolder();
+    this.empty.append(this.emptyText, this.choose);
+    this.root.append(this.canvas, top, this.caption, this.empty);
+    container.append(this.root);
+
+    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true });
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.autoClear = false;
+    this.scene.environment = new THREE.PMREMGenerator(this.renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environmentIntensity = 0.26;
+    this.blur = new Blur(this.renderer);
+
+    const wood = texture(art.table());
+    wood.wrapS = wood.wrapT = THREE.RepeatWrapping;
+    wood.repeat.set(12, 12);
+    this.table = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), new THREE.MeshStandardMaterial({ map: wood, roughness: 0.75 }));
+    this.table.receiveShadow = true;
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.bias = -0.0006;
+    this.sun.shadow.normalBias = 0.03;
+    this.sun.shadow.radius = 3;
+    this.sun.layers.enableAll();
+    this.scene.add(this.table, this.sun, this.sun.target);
+
+    this.canvas.addEventListener('pointerdown', this.down);
+    this.canvas.addEventListener('pointermove', this.move);
+    this.canvas.addEventListener('pointerup', this.up);
+    this.canvas.addEventListener('pointercancel', () => { this.drag = null; });
+    this.canvas.addEventListener('pointerleave', () => this.hover(null));
+    this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    this.canvas.addEventListener('wheel', this.wheel, { passive: false });
+    this.root.addEventListener('keydown', this.key);
+    this.search.addEventListener('input', () => { this.placed = false; this.layOut(); });
+    new ResizeObserver(() => this.resize()).observe(this.canvas);
+    this.setAlbums([], 'none');
+  }
+
+  get open() { return !this.root.hidden; }
+
+  show(open: boolean) {
+    this.root.hidden = !open;
+    if (!open) return;
+    this.dropFocus();
+    this.resize();
+    this.goTo(this.current);
+    this.canvas.focus();
+  }
+
+  setCurrent(id: string) { this.current = id; }
+
+  setAlbums(albums: Album[], state: LibraryState) {
+    this.state = state;
+    if (!this.items.size && albums.length && !slow.matches) this.rain = 0.1;
+    const seen = new Set<string>();
+    for (const album of albums) {
+      seen.add(album.id);
+      const old = this.items.get(album.id);
+      if (old) {
+        // Tags arrive step by step, so title or cover may have changed.
+        const changed = old.album.title !== album.title || old.album.artist !== album.artist || old.album.cover?.path !== album.cover?.path;
+        old.album = album;
+        if (changed && this.focus?.item !== old) this.dispose(old);
+        continue;
+      }
+      const h = art.hash(album.id);
+      this.items.set(album.id, {
+        album, pos: new THREE.Vector2(NaN, NaN), goal: new THREE.Vector2(), angle: ((h % 100) / 100 - 0.5) * 0.05,
+        holder: null, kind: 'case', model: null, label: null, loading: false, inks: null, drop: 1, fall: null, lift: 0, used: 0, close: null,
+      });
+    }
+    for (const [id, item] of this.items) {
+      if (seen.has(id)) continue;
+      if (this.focus?.item === item) this.dropFocus();
+      this.dispose(item);
+      this.items.delete(id);
+    }
+    this.order = albums.map((a) => this.items.get(a.id)!);
+    this.layOut();
+  }
+
+  // ---- Placement --------------------------------------------------------------
+
+  private layOut() {
+    const words = this.search.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const list = this.order.filter((i) => {
+      const text = `${i.album.artist} ${i.album.title}`.toLowerCase();
+      return words.every((w) => text.includes(w));
+    });
+    const shown = new Set(list);
+    for (const i of this.items.values()) if (!shown.has(i)) { this.dispose(i); i.pos.set(NaN, NaN); }
+
+    const columns = Math.max(1, Math.ceil(Math.sqrt(list.length * (CELL.h / CELL.w) * 1.35)));
+    const rows = Math.ceil(list.length / columns);
+    list.forEach((item, i) => {
+      const c = i % columns, r = Math.floor(i / columns);
+      const h = art.hash(item.album.id);
+      const x = (c - (columns - 1) / 2) * CELL.w + (((h >> 8) % 100) / 100 - 0.5) * 0.5;
+      // Every other column is shifted by half a cassette.
+      const y = ((rows - 1) / 2 - r) * CELL.h - (c % 2 ? CELL.h / 2 : 0) + CELL.h / 4 + (((h >> 16) % 100) / 100 - 0.5) * 0.5;
+      item.goal.set(x, y).rotateAround(new THREE.Vector2(), TILT);
+      if (Number.isNaN(item.pos.x)) item.pos.copy(item.goal);
+    });
+    this.bounds.set(Math.max(0, (columns - 1) / 2) * CELL.w, Math.max(0, rows / 2) * CELL.h);
+    if (!this.placed && list.length) { this.placed = true; this.goTo(this.current); }
+
+    const total = this.order.length;
+    this.count.textContent = !total ? '' : list.length < total ? `${list.length} of ${total}` : `${total} cassette${total > 1 ? 's' : ''}`;
+    if (this.state === 'reading' && total) this.count.textContent += ' · reading details…';
+    this.empty.hidden = list.length > 0;
+    this.search.hidden = !total;
+    this.choose.hidden = total > 0 || this.state === 'reading';
+    this.choose.textContent = this.state === 'locked' ? 'Reopen my folder' : 'Choose folder';
+    this.emptyText.textContent = total ? 'Nothing found.' : {
+      none: 'Choose the folder with your radio plays, podcasts or music. Your files stay on this computer.',
+      locked: 'Your browser needs a click to open your folder again.',
+      reading: 'Reading your folder…',
+      ready: 'No audio files found in this folder.',
+    }[this.state];
+    this.invalidate();
+  }
+
+  /** Moves the view to a cassette, or to the middle of the collection. */
+  private goTo(id: string) {
+    const item = this.items.get(id);
+    this.speed.set(0, 0);
+    this.view.setX(item && !this.search.value ? item.goal.x : 0);
+    this.view.setY(item && !this.search.value ? item.goal.y : 0);
+    this.invalidate();
+  }
+
+  /** Half the visible height on the table. */
+  private get reach() { return this.view.z * Math.tan(THREE.MathUtils.degToRad(FOV / 2)); }
+
+  private limitView() {
+    const p = new THREE.Vector2(this.view.x, this.view.y).rotateAround(new THREE.Vector2(), -TILT);
+    p.set(clamp(p.x, -this.bounds.x, this.bounds.x), clamp(p.y, -this.bounds.y, this.bounds.y));
+    p.rotateAround(new THREE.Vector2(), TILT);
+    this.view.setX(p.x);
+    this.view.setY(p.y);
+  }
+
+  // ---- Building ---------------------------------------------------------------
+
+  private async build(item: Item) {
+    item.loading = true;
+    this.jobs++;
+    const { album } = item;
+    try {
+      const cover = await loadCover(album).catch(() => null);
+      if (item.album !== album && item.album.title !== album.title) { cover?.image.close(); return; } // changed meanwhile, build again
+      const holder = new THREE.Group();
+      if (cover) { // only cassettes with a cover have a case
+        const colors = art.paletteOf(cover.image);
+        item.inks = art.labelColors(cover.image);
+        const model = await makeCase(texture(art.card(album, cover, colors, OVERVIEW_PX)));
+        cover.image.close();
+        model.root.position.z = CASE.d / 2;
+        holder.add(model.root);
+        item.kind = 'case';
+        item.model = model;
+      } else {
+        const { root, label } = await makeTape(art.styleOf(album), texture(art.label(album, OVERVIEW_PX)), false);
+        item.label = label;
+        root.rotation.z = Math.PI / 2; // lies upright like the cases
+        root.position.z = TAPE.d / 2;
+        holder.add(root);
+        item.kind = 'tape';
+        item.model = null;
+      }
+      item.holder = holder;
+      item.drop = 1;
+      if (this.rain !== null) {
+        item.drop = 0;
+        item.fall = { t: -1, height: this.view.z * 0.9 }; // waits for its turn
+      }
+      this.scene.add(holder);
+    } finally {
+      item.loading = false;
+      this.jobs--;
+      this.blurValid = false;
+      this.invalidate();
+    }
+  }
+
+  private dispose(item: Item) {
+    item.close?.forEach((t) => t.dispose());
+    item.close = null;
+    if (!item.holder) return;
+    this.scene.remove(item.holder);
+    item.holder.traverse((o) => {
+      // Shapes and plain materials are shared, only the prints belong to this cassette.
+      const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+      if (m?.userData.print) { m.map?.dispose(); m.dispose(); }
+    });
+    item.holder = null;
+    item.fall = null;
+    item.model = null;
+    item.label = null;
+  }
+
+  /** Builds what comes into view and forgets what has not been seen for long. */
+  private supply(now: number) {
+    const ry = this.reach + 9, rx = this.reach * this.camera.aspect + 9;
+    const near = this.order.filter((i) => !Number.isNaN(i.pos.x) && Math.abs(i.goal.x - this.view.x) < rx && Math.abs(i.goal.y - this.view.y) < ry);
+    near.sort((a, b) => a.goal.distanceToSquared(this.view as unknown as THREE.Vector2) - b.goal.distanceToSquared(this.view as unknown as THREE.Vector2));
+    // Falling in they come row by row, so the covers are loaded in the same order.
+    if (this.rain !== null) near.sort((a, b) => this.order.indexOf(a) - this.order.indexOf(b));
+    for (const i of near) {
+      i.used = now;
+      if (!i.holder && !i.loading && this.jobs < 5) void this.build(i);
+    }
+    const built = this.order.filter((i) => i.holder && i.used !== now && i !== this.focus?.item);
+    for (const i of built) i.holder!.visible = false;
+    for (const i of near) if (i.holder && !i.fall) i.holder.visible = true;
+    // The shower ends when everything in view has landed. What is scrolled in later appears quietly.
+    if (this.rain !== null && near.length && near.every((i) => i.holder && !i.fall)) this.rain = null;
+    if (built.length > KEEP) built.sort((a, b) => a.used - b.used).slice(0, built.length - KEEP).forEach((i) => this.dispose(i));
+  }
+
+  // ---- Picking up ---------------------------------------------------------------
+
+  private pickUp(item: Item) {
+    if (!item.holder) return;
+    if (this.focus) this.dropFocus();
+    this.hover(null);
+    this.speed.set(0, 0);
+    this.focus = { item, t: 0, goal: 1, spin: new THREE.Quaternion(), load: -1, tape: null };
+    item.holder.traverse((o) => o.layers.set(1));
+    this.blurValid = false;
+    const { title, artist, tracks } = item.album;
+    const name = Object.assign(document.createElement('b'), { textContent: title });
+    const info = [artist, tracks.length > 1 && `${tracks.length} tracks`].filter(Boolean).join(' · ');
+    this.caption.replaceChildren(
+      name, Object.assign(document.createElement('small'), { textContent: info }),
+      Object.assign(document.createElement('small'), { textContent: 'Click again to play · click beside it to put it back · drag to turn it' }),
+    );
+    this.root.classList.add('focused');
+    if (item.kind === 'case') this.fill(this.focus);
+    void this.sharpen(item);
+    this.invalidate();
+  }
+
+  /** Puts the cassette into the case as soon as it is picked up. On the table nobody sees it. */
+  private fill(f: Focus) {
+    const holder = (f.tape = new THREE.Group());
+    f.item.model!.paper.visible = true;
+    f.item.model!.root.add(holder);
+    void makeTape(art.styleOf(f.item.album), texture(art.label(f.item.album, CLOSE_PX, '', f.item.inks)), true).then(({ root }) => {
+      root.rotation.z = IN_CASE;
+      root.traverse((o) => o.layers.set(1));
+      holder.add(root);
+      this.invalidate();
+    });
+  }
+
+  /** Close up the overview prints would look soft, so better ones are made. */
+  private async sharpen(item: Item) {
+    const { album } = item;
+    const front = item.model?.card;
+    if (item.kind === 'tape') {
+      if (!item.label || item.close) return;
+      const sharp = texture(art.label(album, CLOSE_PX));
+      const old = item.label.parent!;
+      const { root, label } = await makeTape(art.styleOf(album), sharp, true);
+      if (item.label?.parent !== old) return; // put back meanwhile
+      root.position.copy(old.position);
+      root.rotation.copy(old.rotation);
+      root.traverse((o) => o.layers.set(1));
+      old.parent!.add(root);
+      old.removeFromParent();
+      (item.label.material as THREE.MeshStandardMaterial).dispose();
+      item.close = [(item.label.material as THREE.MeshStandardMaterial).map!];
+      item.label = label;
+      this.invalidate();
+      return;
+    }
+    if (!front || item.close) return;
+    const cover = await loadCover(album).catch(() => null);
+    if (!cover) return;
+    if (item.model?.card === front && !item.close) {
+      const colors = art.paletteOf(cover.image);
+      item.close = [
+        this.swap(front, Object.assign(texture(art.card(album, cover, colors, CLOSE_PX)), { flipY: false })),
+      ];
+      this.invalidate();
+    }
+    cover.image.close();
+  }
+
+  /** Puts a new print on a part and returns the old one, for later. */
+  private swap(mesh: THREE.Mesh, map: THREE.Texture): THREE.Texture {
+    const m = mesh.material as THREE.MeshStandardMaterial;
+    const old = m.map!;
+    m.map = map;
+    return old;
+  }
+
+  private putBack() {
+    if (this.focus && this.focus.load < 0) { this.focus.goal = 0; this.root.classList.remove('focused'); this.blurValid = false; this.invalidate(); }
+  }
+
+  private insert() {
+    const f = this.focus;
+    if (!f || f.load >= 0) return;
+    f.goal = 1;
+    f.load = 0;
+    this.invalidate();
+  }
+
+  /** Puts the cassette back on the table at once. */
+  private dropFocus() {
+    const f = this.focus;
+    this.focus = null;
+    this.root.classList.remove('focused');
+    if (!f) return;
+    const { item } = f;
+    if (f.tape) f.tape.removeFromParent();
+    // The sharp prints are large, so this cassette is made anew when it is needed.
+    const had = item.holder?.visible;
+    this.dispose(item);
+    if (had) void this.build(item).then(() => { item.drop = 0; });
+    this.blurValid = false;
+    this.invalidate();
+  }
+
+  // ---- Input ----------------------------------------------------------------------
+
+  private toTable(e: { clientX: number; clientY: number }) {
+    const r = this.canvas.getBoundingClientRect();
+    const ny = 1 - ((e.clientY - r.top) / r.height) * 2, nx = ((e.clientX - r.left) / r.width) * 2 - 1;
+    return { nx, ny, x: this.view.x + nx * this.reach * this.camera.aspect, y: this.view.y + ny * this.reach };
+  }
+
+  private itemAt(e: PointerEvent): Item | null {
+    const { nx, ny } = this.toTable(e);
+    // The tops of the cassettes are a little closer to the eye than the table.
+    const k = (this.view.z - 1.3) / this.view.z;
+    const p = new THREE.Vector2(this.view.x + nx * this.reach * this.camera.aspect * k, this.view.y + ny * this.reach * k);
+    for (const i of this.order) {
+      if (!i.holder?.visible || i.fall || i === this.focus?.item || Math.abs(i.pos.x - p.x) > 8 || Math.abs(i.pos.y - p.y) > 8) continue;
+      const q = p.clone().sub(i.pos).rotateAround(new THREE.Vector2(), -(TILT + i.angle));
+      const [w, h] = i.kind === 'case' ? [CASE.w, CASE.h] : [TAPE.h, TAPE.w];
+      if (Math.abs(q.x) < w / 2 && Math.abs(q.y) < h / 2) return i;
+    }
+    return null;
+  }
+
+  private onFocused(e: PointerEvent): boolean {
+    if (!this.focus?.item.holder) return false;
+    const { nx, ny } = this.toTable(e);
+    const ray = new THREE.Raycaster();
+    ray.layers.enableAll();
+    ray.setFromCamera(new THREE.Vector2(nx, ny), this.camera);
+    return ray.intersectObject(this.focus.item.holder, true).length > 0;
+  }
+
+  private down = (e: PointerEvent) => {
+    this.canvas.focus();
+    if (e.button === 2) { this.putBack(); return; }
+    if (e.button !== 0 || this.drag) return;
+    this.speed.set(0, 0);
+    this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, far: false, time: performance.now() };
+    this.canvas.setPointerCapture(e.pointerId);
+  };
+
+  private move = (e: PointerEvent) => {
+    const d = this.drag;
+    if (!d) {
+      const over = this.focus?.goal ? this.onFocused(e) : !!this.itemAt(e);
+      this.canvas.classList.toggle('over', over);
+      if (!this.focus?.goal) this.hover(this.itemAt(e));
+      return;
+    }
+    if (e.pointerId !== d.id) return;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (!d.far && Math.hypot(dx, dy) < CLICK) return;
+    if (!d.far) { d.far = true; this.hover(null); this.canvas.classList.add('dragging'); }
+    d.x = e.clientX;
+    d.y = e.clientY;
+    if (this.focus?.goal) {
+      if (this.focus.load < 0) {
+        this.focus.spin.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(dy * 0.008, dx * 0.008, 0)));
+      }
+    } else {
+      const k = (2 * this.reach) / this.canvas.clientHeight;
+      const now = performance.now(), dt = Math.max(0.008, (now - d.time) / 1000);
+      d.time = now;
+      this.view.x -= dx * k;
+      this.view.y += dy * k;
+      this.speed.lerp(new THREE.Vector2((-dx * k) / dt, (dy * k) / dt), 0.4);
+      this.limitView();
+    }
+    this.invalidate();
+  };
+
+  private up = (e: PointerEvent) => {
+    const d = this.drag;
+    if (!d || e.pointerId !== d.id) return;
+    this.drag = null;
+    this.canvas.classList.remove('dragging');
+    if (d.far) {
+      if (performance.now() - d.time > 80) this.speed.set(0, 0); // held still before letting go
+      this.invalidate();
+      return;
+    }
+    const now = performance.now();
+    const double = now - this.click.time < DOUBLE;
+    if (this.focus?.goal) {
+      // On a double click the cassette is already moving away from under the mouse.
+      if ((double && this.click.id === this.focus.item.album.id) || this.onFocused(e)) this.insert();
+      else this.putBack();
+      this.click.time = -Infinity;
+      return;
+    }
+    const item = this.itemAt(e);
+    if (!item) return;
+    this.click = { time: now, id: item.album.id };
+    this.pickUp(item);
+  };
+
+  private wheel = (e: WheelEvent) => {
+    e.preventDefault();
+    if (this.focus?.goal) return;
+    this.zoomGoal = clamp(this.zoomGoal * Math.exp(Math.sign(e.deltaY) * Math.min(120, Math.abs(e.deltaY)) * 0.0016), ZOOM.min, ZOOM.max);
+    this.invalidate();
+  };
+
+  private key = (e: KeyboardEvent) => {
+    const typing = e.target === this.search;
+    if (e.key === 'Escape') {
+      if (this.focus) this.putBack();
+      else if (typing && this.search.value) { this.search.value = ''; this.placed = false; this.layOut(); }
+      else this.events.onClose?.();
+    } else if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
+      if (this.focus?.goal) this.insert();
+      else if (typing) {
+        const first = this.order.find((i) => i.holder?.visible);
+        if (first) { this.pickUp(first); this.canvas.focus(); }
+      }
+    } else if (!typing && !this.focus && e.key.startsWith('Arrow')) {
+      const step = 60;
+      this.speed.set(({ ArrowLeft: -step, ArrowRight: step } as Record<string, number>)[e.key] ?? 0, ({ ArrowUp: step, ArrowDown: -step } as Record<string, number>)[e.key] ?? 0);
+      e.preventDefault();
+      this.invalidate();
+    } else {
+      return;
+    }
+    e.stopPropagation();
+  };
+
+  private hover(item: Item | null) {
+    if (item === this.hovered) return;
+    this.hovered = item;
+    this.invalidate();
+  }
+
+  // ---- Drawing ----------------------------------------------------------------------
+
+  private resize() {
+    const { clientWidth: w, clientHeight: h } = this.canvas;
+    if (!w || !h) return;
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    this.renderer.setSize(w, h, false);
+    const size = this.renderer.getDrawingBufferSize(new THREE.Vector2());
+    this.blur.resize(size.x, size.y);
+    this.blurValid = false;
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.invalidate();
+  }
+
+  private invalidate() {
+    if (!this.frame && this.open) this.frame = requestAnimationFrame(this.tick);
+  }
+
+  private tick = (now: number) => {
+    this.frame = 0;
+    if (!this.open) return;
+    const dt = Math.min(0.05, this.last ? (now - this.last) / 1000 : 0.016) * (slow.matches ? 20 : 1);
+    this.last = now;
+    let busy = this.moveView(dt);
+    this.supply(now);
+    const tableMoves = this.moveItems(dt) || busy;
+    busy = this.moveFocus(dt) || tableMoves || this.jobs > 0;
+    this.draw(tableMoves);
+    if (busy) this.invalidate(); else this.last = 0;
+  };
+
+  private moveView(dt: number): boolean {
+    const dz = this.zoomGoal - this.view.z;
+    this.view.z = Math.abs(dz) < 0.05 ? this.zoomGoal : this.view.z + dz * Math.min(1, dt * 11);
+    let moving = Math.abs(dz) >= 0.05;
+    if (!this.drag && this.speed.lengthSq() > 0) {
+      this.view.x += this.speed.x * dt;
+      this.view.y += this.speed.y * dt;
+      this.speed.multiplyScalar(Math.exp(-dt * 4.2));
+      if (this.speed.length() < 0.4) this.speed.set(0, 0);
+      moving = true;
+    }
+    this.limitView();
+    this.camera.position.copy(this.view);
+
+    const r = Math.max(this.reach, this.reach * this.camera.aspect) + 12;
+    this.sun.position.set(this.view.x - 42, this.view.y + 44, 44);
+    this.sun.target.position.set(this.view.x, this.view.y, 0);
+    const s = this.sun.shadow.camera;
+    if (s.right !== r) { Object.assign(s, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 260 }); s.updateProjectionMatrix(); }
+    return moving;
+  }
+
+  private moveItems(dt: number): boolean {
+    let moving = false;
+    if (this.rain !== null) this.nextInLine(dt);
+    const approach = (from: number, to: number, rate: number) => {
+      const next = from + (to - from) * Math.min(1, dt * rate);
+      if (Math.abs(to - next) < 0.004) return to;
+      moving = true;
+      return next;
+    };
+    for (const i of this.order) {
+      if (Number.isNaN(i.pos.x)) continue;
+      if (!i.holder || (!i.holder.visible && !i.fall)) { i.pos.copy(i.goal); continue; }
+      i.pos.set(approach(i.pos.x, i.goal.x, 8), approach(i.pos.y, i.goal.y, 8));
+      if (i.fall) {
+        moving = true;
+        if (i.fall.t >= 0) i.fall.t += dt;
+        this.falling(i, i.fall);
+        continue;
+      }
+      i.drop = approach(i.drop, 0, 9);
+      i.lift = approach(i.lift, i === this.hovered ? 1 : 0, 14);
+      if (i === this.focus?.item) continue;
+      i.holder.position.set(i.pos.x, i.pos.y, i.drop * 5 + i.lift * 1.5);
+      i.holder.rotation.set(0, 0, TILT + i.angle + i.drop * 0.12);
+      i.holder.scale.setScalar(1);
+    }
+    return moving;
+  }
+
+  /** Lets the cassettes start one after the other, in the order in which they will lie on the table. */
+  private nextInLine(dt: number) {
+    this.rain! -= dt;
+    if (this.rain! > 0) return;
+    const ry = this.reach + 9, rx = this.reach * this.camera.aspect + 9;
+    const next = this.order.find((i) => (!i.holder || (i.fall && i.fall.t < 0))
+      && !Number.isNaN(i.pos.x) && Math.abs(i.goal.x - this.view.x) < rx && Math.abs(i.goal.y - this.view.y) < ry);
+    if (!next?.fall) return; // still being made, the others wait for it
+    next.fall.t = 0;
+    this.rain = 0.065;
+  }
+
+  /** Straight down from above the camera to the final place, with one small bounce. */
+  private falling(i: Item, { t, height }: NonNullable<Item['fall']>) {
+    const DOWN = 0.62, BOUNCE = 0.24;
+    const holder = i.holder!;
+    holder.visible = t > 0;
+    const p = clamp(t / DOWN, 0, 1), b = clamp((t - DOWN) / BOUNCE, 0, 1);
+    holder.position.set(i.pos.x, i.pos.y, (1 - p * p) * height + Math.sin(b * Math.PI) * 0.8); // faster and faster
+    holder.rotation.set(0, 0, TILT + i.angle);
+    if (b >= 1) i.fall = null;
+  }
+
+  private moveFocus(dt: number): boolean {
+    const f = this.focus;
+    if (!f?.item.holder) return false;
+    const before = f.t;
+    f.t = clamp(f.t + (f.goal ? dt / 0.5 : -dt / 0.42), 0, 1);
+    if (f.t !== before) this.blurValid = false;
+    if (!f.goal && f.t === 0) { this.dropFocus(); return true; }
+
+    const { item } = f, holder = item.holder!;
+    const t = smooth(f.t);
+    // Close to the eye, as large as the window allows, a little above the caption.
+    const [w, h] = item.kind === 'case' ? [CASE.w, CASE.h] : [TAPE.w, TAPE.h];
+    const tan = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+    const away = Math.max(h / 0.66, w / 0.78 / this.camera.aspect) / 2 / tan;
+    const to = new THREE.Vector3(this.view.x, this.view.y + away * tan * 0.12, this.view.z - away);
+    const upright = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.08, 0.2, item.kind === 'case' ? 0 : -Math.PI / 2, 'ZYX'));
+    const lying = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, TILT + item.angle));
+    holder.position.set(item.pos.x, item.pos.y, item.lift * 1.5).lerp(to, t);
+    holder.position.z += Math.sin(t * Math.PI) * 3;
+    holder.quaternion.slerpQuaternions(lying, f.spin.clone().multiply(upright), t);
+
+    if (f.load >= 0) {
+      f.load += dt / (item.kind === 'case' ? 1.15 : 0.6);
+      if (f.load >= 1) {
+        const { album } = item;
+        this.dropFocus();
+        this.events.onInsert(album);
+        return true;
+      }
+      const part = (a: number, b: number) => smooth(clamp((f.load - a) / (b - a), 0, 1));
+      // A case that was turned around comes back to the front first.
+      f.spin.slerp(new THREE.Quaternion(), Math.min(1, dt * 10));
+      if (item.model && f.tape) {
+        item.model.lid.rotation.y = -part(0, 0.45) * 2.2;
+        f.tape.position.z = part(0.35, 0.7) * 6;
+        f.tape.position.y = part(0.6, 1) ** 2 * 16;
+        f.tape.rotation.z = -part(0.4, 0.9) * IN_CASE;
+      } else {
+        holder.position.y += part(0.25, 1) ** 2 * 16;
+        holder.position.z += Math.sin(part(0, 0.6) * Math.PI) * 2;
+      }
+    }
+    return f.t !== f.goal || f.load >= 0;
+  }
+
+  private draw(tableMoves: boolean) {
+    const { renderer, camera, scene, focus } = this;
+    camera.updateMatrixWorld();
+    camera.layers.set(0);
+    if (!focus) {
+      renderer.setRenderTarget(null);
+      renderer.clear();
+      renderer.render(scene, camera);
+      return;
+    }
+    renderer.clear();
+    this.blur.render(scene, camera, smooth(focus.t), tableMoves || !this.blurValid);
+    this.blurValid = true;
+    renderer.clearDepth();
+    camera.layers.set(1);
+    renderer.render(scene, camera);
+    camera.layers.set(0);
+  }
+}

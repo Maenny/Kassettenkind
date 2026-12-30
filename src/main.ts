@@ -1,57 +1,292 @@
-import { Motor } from './audio/motor';
 import { loadFonts } from './fonts';
+import { collect } from './library/collection';
+import { loadCover } from './library/cover';
+import type { Album } from './library/types';
 import { desktop, isDesktop } from './platform/desktop';
+import { libraryAccess, type Library } from './platform/library';
 import { MiniPlayer } from './platform/miniplayer';
-import { createDevice } from './scene/device';
-import { DeviceView } from './scene/view';
-
-const text = {
-  out: 'Pop out player',
-  back: 'Back to the table',
-  blocked: 'Your browser blocked the window.',
-  hint: 'Drag to rotate, double-click to reset.',
-  open: 'Keep this tab open while the mini player is running.',
-};
+import { runTapesWindow, TapesWindow } from './platform/tapes';
+import { Player, type PlayerState } from './player/player';
+import { createDevice, MODELS, type ButtonId } from './scene/device';
+import { DeviceView, type ButtonPhase } from './scene/view';
+import { saveSettings, settings, store } from './settings';
+import { labelColors, type LabelColors } from './tapes/art';
+import type { LibraryState } from './tapes/browser';
+import { SettingsPanel } from './ui/settings-panel';
 
 await loadFonts();
 
-const canvas = document.querySelector<HTMLCanvasElement>('#device')!;
-const device = createDevice("Best of '88");
-const motor = new Motor();
-let playing = false;
+// The same page also serves as the collection window of the desktop program.
+if (isDesktop && location.hash === '#tapes') await runTapesWindow();
+else await runPlayer();
 
-let mini: MiniPlayer | null = null;
+async function runPlayer() {
+  const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+  const stage = $('#stage');
+  const popout = $<HTMLButtonElement>('#popout');
+  const hint = $('#hint');
+  const message = Object.assign(document.createElement('p'), { id: 'message', hidden: true });
+  message.setAttribute('role', 'alert');
 
-function setPlaying(on: boolean) {
-  playing = on;
-  device.setPlaying(on);
-  motor.setRunning(on);
-  view.invalidate();
-}
+  if (!(settings.model in MODELS)) settings.model = 'blue-silver';
+  let device = await createDevice(settings.model);
+  device.setVolume(settings.volume);
+  device.setPressed('tone', settings.retro);
 
-const view = new DeviceView(canvas, device, {
-  onPlay: () => setPlaying(!playing),
-  onOff() {
-    const wasPlaying = playing;
-    setPlaying(false);
-    // Let the motor wind down first. A website cannot close itself, so there it
-    // only stops and puts the mini player away.
-    setTimeout(() => (isDesktop ? desktop.quit() : mini?.close()), wasPlaying ? 600 : 150);
-  },
-  ...(isDesktop && { onMoveWindow: desktop.moveWindow, onMask: desktop.setMask, onCapture: desktop.setCapture }),
-});
-
-if (!isDesktop) {
-  document.body.classList.add('web');
-  const bar = document.querySelector<HTMLElement>('#bar')!;
-  const button = document.querySelector<HTMLButtonElement>('#popout')!;
-  const hint = document.querySelector<HTMLElement>('#hint')!;
-  const label = (open: boolean) => {
-    button.textContent = open ? text.back : text.out;
-    hint.textContent = open ? text.open : text.hint;
+  const TIPS: Partial<Record<ButtonId, string>> = {
+    rew: 'Tap: back · hold: rewind', play: 'Play', ff: 'Tap: next · hold: fast forward', stop: 'Stop', eject: 'Choose a cassette',
+    flip: 'Turn the cassette over', volume: 'Volume', off: 'Switch off', settings: 'Settings', tone: 'Tape switch: NORMAL is clean, CrO₂ sounds retro',
   };
-  const player = (mini = new MiniPlayer(canvas, (open) => { label(open); view.attach(); }));
-  button.addEventListener('click', () => player.toggle().catch(() => { hint.textContent = text.blocked; }));
-  label(false);
-  bar.hidden = false;
+
+  let mini: MiniPlayer | null = null;
+  let popped = false;
+  let label = '';
+  let changing = 0; // milliseconds the last change of cassettes takes
+  let state: PlayerState | null = null;
+
+  const player = new Player((s) => { state = s; show(s); }, notify);
+
+  const view = new DeviceView($<HTMLCanvasElement>('#device'), device, {
+    onButton: button,
+    onVolume: volume,
+    onHover(id) { $('#device').title = (id && TIPS[id]) || ''; },
+    ...(isDesktop && {
+      onMoveWindow: desktop.moveWindow,
+      onMask: desktop.setMask,
+      // The open panel covers the whole window and needs every click.
+      onCapture: (on: boolean) => desktop.setCapture(on || panel.open),
+    }),
+  });
+
+  const panel = new SettingsPanel({
+    onChooseFolder: () => void chooseFolder(),
+    onClose: () => openPanel(false),
+    onModel: () => void changeModel(),
+    onSettings() { saveSettings(); player.applySettings(); },
+  });
+  stage.append(panel.root, message);
+
+  interface Collection { setAlbums(a: Album[], s: LibraryState): void; setCurrent(id: string): void; show(): void }
+  const collection: Collection = isDesktop
+    ? new TapesWindow((id) => { const a = albums.find((x) => x.id === id); if (a) void insert(a); }, () => void chooseFolder())
+    : await webCollection();
+
+  async function webCollection(): Promise<Collection> {
+    const { TapeBrowser } = await import('./tapes/browser');
+    const place = Object.assign(document.createElement('div'), { id: 'tapes' });
+    document.body.append(place);
+    const browser = new TapeBrowser(place, {
+      onInsert(album) { browser.show(false); void insert(album); },
+      onChooseFolder: () => void chooseFolder(),
+      onClose: () => browser.show(false),
+    });
+    return {
+      setAlbums: (a, s) => browser.setAlbums(a, s),
+      setCurrent: (id) => browser.setCurrent(id),
+      show() {
+        browser.show(true);
+        if (popped) notify('Choose a cassette in the browser tab.');
+      },
+    };
+  }
+
+  function notify(text: string) {
+    message.textContent = text;
+    message.hidden = false;
+    clearTimeout(notify.timer);
+    notify.timer = window.setTimeout(() => { message.hidden = true; }, 6000);
+  }
+  notify.timer = 0;
+
+  const clock = (s: number) => {
+    const m = Math.floor(s / 60), h = Math.floor(m / 60);
+    const sec = String(Math.floor(s % 60)).padStart(2, '0');
+    return h ? `${h}:${String(m % 60).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
+  };
+
+  /** Colours of the paper labels, from the covers. Known before a cassette goes in. */
+  const inks = new Map<string, LabelColors | null>();
+  async function mixInks(album: Album) {
+    if (inks.has(album.id)) return;
+    const cover = await loadCover(album).catch(() => null);
+    inks.set(album.id, cover && labelColors(cover.image));
+    cover?.image.close();
+  }
+
+  function show(s: PlayerState) {
+    const side = s.sides > 1 ? 'AB'[s.side] : '';
+    const next = s.album ? `${side}|${s.album.title}` : '';
+    if (next !== label) {
+      label = next;
+      changing = device.setCassette(s.album ? { id: s.album.id, title: s.album.title, side, colors: inks.get(s.album.id) ?? null } : null);
+      if (s.album) collection.setCurrent(s.album.id);
+    }
+    device.setTape({ rate: s.rate, progress: s.progress, sideB: s.side === 1 });
+    device.setPressed('play', s.transport === 'play');
+    view.invalidate();
+    if (!isDesktop) caption();
+  }
+
+  function caption() {
+    if (popped) hint.textContent = 'Keep this tab open while the mini player is running.';
+    else if (!state?.album) hint.textContent = 'Press EJECT to choose a cassette. Drag to rotate, double-click to reset.';
+    else hint.textContent = [state.sides > 1 && `Side ${'AB'[state.side]}`, state.track, clock(state.pos)].filter(Boolean).join(' · ');
+  }
+
+  function volume(change: number) {
+    player.setVolume(settings.volume + change);
+    device.setVolume(settings.volume);
+    saveSettings();
+    view.invalidate();
+  }
+
+  async function changeModel() {
+    saveSettings();
+    const { model } = settings;
+    const next = await createDevice(model).catch(() => null);
+    if (!next) { notify('This player could not be loaded.'); return; }
+    if (model !== settings.model) { next.dispose(); return; } // another one was chosen meanwhile
+    view.setDevice(next);
+    device = next;
+    device.setVolume(settings.volume);
+    device.setPressed('tone', settings.retro);
+    label = '';
+    if (state) show(state);
+  }
+
+  function openPanel(open: boolean) {
+    panel.toggle(open);
+    if (isDesktop) desktop.setCapture(open);
+  }
+
+  const HOLD = 260; // milliseconds until skipping becomes spooling
+  let hold = 0;
+  let spooling = false;
+
+  function button(id: ButtonId, phase: ButtonPhase) {
+    if (id === 'volume') return;
+    const down = phase === 'down';
+    void player.wake().then(() => player.sound(down ? 'down' : 'up'));
+    if (id !== 'play' && id !== 'tone') device.setPressed(id, down);
+    view.invalidate();
+
+    if (id === 'play' && down) player.play();
+    if (id === 'stop' && down) player.stop();
+    if (id === 'play' && down && !player.current) collection.show();
+    if (id === 'ff' || id === 'rew') {
+      if (down) {
+        hold = window.setTimeout(() => { spooling = true; player.startSpool(id); }, HOLD);
+      } else {
+        clearTimeout(hold);
+        if (spooling) player.endSpool();
+        else if (phase === 'up') player.skip(id === 'ff' ? 1 : -1);
+        spooling = false;
+      }
+    }
+    if (phase !== 'up') return;
+    if (id === 'flip') player.flip();
+    if (id === 'eject') collection.show(); // the current cassette plays on until another one is chosen
+    if (id === 'settings') openPanel(true);
+    if (id === 'tone') {
+      settings.retro = !settings.retro;
+      device.setPressed('tone', settings.retro);
+      saveSettings();
+      player.applySettings();
+    }
+    if (id === 'off') off();
+  }
+
+  function off() {
+    const wait = state?.transport === 'play' ? 600 : 150;
+    player.stop();
+    // Let the tape wind down first. A website cannot close itself, so there it only
+    // stops and puts the mini player away.
+    setTimeout(() => (isDesktop ? desktop.quit() : mini?.close()), wait);
+  }
+
+  let wanted = '';
+  async function insert(album: Album) {
+    if (player.current?.id === album.id) { player.play(); return; }
+    wanted = album.id;
+    await mixInks(album);
+    if (wanted !== album.id) return; // another one was picked meanwhile
+    if (!(await player.load(album))) return;
+    player.sound('door');
+    await new Promise((r) => setTimeout(r, changing));
+    if (player.current?.id !== album.id) return;
+    player.sound('door');
+    // The door is closed, now the button goes down by itself.
+    await new Promise((r) => setTimeout(r, 220));
+    if (player.current?.id === album.id) { player.sound('down'); player.play(); }
+  }
+
+  // ---- Library ----
+
+  let albums: Album[] = [];
+  let folder = '';
+  let reading = 0;
+
+  function setAlbums(list: Album[], s: LibraryState) {
+    albums = list;
+    collection.setAlbums(list, s);
+    panel.setFolder(folder, s === 'locked');
+  }
+
+  async function use(library: Library) {
+    const token = ++reading;
+    folder = library.name;
+    let restored = false;
+    await collect(library.files, (list, done) => {
+      if (token !== reading) return;
+      setAlbums(list, done ? 'ready' : 'reading');
+      // Put last time's cassette back in, but do not start the sound.
+      const last = !restored && !player.current && albums.find((a) => a.id === store.get('last', ''));
+      if (last) { restored = true; void mixInks(last).then(() => { if (!player.current && !wanted) void player.load(last); }); }
+    }, () => token !== reading);
+  }
+
+  let locked = false;
+  async function chooseFolder() {
+    try {
+      const library = locked ? await libraryAccess.unlock() : await libraryAccess.choose();
+      locked = false;
+      if (library) { setAlbums([], 'reading'); await use(library); }
+      else if (!albums.length) setAlbums([], 'none');
+    } catch (e) {
+      console.error(e);
+      notify('This folder could not be opened.');
+    }
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { openPanel(false); return; }
+    if (panel.open || e.target instanceof HTMLButtonElement || document.querySelector('#tapes > .tapes:not([hidden])')) return;
+    const action: Record<string, () => void> = {
+      ' ': () => (state?.transport === 'play' ? player.stop() : player.play()),
+      ArrowRight: () => player.skip(1),
+      ArrowLeft: () => player.skip(-1),
+      ArrowUp: () => volume(0.05),
+      ArrowDown: () => volume(-0.05),
+    };
+    if (action[e.key]) { e.preventDefault(); void player.wake().then(action[e.key]); }
+  });
+
+  if (!isDesktop) {
+    document.body.classList.add('web');
+    popout.className = 'main-button';
+    const label = (open: boolean) => {
+      popped = open;
+      popout.textContent = open ? 'Back to the table' : 'Pop out player';
+      caption();
+    };
+    const window_ = (mini = new MiniPlayer(stage, (open) => { label(open); view.attach(); }));
+    popout.addEventListener('click', () => window_.toggle().catch(() => { hint.textContent = 'Your browser blocked the window.'; }));
+    label(false);
+    $('#bar').hidden = false;
+  }
+
+  const last = await libraryAccess.restore().catch(() => null);
+  if (last === 'ask') { locked = true; setAlbums([], 'locked'); }
+  else if (last) void use(last);
+  else setAlbums([], 'none');
 }

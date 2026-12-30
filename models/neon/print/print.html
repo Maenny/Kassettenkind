@@ -1,0 +1,57 @@
+<!doctype html><meta charset="utf-8">
+<style>
+@font-face{font-family:Righteous;src:url(../../../node_modules/@fontsource/righteous/files/righteous-latin-400-normal.woff2)}
+body{margin:0;background:transparent}svg{display:none}svg.on{display:block}
+text{font-family:"Liberation Sans",Arial,sans-serif}
+</style>
+<!-- 1 unit = 1 cm, y points down. Each view is what you see when looking straight at that side. -->
+<svg id="front" viewBox="-7 -5 14 10" width="1960" height="1400">
+  <g fill="#c9ced4" text-anchor="middle" font-size=".29" font-weight="600" letter-spacing=".02">
+    <text x="-3.90" y="-3.90">EJECT</text><text x="-1.96" y="-3.98">REW</text><text x="-.34" y="-3.98">PLAY</text><text x="1.28" y="-3.98">STOP</text><text x="2.56" y="-3.98">FF</text>
+    <text x="4.45" y="-3.68">VOLUME</text><text x="-5.40" y="-3.42" font-size=".22">BATT</text>
+  </g>
+  <g fill="#c9ced4" font-weight="600"><text x="5.45" y="-3.24" font-size=".26">EQ</text>
+    <text x="3.62" y="-2.94" font-size=".17">NORMAL</text><text x="5.28" y="-2.94" font-size=".19" text-anchor="end">CrO₂</text>
+    <path d="M4.42 -3.05v.09h.03v-.09zM4.56 -3.05v.09h.03v-.09zM4.70 -3.05v.09h.03v-.09z"/></g>
+  <!-- symbols on the front of the keys -->
+  <g fill="none" stroke="#33302e" stroke-width=".05" stroke-linejoin="round"><path d="M-1.98 -4.94v.32l-.3 -.16zM-1.65 -4.94v.32l-.3 -.16z"/></g>
+  <g fill="none" stroke="#c9ced4" stroke-width=".05" stroke-linejoin="round"><path d="M-.52 -4.97v.38l.4 -.19z"/><path d="M2.28 -4.94v.32l.28 -.16zM2.58 -4.94v.32l.28 -.16z"/><path d="M-4.12 -4.74h.44l-.22 -.22zM-4.12 -4.63h.44"/></g>
+  <!-- door: marks in the corners -->
+  <g fill="none" stroke="#8c949d" stroke-width=".035" stroke-linejoin="round">
+    <path d="M-5.02 -1.95v-.34l.14 -.16h.34l-.2 .2m-.08 .08l-.2 .2"/><path d="M4.72 -2.45h.42l.14 .16v.42zM4.86 -2.36h.22v.1h-.22z"/><path d="M4.92 -2.17h.34M4.98 -2.1h.28M5.05 -2.03h.2"/>
+    <path d="M4.98 3.42h.3v-.3z"/>
+  </g>
+  <path d="M4.88 -2.34h.09v.06h-.09z" fill="#f0683c"/>
+  <g fill="#969da6" text-anchor="middle"><text x="0" y="3.00" font-size=".25" letter-spacing=".04">STEREO CASSETTE PLAYER</text><text x="0" y="3.41" font-size=".38" letter-spacing=".03">AUTO REVERSE</text></g>
+  <g fill="none" stroke="#969da6" stroke-width=".035" stroke-linejoin="round"><path d="M-1.92 3.10v.34l-.46 -.17zM1.92 3.10v.34l.46 -.17z"/></g>
+</svg>
+<svg id="left" viewBox="-2 -5 4 10" width="560" height="1400">
+  <g fill="#c9ced4" text-anchor="middle" font-weight="600" font-size=".29"><text x="0" y="-1.92">SIDE A/B</text><text x="0" y=".60">OFF</text></g>
+</svg>
+<svg id="right" viewBox="-2 -5 4 10" width="560" height="1400">
+  <g fill="#c9ced4" text-anchor="middle" font-weight="600" font-size=".27"><text x="0" y="-1.55">PHONES</text><text x="0" y=".25">DC 3V</text></g>
+</svg>
+<svg id="top" viewBox="-7 -2 14 4" width="1960" height="560">
+  <g fill="none" stroke="#33302e" stroke-width=".05" stroke-linejoin="round"><path d="M-1.98 .1v.42l-.3 -.21zM-1.65 .1v.42l-.3 -.21z"/></g>
+  <g fill="none" stroke="#c9ced4" stroke-width=".05" stroke-linejoin="round"><path d="M-.52 .06v.5l.42 -.25z"/><path d="M2.28 .1v.42l.28 -.21zM2.58 .1v.42l.28 -.21z"/><path d="M-4.14 .34h.48l-.24 -.28zM-4.14 .48h.48"/></g>
+</svg>
+<svg id="back" viewBox="-7 -5 14 10" width="1960" height="1400">
+  <g fill="#969da6"><text x="0" y="1.95" font-size=".26" text-anchor="middle">BATTERIES 2 × R6 · NOT INCLUDED, NOT NEEDED</text></g>
+</svg>
+<!-- Lighted lettering in its frame -->
+<svg id="door" viewBox="-4.8 -.88 9.6 1.76" width="1920" height="352">
+  <defs><filter id="glow" x="-5%" y="-30%" width="110%" height="160%"><feGaussianBlur stdDeviation=".075"/></filter></defs>
+  <g id="light" fill="none" stroke="#27b4f4" stroke-width=".035" stroke-linejoin="miter" stroke-miterlimit="8">
+    <path d="M-4.3 -.78H4.3L4.6 -.5V.46L4.3 .74H-4.3L-4.6 .46V-.5zM-4.3 .74H-2.4M4.3 .74H2.4"/>
+  </g>
+</svg>
+<script>
+// The lettering: every sign is a thick line in light with a thinner dark line on top, so only its outline shines.
+const SIGNS = {K:[.58,'M0 0V1M.58 0L.1 .5L.58 1'],A:[.60,'M0 1L.36 .10L.6 1M.2 .7H.5'],S:[.56,'M.56 0H.04V.48H.52V1H0'],E:[.50,'M.52 0H0V1H.52M0 .5H.44'],T:[.50,'M0 0H.56M.28 0V1'],N:[.54,'M0 1V.12L.5 .9V0'],I:[0,'M0 0V1'],D:[.56,'M0 0H.36L.56 .22V.78L.36 1H0z']}
+let x=0,d=[];for(const c of 'KASSETTENKIND'){const [w,p]=SIGNS[c];d.push(`<path transform="translate(${x} 0)" d="${p}"/>`);x+=w+.30}
+const g=document.getElementById('light'),k=8.0/x;
+const word=(s,w)=>`<g transform="translate(-3.88 -.42) scale(${k*1.0} .80) skewX(-13)" stroke-linecap="square" stroke="${s}" stroke-width="${w}">${d.join('')}</g>`
+g.innerHTML+=word('#27b4f4',.23)+word('#05070a',.125);
+g.insertAdjacentHTML('beforebegin','<g filter="url(#glow)" opacity=".55" fill="none">'+word('#1e9be8',.26)+'</g>');
+document.getElementById(location.hash.slice(1)).classList.add('on')
+</script>

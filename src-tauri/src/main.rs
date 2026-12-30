@@ -1,13 +1,14 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod hit_test;
+mod library;
 mod portable;
 
 use hit_test::HitTest;
 use tauri::{
     menu::{CheckMenuItem, Menu, MenuItem},
     tray::TrayIconBuilder,
-    WebviewWindowBuilder,
+    Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent,
 };
 
 #[tauri::command]
@@ -15,12 +16,50 @@ fn quit(app: tauri::AppHandle) {
     app.exit(0);
 }
 
+/// The collection has its own window. It is only hidden after a choice, so it
+/// comes back at once and in the same place.
+// Must be async: creating a window in a normal command blocks on Windows.
+#[tauri::command(async)]
+fn show_tapes(app: tauri::AppHandle) -> Result<(), String> {
+    let window = match app.get_webview_window("tapes") {
+        Some(window) => window,
+        None => {
+            let mut builder =
+                WebviewWindowBuilder::new(&app, "tapes", WebviewUrl::App("index.html#tapes".into()))
+                    .title("Kassettenkind – Your cassettes")
+                    .inner_size(1080.0, 760.0)
+                    .min_inner_size(480.0, 420.0)
+                    .center();
+            if let Some(dir) = portable::data_dir() {
+                builder = builder.data_directory(dir);
+            }
+            builder.build().map_err(|e| e.to_string())?
+        }
+    };
+    let _ = window.unminimize();
+    window.show().and_then(|_| window.set_focus()).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn hide_tapes(app: tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window("tapes") {
+        let _ = window.hide();
+    }
+}
+
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .manage(HitTest::default())
+        .manage(library::Library::default())
         .invoke_handler(tauri::generate_handler![
             hit_test::set_hit_mask,
             hit_test::set_capture,
+            library::choose_library,
+            library::last_library,
+            library::read_file,
+            show_tapes,
+            hide_tapes,
             quit
         ])
         .setup(|app| {
@@ -32,6 +71,13 @@ fn main() {
                 builder = builder.data_directory(dir);
             }
             let window = builder.build()?;
+            // Without this a hidden collection would keep the program running.
+            let handle = app.handle().clone();
+            window.on_window_event(move |event| {
+                if matches!(event, WindowEvent::Destroyed) {
+                    handle.exit(0);
+                }
+            });
             hit_test::watch(window.clone());
 
             let top = CheckMenuItem::with_id(app, "top", "Always on top", true, false, None::<&str>)?;
