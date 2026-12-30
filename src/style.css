@@ -8,19 +8,34 @@ button, input { font: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid #f0902f; outline-offset: 2px; }
 
-/* Browser only: one page to scroll. The player lies on a table at the top, the collection follows below. */
-html:has(> .web) { color-scheme: dark; overflow: hidden auto; background: #3a2417; }
-.web { display: block; height: auto; min-height: 100%; overflow: visible; color: #f4e6c8; background: radial-gradient(ellipse 90% 60vh at 50% 34vh, #7a5236, #3a2417); }
-.web > #stage { height: 100vh; } /* mini player */
-.web #home { height: clamp(340px, 68vh, 820px); }
-.web.popped #home { height: 0; }
+/* Browser only: the player in the middle of the page, on a background in its colour. The collection opens above it. */
+@property --near { syntax: '<color>'; inherits: true; initial-value: #4f8dbd; }
+@property --far { syntax: '<color>'; inherits: true; initial-value: #15304a; }
+html:has(> .web) { color-scheme: dark; overflow: hidden auto; background: var(--far); transition: --near .7s, --far .7s; }
+.web { display: block; height: auto; min-height: 100%; overflow: visible; color: #f8f1e0; background: radial-gradient(ellipse max(62vw, 420px) 74vh at 50% 38vh, var(--near), var(--far)); }
+.web #home { min-height: 100vh; min-height: 100dvh; box-sizing: border-box; padding: 34px 24px 32px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.web #stage { height: clamp(320px, 64vh, 820px); overflow: visible; }
 .web #device { touch-action: pan-y; }
 .web .panel { position: fixed; z-index: 3; }
 .web #menu { z-index: 3; }
-#tapes { position: relative; height: calc(100vh - 40px); min-height: 440px; box-shadow: 0 -10px 30px rgb(0 0 0 / .45); }
-#bar { display: flex; gap: 16px; align-items: center; justify-content: center; flex-wrap: wrap; padding: 14px 20px 22px; }
-#bar[hidden], .panel[hidden], #message[hidden] { display: none; }
-#bar p { margin: 0; opacity: .85; font-variant-numeric: tabular-nums; }
+#status { min-height: 1.4em; margin: 0 0 16px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+#about { max-width: 640px; margin: 0; font-size: 16px; line-height: 1.55; text-align: center; text-wrap: pretty; user-select: text; }
+#start { position: absolute; left: 6px; top: -98px; width: 110px; height: 92px; padding: 0; background: none; border: 0; color: #fff6dc; z-index: 1; animation: nudge 1.6s ease-in-out infinite; }
+#start[hidden] { display: none; }
+#start span { position: absolute; left: 62px; bottom: calc(100% - 2px); font: 34px/1 TrashHand, 'Permanent Marker', cursive; white-space: nowrap; rotate: -5deg; }
+#start.left { left: -116px; }
+#start.left span { left: auto; right: 62px; }
+#start.left svg { scale: -1 1; }
+#start svg { display: block; width: 100%; fill: none; stroke: currentColor; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes nudge { 50% { transform: translate(5px, -6px); } }
+#tapes { position: fixed; inset: 0; z-index: 4; padding: clamp(10px, 4vmin, 44px); background: rgb(0 0 0 / .55); animation: appear .2s; }
+#tapes[hidden] { display: none; }
+#tapes > div { position: relative; height: 100%; overflow: hidden; border-radius: 12px; box-shadow: 0 20px 70px rgb(0 0 0 / .6); }
+.web > #message { position: fixed; z-index: 5; }
+.web.choosing { overflow: hidden; }
+@keyframes appear { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #start, #tapes { animation: none; } html:has(> .web) { transition: none; } }
+.panel[hidden], #message[hidden] { display: none; }
 .main-button { font-weight: 600; color: #2a1a10; background: #f0902f; border: 0; border-radius: 6px; padding: 9px 16px; }
 
 /* Settings and help: small and see-through, so the player stays visible behind them */

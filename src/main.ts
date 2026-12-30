@@ -1,10 +1,9 @@
 import { loadFonts } from './fonts';
 import { collect, recall } from './library/collection';
 import { loadCover } from './library/cover';
-import type { Album } from './library/types';
+import { contents, type Album } from './library/types';
 import { desktop, isDesktop } from './platform/desktop';
 import { libraryAccess, type Library } from './platform/library';
-import { MiniPlayer } from './platform/miniplayer';
 import { runTapesWindow, TapesWindow } from './platform/tapes';
 import { Player, type PlayerState } from './player/player';
 import { createDevice, MODELS, type ButtonId, type CassetteLook } from './scene/device';
@@ -14,9 +13,10 @@ import { saveSettings, settings, store, type Size } from './settings';
 import { labelColors, type LabelColors } from './tapes/art';
 import type { LibraryState } from './tapes/browser';
 import { keptInks } from './tapes/prints';
-import { HelpPanel } from './ui/help';
+import { HelpPanel, introduction } from './ui/help';
 import { PlayerMenu } from './ui/player-menu';
 import { SettingsPanel } from './ui/settings-panel';
+import { StartHere } from './ui/start-here';
 
 /** Side of the window on the desktop at size M, in pixels. */
 const WINDOW = 420;
@@ -33,8 +33,9 @@ async function runPlayer() {
   if (!isDesktop) document.body.classList.add('web');
   const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
   const stage = $('#stage');
-  const popout = $<HTMLButtonElement>('#popout');
-  const hint = $('#hint');
+  /** Website only: what is playing, below the player. */
+  const about = Object.assign(document.createElement('p'), { id: 'about' });
+  const status = Object.assign(document.createElement('p'), { id: 'status' });
   const message = Object.assign(document.createElement('p'), { id: 'message', hidden: true });
   message.setAttribute('role', 'alert');
 
@@ -50,8 +51,6 @@ async function runPlayer() {
     flip: 'Turn the cassette over', volume: 'Volume', off: 'Switch off', settings: 'Settings', tone: 'Tape switch: NORMAL is clean, CrO₂ sounds retro', help: 'How to use Kassettenkind',
   };
 
-  let mini: MiniPlayer | null = null;
-  let popped = false;
   let label = '';
   let changing: Promise<void> = Promise.resolve(); // until the door is closed again
   let loaded = false; // the first cassette is simply there when the program starts
@@ -64,7 +63,8 @@ async function runPlayer() {
     onVolume: volume,
     onHover(id) { $('#device').title = (id && TIPS[id]) || ''; },
     onMenu: (x, y) => menu.show(x, y),
-    wheelAnywhere: () => isDesktop || popped,
+    wheelAnywhere: () => isDesktop || document.documentElement.scrollHeight <= innerHeight, // otherwise it scrolls the page
+    ...(!isDesktop && { onDrawn: () => { if (start.active) start.point(view.locate('eject')); } }),
     ...(isDesktop && {
       onMoveWindow: desktop.moveWindow,
       onMask: (w: number, h: number, solid: Uint8Array) => desktop.setMask(w, h, solid, Math.min(1, SIZES[settings.size])),
@@ -72,6 +72,7 @@ async function runPlayer() {
     }),
   });
 
+  const start = new StartHere(() => collection.show());
   const panel = new SettingsPanel({
     onChooseFolder: () => void chooseFolder(),
     onClose: () => openPanel(false),
@@ -83,7 +84,7 @@ async function runPlayer() {
       if (isDesktop) desktop.setOnTop(settings.onTop);
     },
   });
-  const help = new HelpPanel(() => openHelp(false));
+  const help = new HelpPanel(() => openHelp(false), introduce);
   stage.append(panel.root, help.root, message);
   if (isDesktop) {
     desktop.setOnTop(settings.onTop);
@@ -113,32 +114,62 @@ async function runPlayer() {
   const collection: Collection = isDesktop
     ? new TapesWindow((id) => { const a = albums.find((x) => x.id === id); if (a) void insert(a); }, () => void chooseFolder(), () => void updateLibrary())
     : await webCollection();
+  if (!isDesktop) dressPage();
 
-  function gently(): ScrollBehavior { return matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'; }
-  function toTop() { window.scrollTo({ top: 0, behavior: gently() }); }
-
+  /** On the website the collection opens above the page, otherwise it is the same as in the program. */
   async function webCollection(): Promise<Collection> {
     const { TapeBrowser } = await import('./tapes/browser');
-    const place = Object.assign(document.createElement('div'), { id: 'tapes' });
+    const home = $('#home');
+    const place = Object.assign(document.createElement('div'), { id: 'tapes', hidden: true });
+    const frame = document.createElement('div');
+    place.setAttribute('role', 'dialog');
+    place.setAttribute('aria-modal', 'true');
+    place.setAttribute('aria-label', 'Your cassettes');
+    place.append(frame);
     document.body.append(place);
-    const browser = new TapeBrowser(place, {
+    const toggle = (open: boolean) => {
+      if (place.hidden === !open) return;
+      place.hidden = !open;
+      home.inert = open;
+      document.body.classList.toggle('choosing', open);
+      browser.show(open, true);
+    };
+    const browser = new TapeBrowser(frame, {
       onTake(album) { if (locked) { wanted = album.id; opening ??= chooseFolder().finally(() => { opening = null; }); } },
-      onInsert(album) { toTop(); void insert(album); },
+      onInsert(album) { toggle(false); void insert(album); },
       onChooseFolder: () => void chooseFolder(),
       onUpdate: () => void updateLibrary(),
-      onClose: toTop,
-      embedded: true,
+      onClose: () => toggle(false),
+      closable: true,
     });
-    // It draws only while it can be seen. Before that it gets ready quietly.
-    new IntersectionObserver(([e]) => { if (e.isIntersecting !== browser.open) browser.show(e.isIntersecting, true); }, { threshold: 0.12 }).observe(place);
+    place.addEventListener('pointerdown', (e) => { if (e.target === place) toggle(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !(e.target as Element).closest?.('.tapes')) toggle(false); });
     return {
       setAlbums: (a, s) => browser.setAlbums(a, s),
       setCurrent: (id) => browser.setCurrent(id),
-      show() {
-        place.scrollIntoView({ behavior: gently(), block: 'start' });
-        if (popped) notify('Choose a cassette in the browser tab.');
-      },
+      show: () => toggle(true),
     };
+  }
+
+  /** Everything on the website around the player. */
+  function dressPage() {
+    introduce();
+    $('#home').append(status, about);
+    stage.append(start.root);
+    document.body.append(message); // also seen while the collection is open
+    paintPage();
+  }
+
+  function introduce() {
+    const { text, lang } = introduction();
+    Object.assign(about, { textContent: text, lang });
+  }
+
+  function paintPage() {
+    if (isDesktop) return;
+    const [near, far] = MODELS[settings.model].page;
+    document.documentElement.style.setProperty('--near', near);
+    document.documentElement.style.setProperty('--far', far);
   }
 
   function notify(text: string) {
@@ -188,9 +219,8 @@ async function runPlayer() {
   }
 
   function caption() {
-    if (popped) hint.textContent = 'Keep this tab open while the mini player is running.';
-    else if (!state?.album) hint.textContent = 'Press EJECT or scroll down to choose a cassette. Turn the player with the right mouse button, double-click to reset.';
-    else hint.textContent = [state.sides > 1 && `Side ${'AB'[state.side]}`, state.track, clock(state.pos)].filter(Boolean).join(' · ');
+    const album = state?.album;
+    status.textContent = state && album ? [state.sides > 1 && `Side ${'AB'[state.side]}`, contents(album).length > 1 ? state.track : album.title, clock(state.pos)].filter(Boolean).join(' · ') : '';
   }
 
   function volume(change: number) {
@@ -217,6 +247,7 @@ async function runPlayer() {
     if (model !== settings.model) { next.dispose(); return; }
     next.update(1); // all controls are where they belong
     view.setDevice(next);
+    paintPage();
     device = next;
     device.onDoor = door;
     label = '';
@@ -276,9 +307,8 @@ async function runPlayer() {
   function off() {
     const wait = state?.transport === 'play' ? 600 : 150;
     player.stop();
-    // Let the tape wind down first. A website cannot close itself, so there it only
-    // stops and puts the mini player away.
-    setTimeout(() => (isDesktop ? desktop.quit() : mini?.close()), wait);
+    // Let the tape wind down first. A website cannot close itself, so there it only stops.
+    if (isDesktop) setTimeout(() => desktop.quit(), wait);
   }
 
   const door = () => player.sound('door');
@@ -314,6 +344,8 @@ async function runPlayer() {
   function setAlbums(list: Album[], s: LibraryState) {
     albums = list;
     collection.setAlbums(list, s);
+    start.active = !isDesktop && s === 'none';
+    view.invalidate();
     // Once the player stands, the collection gets ready in the background.
     if (list.length && !prepared) { prepared = true; setTimeout(() => collection.prepare?.(), 1200); }
     panel.setFolder(folder, s === 'locked');
@@ -371,20 +403,6 @@ async function runPlayer() {
     };
     if (action[e.key]) { e.preventDefault(); void player.wake().then(action[e.key]); }
   });
-
-  if (!isDesktop) {
-    popout.className = 'main-button';
-    const label = (open: boolean) => {
-      popped = open;
-      document.body.classList.toggle('popped', open);
-      popout.textContent = open ? 'Back to the table' : 'Pop out player';
-      caption();
-    };
-    const window_ = (mini = new MiniPlayer(stage, (open) => { label(open); view.attach(); }));
-    popout.addEventListener('click', () => window_.toggle().catch(() => { hint.textContent = 'Your browser blocked the window.'; }));
-    label(false);
-    $('#bar').hidden = false;
-  }
 
   const last = await libraryAccess.restore().catch(() => null);
   if (last?.locked) { locked = true; folder = last.name; setAlbums(recall(last.files), 'locked'); }

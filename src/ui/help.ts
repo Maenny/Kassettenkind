@@ -1,5 +1,6 @@
 import { isDesktop } from '../platform/desktop';
 import { store } from '../settings';
+import { speaksGerman } from './language';
 
 type Language = 'en' | 'de';
 /** `code` inside a line is set apart, for file names. */
@@ -18,12 +19,11 @@ const TEXTS: Record<Language, Text> = {
     close: 'Close',
     intro: "'Kassettenkind' is German for 'child of tapes' and describes a certain generation that loved listening to radio plays and mixtapes in their youth – "
       + 'with battery-driven small gadgets for cassettes. I certainly remember these plastic portable audio players very fondly, so I thought of bringing this experience '
-      + 'back into the digital world. Here is how to use it:',
+      + 'back into the digital world.',
     topics: [
       ['Choosing a cassette', [
         'Press EJECT. The first time, choose the folder with your radio plays, podcasts or music. Every album in it becomes a cassette. Your files stay on your computer.',
-        isDesktop ? 'Drag the table to look around, zoom with the mouse wheel, or search by name.'
-          : 'Drag the table to look around and zoom with + and − or with Ctrl and the mouse wheel. You can also search by name.',
+        'Drag the table to look around, zoom with the mouse wheel, or search by name.',
         'Click a cassette to pick it up and click it again to play it. A click beside it puts it back.',
         'Drag a cassette to another place on the table. Dropped onto another one, the two swap places. Your arrangement is kept. To move the table, drag between the cassettes. With a finger, hold a cassette for a moment to lift it.',
         'The button with the two arrows at the top right looks into your folder again: new cassettes appear, missing ones disappear.',
@@ -74,8 +74,7 @@ const TEXTS: Record<Language, Text> = {
     topics: [
       ['Eine Kassette aussuchen', [
         'Drücke EJECT. Beim ersten Mal wählst du den Ordner mit deinen Hörspielen, Podcasts oder deiner Musik. Jedes Album darin wird zu einer Kassette. Deine Dateien bleiben auf deinem Computer.',
-        isDesktop ? 'Ziehe den Tisch, um dich umzusehen, zoome mit dem Mausrad oder suche nach einem Namen.'
-          : 'Ziehe den Tisch, um dich umzusehen, und zoome mit + und − oder mit Strg und dem Mausrad. Du kannst auch nach einem Namen suchen.',
+        'Ziehe den Tisch, um dich umzusehen, zoome mit dem Mausrad oder suche nach einem Namen.',
         'Ein Klick nimmt eine Kassette in die Hand, ein zweiter spielt sie ab. Ein Klick daneben legt sie zurück.',
         'Ziehe eine Kassette an einen anderen Platz auf dem Tisch. Lässt du sie auf einer anderen los, tauschen beide den Platz. Deine Anordnung bleibt gespeichert. Um den Tisch zu bewegen, ziehe zwischen den Kassetten. Mit dem Finger hältst du eine Kassette kurz, um sie anzuheben.',
         'Der Knopf mit den zwei Pfeilen oben rechts liest deinen Ordner neu ein: Neue Kassetten kommen dazu, fehlende verschwinden.',
@@ -119,6 +118,20 @@ const TEXTS: Record<Language, Text> = {
 
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '') => Object.assign(document.createElement(tag), { textContent: text });
 
+/**
+ * The language chosen with the flags. Until then German for everyone whose
+ * first language it is or who is in Germany. The time zone tells the country
+ * without asking a stranger's server about the address of the visitor.
+ */
+export function language(): Language {
+  const chosen = store.get<string>('help', '');
+  if (chosen in TEXTS) return chosen as Language;
+  return speaksGerman(navigator.languages?.[0] ?? navigator.language, Intl.DateTimeFormat().resolvedOptions().timeZone) ? 'de' : 'en';
+}
+
+/** The first words of the instructions, also shown on the website. */
+export const introduction = () => ({ text: TEXTS[language()].intro, lang: language() });
+
 /** The instructions. A click on the type plate on the back of the player opens them. */
 export class HelpPanel {
   readonly root = document.createElement('section');
@@ -126,7 +139,7 @@ export class HelpPanel {
   private text = make('div');
   private flags: HTMLButtonElement[];
 
-  constructor(onClose: () => void) {
+  constructor(onClose: () => void, onLanguage: () => void) {
     this.root.id = 'help';
     this.root.className = 'panel';
     this.root.hidden = true;
@@ -141,18 +154,18 @@ export class HelpPanel {
       b.dataset.id = id;
       b.setAttribute('aria-label', TEXTS[id].name);
       b.innerHTML = FLAGS[id];
-      b.onclick = () => { store.set('help', id); this.write(id); };
+      b.onclick = () => { store.set('help', id); this.write(id); onLanguage(); };
       return b;
     });
     header.append(make('h1', 'Kassettenkind'), ...this.flags, this.close);
     this.text.className = 'text';
     this.text.tabIndex = 0; // can be scrolled with the keyboard
     this.root.append(header, this.text);
-    this.write(store.get<Language>('help', 'en'));
+    this.write(language());
   }
 
   private write(language: Language) {
-    const { title, close, intro, topics } = TEXTS[language] ?? TEXTS.en;
+    const { title, close, intro, topics } = TEXTS[language];
     this.root.lang = language;
     this.root.setAttribute('aria-label', title);
     this.close.title = close;
