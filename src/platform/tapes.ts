@@ -11,14 +11,15 @@ import { desktopFile } from './library';
  */
 interface Shipment { albums: unknown[]; state: LibraryState; current: string }
 
-type Packed = Omit<Album, 'cover' | 'tracks'> & {
+type Packed = Omit<Album, 'cover' | 'tracks' | 'alternates'> & {
   cover: { path: string; size: number } | null;
+  alternates: { path: string; size: number }[];
   tracks: (Omit<Album['tracks'][number], 'file'> & { file: { path: string; size: number } })[];
 };
 
 const only = ({ path, size }: { path: string; size: number }) => ({ path, size });
-const pack = (a: Album): Packed => ({ ...a, cover: a.cover && only(a.cover), tracks: a.tracks.map((t) => ({ ...t, file: only(t.file) })) });
-const unpack = (a: Packed): Album => ({ ...a, cover: a.cover && desktopFile(a.cover), tracks: a.tracks.map((t) => ({ ...t, file: desktopFile(t.file) })) });
+const pack = (a: Album): Packed => ({ ...a, cover: a.cover && only(a.cover), alternates: a.alternates.map(only), tracks: a.tracks.map((t) => ({ ...t, file: only(t.file) })) });
+const unpack = (a: Packed): Album => ({ ...a, cover: a.cover && desktopFile(a.cover), alternates: a.alternates.map(desktopFile), tracks: a.tracks.map((t) => ({ ...t, file: desktopFile(t.file) })) });
 
 /** Used by the player window. */
 export class TapesWindow {

@@ -86,6 +86,7 @@ export class TapeBrowser {
   private empty = document.createElement('div');
   private emptyText = document.createElement('p');
   private choose = document.createElement('button');
+  private waiting = document.createElement('div');
 
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
@@ -112,6 +113,7 @@ export class TapeBrowser {
   private last = 0;
   private blurValid = false;
   private jobs = 0;
+  private found = 0;
   private placed = false;
   private current = '';
   /** While cassettes fall in: seconds until the next one may start, otherwise null. */
@@ -154,7 +156,17 @@ export class TapeBrowser {
     this.choose.type = 'button';
     this.choose.onclick = () => events.onChooseFolder();
     this.empty.append(this.emptyText, this.choose);
-    this.root.append(this.canvas, vignette, top, this.swatches, this.caption, this.empty);
+    this.waiting.className = 'waiting';
+    this.waiting.setAttribute('role', 'status');
+    this.waiting.innerHTML = `<div class="spin"><svg viewBox="0 0 120 76" aria-hidden="true">
+      <rect x="2" y="2" width="116" height="72" rx="7" fill="#f0902f"/>
+      <rect x="11" y="10" width="98" height="43" rx="4" fill="#f4ecd8"/>
+      <path d="M18 18h84" stroke="#2a1a10" stroke-width="2.5" stroke-linecap="round" opacity=".55"/>
+      <rect x="24" y="25" width="72" height="22" rx="11" fill="#2a1a10"/>
+      <g class="reel"><circle cx="37" cy="36" r="7" fill="#f4ecd8"/><path d="M37 30v12M31.8 33l10.4 6M31.8 39l10.4-6" stroke="#2a1a10" stroke-width="2"/></g>
+      <g class="reel"><circle cx="83" cy="36" r="7" fill="#f4ecd8"/><path d="M83 30v12M77.8 33l10.4 6M77.8 39l10.4-6" stroke="#2a1a10" stroke-width="2"/></g>
+      <path d="M28 74l5-14h54l5 14z" fill="#b8601a"/></svg></div><p>loading your library ...</p>`;
+    this.root.append(this.canvas, vignette, top, this.swatches, this.caption, this.empty, this.waiting);
     container.append(this.root);
 
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas }); // edges are smoothed in Blur
@@ -227,7 +239,8 @@ export class TapeBrowser {
       const old = this.items.get(album.id);
       if (old) {
         // Tags arrive step by step, so title or cover may have changed.
-        const changed = old.album.title !== album.title || old.album.artist !== album.artist || old.album.cover?.path !== album.cover?.path;
+        const changed = old.album.title !== album.title || old.album.artist !== album.artist || old.album.cover?.path !== album.cover?.path
+          || art.inlayNumber(old.album) !== art.inlayNumber(album);
         old.album = album;
         if (changed) old.stale = true;
         continue;
@@ -275,17 +288,25 @@ export class TapeBrowser {
 
     const total = this.order.length;
     this.search.placeholder = `Search ${total} cassette${total === 1 ? '' : 's'}`;
-    this.empty.hidden = list.length > 0;
+    this.found = list.length;
+    this.showWaiting();
     this.search.hidden = !total;
     this.choose.hidden = total > 0 || this.state === 'reading';
     this.choose.textContent = this.state === 'locked' ? 'Reopen my folder' : 'Choose folder';
     this.emptyText.textContent = total ? 'Nothing found.' : {
       none: 'Choose the folder with your radio plays, podcasts or music. Your files stay on this computer.',
       locked: 'Your browser needs a click to open your folder again.',
-      reading: 'Reading your folder…',
+      reading: '',
       ready: 'No audio files found in this folder.',
     }[this.state];
     this.invalidate();
+  }
+
+  /** The turning cassette stays until the first real one falls onto the table. */
+  private showWaiting() {
+    const busy = this.order.length ? this.found > 0 && this.rain !== null && this.dry !== 'off' : this.state === 'reading';
+    if (this.waiting.hidden === busy) this.waiting.hidden = !busy;
+    this.empty.hidden = busy || this.found > 0;
   }
 
   /** Moves the view to a cassette, or to the middle of the collection. */
@@ -322,9 +343,9 @@ export class TapeBrowser {
       const holder = new THREE.Group();
       let model: Case | null = null, label: THREE.Mesh | null = null, print: THREE.Texture;
       if (cover) { // only cassettes with a cover have a case
-        const colors = art.paletteOf(cover.image);
+        const inlay = await art.inlayOf(album);
         item.inks = art.labelColors(cover.image);
-        print = texture(art.card(album, cover, colors, OVERVIEW_PX));
+        print = texture(art.card(album, cover, inlay, OVERVIEW_PX));
         cover.image.close();
         model = await makeCase(print);
         model.root.position.z = CASE.d / 2;
@@ -483,10 +504,11 @@ export class TapeBrowser {
     } else {
       const cover = await loadCover(album).catch(() => null);
       if (!cover) return;
+      const inlay = await art.inlayOf(album);
       if (this.focus === f && item.model) {
         const m = item.model.card.material;
         item.far = { map: m.map! };
-        m.map = Object.assign(texture(art.card(album, cover, art.paletteOf(cover.image), CLOSE_PX)), { flipY: false });
+        m.map = Object.assign(texture(art.card(album, cover, inlay, CLOSE_PX)), { flipY: false });
       }
       cover.image.close();
     }
@@ -707,6 +729,7 @@ export class TapeBrowser {
       busy = true;
     }
     this.supply(now);
+    this.showWaiting();
     const tableMoves = this.moveItems(dt) || busy;
     busy = this.moveFocus(dt) || tableMoves || this.jobs > 0;
     this.draw(tableMoves);
@@ -798,7 +821,8 @@ export class TapeBrowser {
     const { item } = f, holder = item.holder!;
     const t = smooth(f.t);
     // Close to the eye, as large as the window allows, a little above the caption.
-    const [w, h] = item.kind === 'case' ? [CASE.w, CASE.h] : [TAPE.w, TAPE.h];
+    // A cassette without case comes no closer than one with, so both have their real size.
+    const [w, h] = item.kind === 'case' ? [CASE.w, CASE.h] : [TAPE.w, CASE.h];
     const tan = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     const away = Math.max(h / 0.66, w / 0.78 / this.camera.aspect) / 2 / tan;
     const to = new THREE.Vector3(this.view.x, this.view.y + away * tan * 0.12, this.view.z - away);

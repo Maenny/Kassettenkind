@@ -1,22 +1,17 @@
+import inlay1 from './inlays/1.webp';
+import inlay2 from './inlays/2.webp';
+import inlay3 from './inlays/3.webp';
+import inlay4 from './inlays/4.webp';
+import inlay5 from './inlays/5.webp';
 import { HAND_FONT, LOGO_FONT, handwritten } from '../fonts';
 import type { Cover } from '../library/cover';
 import type { Rect } from '../library/shape';
 import type { Album } from '../library/types';
 import { CARD, LABEL, type ShellStyle } from '../scene/cassette';
 
-/** Everything printed or written on cassettes and their cases. Sizes in centimetres. */
-const FRONT = { w: CARD.w - CARD.front, h: CARD.h };
-const SPINE = { w: CARD.h, h: CARD.front - CARD.spine };
-
 export type Rgb = [number, number, number];
-export interface Palette {
-  base: Rgb;
-  accent: Rgb;
-  /** Runs from the edge of the picture outwards. */
-  above: Gradient;
-  below: Gradient;
-}
-interface Gradient { near: Rgb; far: Rgb }
+
+/** Everything printed or written on cassettes and their cases. Sizes in centimetres. */
 
 const css = ([r, g, b]: Rgb) => `rgb(${r} ${g} ${b})`;
 const mix = (a: Rgb, b: Rgb, t: number): Rgb => [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * t)) as Rgb;
@@ -63,13 +58,16 @@ function canvas(w: number, h: number, px: number) {
   const ctx = c.getContext('2d')!;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
+  ctx.imageSmoothingQuality = 'high';
   return { c, ctx, w: c.width, h: c.height };
 }
 
 function fit(ctx: CanvasRenderingContext2D, text: string, font: string, size: number, max: number, x: number, y: number) {
-  ctx.font = `${size}px ${font}`;
+  const bold = font.startsWith('bold '), family = bold ? font.slice(5) : font;
+  const at = (px: number) => `${bold ? 'bold ' : ''}${px}px ${family}`;
+  ctx.font = at(size);
   const k = Math.min(1, max / Math.max(1, ctx.measureText(text).width));
-  ctx.font = `${size * k}px ${font}`;
+  ctx.font = at(size * k);
   ctx.fillText(text, x, y);
 }
 
@@ -128,28 +126,6 @@ export function labelColors(image: ImageBitmap): LabelColors {
   return { main: print(taken[0]), second: print(taken[1]), accent: print(taken[2]) };
 }
 
-/**
- * Colours that belong to a picture. The bands start with the colour at the
- * picture's edge, so the artwork seems to run on, and end in another main colour.
- */
-export function paletteOf(image: ImageBitmap): Palette {
-  const { n, at, main } = sample(image);
-  const row = (y: number) => average(Array.from({ length: n }, (_, x) => at(x, y)));
-  const partner = (near: Rgb) => main.reduce((best, m) => {
-    const score = Math.sqrt(m.share) * (0.35 + strength(m.color)) * Math.min(1, 0.25 + distance(m.color, near) * 2);
-    return score > best.score ? { score, color: m.color } : best;
-  }, { score: -1, color: near }).color;
-
-  // Cream lettering has to stay readable on both ends.
-  const dim = (p: Rgb, max: number): Rgb => { const l = light(p); return l > max ? mix(p, [14, 12, 16], 1 - max / l) : p; };
-  const band = (edge: Rgb): Gradient => ({ near: dim(edge, 0.36), far: mix(dim(partner(edge), 0.3), [14, 12, 16], 0.25) });
-
-  const vivid = main.reduce((best, m) => (strength(m.color) * Math.sqrt(m.share) > best.v ? { v: strength(m.color) * Math.sqrt(m.share), c: m.color } : best), { v: 0.035, c: [214, 84, 52] as Rgb }).c;
-  const accent = light(vivid) < 0.5 ? mix(vivid, [255, 255, 255], 0.5 - light(vivid) * 0.8) : vivid;
-  const below = band(average([row(n - 1), row(n - 2)])), above = band(average([row(0), row(1)]));
-  return { base: below.far, accent, above, below };
-}
-
 function cover(ctx: CanvasRenderingContext2D, image: ImageBitmap, x: number, y: number, w: number, h: number) {
   const k = Math.max(w / image.width, h / image.height);
   const sw = w / k, sh = h / k;
@@ -165,147 +141,115 @@ function place(ctx: CanvasRenderingContext2D, image: ImageBitmap, from: Rect, w:
   ctx.drawImage(image, x, y, sw, sh, 0, 0, w, h);
 }
 
-/**
- * Front of the paper card. Scans of real cassette covers fill it completely.
- * Square covers leave room for a band with the logo, coloured to match.
- */
-function cardFront(album: Album, { image, scan }: Cover, colors: Palette, px: number): HTMLCanvasElement {
-  const { c, ctx, w, h } = canvas(FRONT.w, FRONT.h, px);
-  if (scan) {
-    place(ctx, image, scan.front, w, h);
-    return c;
-  }
+/** Drawn by hand, about 195 pixels per centimetre. See models/cassette/inlay for the drawing sheet. */
+const INLAY = {
+  w: 1903, h: 2040, spine: 317, front: 568,
+  /** The front of the pictures starts here, so that the cover has the same margin on both sides. */
+  from: 530,
+  window: { x: 639, y: 780, w: 1211, h: 1212 }, // see-through place for the cover, a hair larger
+};
+/** `end` keeps the text away from stripes at the bottom. */
+const INLAYS = [{ url: inlay1, end: 1990 }, { url: inlay2, end: 1990 }, { url: inlay3, end: 1680 }, { url: inlay4, end: 1990 }, { url: inlay5, end: 1990 }];
 
-  const paper = css([244, 236, 216]);
-  const fade = (g: Gradient, y0: number, y1: number, x = 0, y = Math.min(y0, y1), fw = w, fh = Math.abs(y1 - y0)) => {
-    const fill = ctx.createLinearGradient(0, y0, w * 0.25, y1);
-    fill.addColorStop(0, css(g.near));
-    fill.addColorStop(1, css(g.far));
-    ctx.fillStyle = fill;
-    ctx.fillRect(x, y, fw, fh);
-  };
-  const variant = hash(album.id) % 3;
-  const band = h - w;
-  const stripes = (y: number, height: number) => [css(colors.accent), paper, css(colors.accent)].forEach((col, i) => {
-    ctx.fillStyle = col;
-    ctx.fillRect(0, y + i * height * 1.5, w, height);
-  });
-  const logo = (y: number, size: number) => { ctx.fillStyle = paper; fit(ctx, 'KASSETTENKIND', LOGO_FONT, size, w * 0.86, w / 2, y); };
-  const names = (y: number, gap: number) => {
-    ctx.fillStyle = paper;
-    fit(ctx, album.title, '"Helvetica Neue", Arial, sans-serif', w * 0.058, w * 0.88, w / 2, y);
-    ctx.globalAlpha = 0.8;
-    fit(ctx, album.artist, '"Helvetica Neue", Arial, sans-serif', w * 0.046, w * 0.88, w / 2, y + gap);
-    ctx.globalAlpha = 1;
-  };
+export interface Inlay { image: ImageBitmap; end: number; ink: string; halo: string }
+const inlays = new Map<number, Promise<Inlay>>();
 
-  if (variant === 0) { // picture on top, logo below
-    cover(ctx, image, 0, 0, w, w);
-    fade(colors.below, w, h);
-    stripes(w + band * 0.07, band * 0.035);
-    names(w + band * 0.36, band * 0.15);
-    logo(w + band * 0.78, w * 0.12);
-  } else if (variant === 1) { // logo on top
-    const y = band * 0.85;
-    fade(colors.above, y, 0);
-    cover(ctx, image, 0, y, w, w);
-    fade(colors.below, y + w, h);
-    logo(band * 0.36, w * 0.12);
-    stripes(band * 0.62, band * 0.035);
-  } else { // framed picture
-    const m = w * 0.08;
-    fade({ near: colors.above.near, far: colors.below.far }, 0, h);
-    logo(band * 0.24, w * 0.1);
-    cover(ctx, image, m, band * 0.45, w - 2 * m, w - 2 * m);
-    names(band * 0.45 + w - 2 * m + band * 0.24, band * 0.15);
-    stripes(h - band * 0.17, band * 0.03);
+/** Which of the designs a release gets. Looks random, but is the same for a whole series and at every start. */
+export const inlayNumber = (album: { series: string }) => hash(`${album.series}/inlay`) % INLAYS.length;
+
+export function inlayOf(album: { series: string }): Promise<Inlay> {
+  const n = inlayNumber(album);
+  let made = inlays.get(n);
+  if (!made) inlays.set(n, (made = load()));
+  return made;
+
+  async function load(): Promise<Inlay> {
+    const { url, end } = INLAYS[n];
+    const image = await createImageBitmap(await (await fetch(url)).blob());
+    // Light or dark writing, depending on the paper where it stands.
+    const { ctx } = canvas(1, 1, 16);
+    ctx.drawImage(image, 40, 560, INLAY.front - 80, 1000, 0, 0, 16, 16);
+    const d = ctx.getImageData(0, 0, 16, 16).data;
+    let sum = 0;
+    for (let i = 0; i < d.length; i += 4) sum += light([d[i], d[i + 1], d[i + 2]]);
+    const dark = sum / 256 < 0.5;
+    return { image, end, ink: dark ? '#f6f2e8' : '#1d1b20', halo: dark ? 'rgb(12 14 20 / .8)' : 'rgb(255 255 255 / .8)' };
   }
+}
+
+const SANS = '"Helvetica Neue", Arial, sans-serif';
+
+/** The whole inlay in one piece: flap, spine and front. A scanned cassette cover replaces the parts it shows. */
+export function card(album: Album, { image, scan }: Cover, inlay: Inlay, px: number): HTMLCanvasElement {
+  const { c, ctx, w } = canvas(CARD.w, CARD.h, px);
+  ctx.scale(w / INLAY.w, c.height / INLAY.h);
+  const { window: hole, spine, front, h } = INLAY;
+  if (!scan) cover(ctx, image, hole.x, hole.y, hole.w, hole.h);
+  const { image: paper } = inlay, { from } = INLAY;
+  ctx.drawImage(paper, 0, 0, front, h, 0, 0, front, h);
+  ctx.drawImage(paper, from, 0, paper.width - from, h, front, 0, INLAY.w - front, h);
+  ctx.fillStyle = inlay.ink;
+  ctx.shadowColor = inlay.halo;
+  ctx.shadowBlur = 10 * (w / INLAY.w);
+  if (!scan?.spine) writeSpine(ctx, album, inlay.end);
+  if (!scan?.flap) writeFlap(ctx, album, inlay.end);
+  ctx.shadowColor = 'transparent';
+  const part = (piece: Rect, x: number, width: number) => {
+    ctx.save();
+    ctx.translate(x, 0);
+    place(ctx, image, piece, width, h);
+    ctx.restore();
+  };
+  if (scan?.flap) part(scan.flap, 0, spine);
+  if (scan?.spine) part(scan.spine, spine, front - spine);
+  if (scan) part(scan.front, front, INLAY.w - front);
   return c;
 }
 
-/** The narrow flap on the back: bar code and tracks, readable with the spine at the bottom. */
-function flap(album: Album, colors: Palette, px: number): HTMLCanvasElement {
-  const { c, ctx, w, h } = canvas(CARD.h, CARD.spine, px);
-  const fill = ctx.createLinearGradient(0, 0, w, 0);
-  fill.addColorStop(0, css(colors.below.far));
-  fill.addColorStop(1, css(colors.above.near));
-  ctx.fillStyle = fill;
-  ctx.fillRect(0, 0, w, h);
-
-  const box = { x: w * 0.025, y: h * 0.12, w: w * 0.24, h: h * 0.76 };
-  ctx.fillStyle = '#f4efe2';
-  ctx.beginPath();
-  ctx.roundRect(box.x, box.y, box.w, box.h, h * 0.05);
-  ctx.fill();
-  ctx.fillStyle = '#17181c';
-  const code = String(hash(album.id)).padStart(10, '0').slice(0, 10);
-  let x = box.x + box.w * 0.09, seed = hash(`${album.id}|`);
-  while (x < box.x + box.w * 0.9) {
-    const bar = box.w * (0.008 + (seed % 3) * 0.008);
-    ctx.fillRect(x, box.y + box.h * 0.1, bar, box.h * 0.62);
-    x += bar + box.w * (0.01 + ((seed >> 3) % 3) * 0.008);
-    seed = hash(String(seed));
-  }
-  fit(ctx, `${code[0]} ${code.slice(1, 6)} ${code.slice(6)}`, 'Arial, sans-serif', box.h * 0.17, box.w * 0.84, box.x + box.w / 2, box.y + box.h * 0.86);
-
-  // As many tracks as fit, the type gets smaller for long lists.
-  const left = w * 0.29, room = w * 0.685;
-  const text = album.tracks.length > 1 ? album.tracks.map((t, i) => `${i + 1} ${t.title}`).join('  ·  ') : album.title;
-  ctx.fillStyle = '#f4ecd8';
+/** From top to bottom, below the little cassette: title, then artist. */
+function writeSpine(ctx: CanvasRenderingContext2D, album: Album, end: number) {
+  const from = 260, room = end - from, size = 92, small = 0.68;
+  ctx.save();
+  ctx.translate((INLAY.spine + INLAY.front) / 2, from);
+  ctx.rotate(Math.PI / 2);
   ctx.textAlign = 'left';
-  fit(ctx, [album.artist, album.title].filter(Boolean).join(' – '), 'Arial, sans-serif', h * 0.18, room, left, h * 0.2);
-  for (const lines of [2, 3, 4, 5, 6]) {
-    const size = (h * 0.6) / lines;
-    ctx.font = `${size * 0.82}px Arial, sans-serif`;
+  const width = (font: string, text: string) => { ctx.font = font; return ctx.measureText(text).width; };
+  const title = width(`bold ${size}px ${SANS}`, album.title);
+  const artist = album.artist ? width(`${size * small}px ${SANS}`, album.artist) + size * 0.6 : 0;
+  const k = Math.min(1, room / (title + artist));
+  if (k > 0.62) {
+    ctx.font = `bold ${size * k}px ${SANS}`;
+    ctx.fillText(album.title, 0, 0);
+    ctx.font = `${size * small * k}px ${SANS}`;
+    if (artist) ctx.fillText(album.artist, (title + size * 0.6) * k, size * 0.07 * k);
+  } else { // long names stand in several lines
+    ctx.font = `bold 66px ${SANS}`;
+    const lines = wrap(ctx, album.title, room, 2), rows = lines.length + (artist ? 1 : 0);
+    lines.forEach((l, i) => fit(ctx, l, `bold ${SANS}`, 66, room, 0, (i - (rows - 1) / 2) * 70));
+    if (artist) fit(ctx, album.artist, SANS, 52, room, 0, ((rows - 1) / 2) * 70);
+  }
+  ctx.restore();
+}
+
+/** Tracks on the flap, below barcode and logo. As many as fit, the type gets smaller for long lists. */
+function writeFlap(ctx: CanvasRenderingContext2D, album: Album, end: number) {
+  const from = 530, room = end - from, across = 236;
+  ctx.save();
+  ctx.translate(INLAY.spine - 42, from);
+  ctx.rotate(Math.PI / 2);
+  ctx.textAlign = 'left';
+  fit(ctx, album.title, `bold ${SANS}`, 44, room, 0, 20);
+  const text = album.tracks.length > 1 ? album.tracks.map((t, i) => `${i + 1} ${t.title}`).join('  ·  ') : album.artist;
+  for (const lines of [3, 4, 5, 6, 7]) {
+    const step = Math.min(46, (across - 56) / lines);
+    ctx.font = `${step * 0.8}px ${SANS}`;
     const out = wrap(ctx, text, room, 99);
-    if (out.length > lines && lines < 6) continue;
+    if (out.length > lines && lines < 7) continue;
     if (out.length > lines) { out.length = lines; out[lines - 1] += ' …'; }
-    out.forEach((l, i) => ctx.fillText(l, left, h * 0.36 + (i + 0.5) * size));
+    out.forEach((l, i) => ctx.fillText(l, 0, 62 + (i + 0.5) * step));
     break;
   }
-  return c;
-}
-
-function spine(album: Album, { image, scan }: Cover, colors: Palette, px: number): HTMLCanvasElement {
-  const { c, ctx, w, h } = canvas(SPINE.w, SPINE.h, px);
-  if (scan?.spine) { // the scan stands upright, this print lies on its side
-    ctx.translate(w, 0);
-    ctx.rotate(Math.PI / 2);
-    place(ctx, image, scan.spine, h, w);
-    return c;
-  }
-  const fill = ctx.createLinearGradient(0, 0, w, 0);
-  fill.addColorStop(0, css(colors.below.far));
-  fill.addColorStop(1, css(colors.above.near));
-  ctx.fillStyle = fill;
-  ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = css(colors.accent);
-  ctx.fillRect(0, h * 0.84, w, h * 0.08);
-  ctx.fillStyle = '#f4ecd8';
-  fit(ctx, [album.artist, album.title].filter(Boolean).join(' – '), '"Helvetica Neue", Arial, sans-serif', h * 0.42, w * 0.94, w / 2, h * 0.45);
-  return c;
-}
-
-/** The whole inlay in one piece: flap, spine and front. */
-export function card(album: Album, cover: Cover, colors: Palette, px: number): HTMLCanvasElement {
-  const { c, ctx, w, h } = canvas(CARD.w, CARD.h, px);
-  const at = (x: number) => (x / CARD.w) * w;
-  const { flap: scanned } = cover.scan ?? {};
-  if (scanned) ctx.drawImage(cover.image, scanned.x, scanned.y, scanned.w, scanned.h, 0, 0, at(CARD.spine), h);
-  else {
-    ctx.save();
-    ctx.translate(0, h);
-    ctx.rotate(-Math.PI / 2);
-    ctx.drawImage(flap(album, colors, px), 0, 0, h, at(CARD.spine));
-    ctx.restore();
-  }
-  ctx.save();
-  ctx.translate(at(CARD.spine), h);
-  ctx.rotate(-Math.PI / 2);
-  ctx.drawImage(spine(album, cover, colors, px), 0, 0, h, at(CARD.front) - at(CARD.spine));
   ctx.restore();
-  ctx.drawImage(cardFront(album, cover, colors, px), at(CARD.front), 0, w - at(CARD.front), h);
-  return c;
 }
 
 let fibres: HTMLCanvasElement | null = null;
@@ -344,7 +288,7 @@ export function label(album: { id: string; title: string }, px: number, side = '
   const { main, second, accent } = colors ?? INKS[seed % INKS.length];
   const strip = !!styleOf(album).clear;
   const { c, ctx, w, h } = canvas(LABEL.w, LABEL.h, px);
-  const bottom = strip ? 0.40 : 1;
+  const bottom = strip ? 0.42 : 1;
   const chamfer = strip ? h * 0.02 : h * 0.075;
   const rect = (color: Rgb, y0: number, y1: number) => { ctx.fillStyle = css(color); ctx.fillRect(0, h * y0, w, h * (y1 - y0)); };
   const rows = (color: Rgb, from: number, step: number, count: number, thick = 0.011) => {
@@ -366,8 +310,8 @@ export function label(album: { id: string; title: string }, px: number, side = '
   if (strip) {
     ground = foot = PAPER;
     rect(PAPER, 0, 1);
-    rect(main, 0.325, 0.40);
-    rows([second, accent][seed % 2], 0.30, 0.1, 1, 0.014);
+    rect(main, 0.365, 0.42);
+    rows([second, accent][seed % 2], 0.342, 0.1, 1, 0.012);
   } else switch ((seed >>> 6) % 6) {
     case 0: // one colour above, its darker shade below
       foot = mix(main, INK, 0.38);
@@ -426,7 +370,7 @@ export function label(album: { id: string; title: string }, px: number, side = '
     fit(ctx, 'KASSETTENKIND', LOGO_FONT, h * 0.075, w, w / 2, h * 0.925);
     ctx.globalAlpha = 1;
   }
-  const top = strip ? h * 0.05 : h * 0.15, high = strip ? h * 0.23 : h * 0.27, right = w * 0.94;
+  const top = h * 0.15, high = strip ? h * 0.19 : h * 0.27, right = w * 0.94;
   let left = w * 0.06;
   if (side) {
     const box = high * 0.86, y = top + (high - box) / 2;

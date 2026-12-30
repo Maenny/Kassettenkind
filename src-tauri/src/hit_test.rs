@@ -13,12 +13,16 @@ struct Mask {
     width: usize,
     height: usize,
     solid: Vec<u8>,
+    /// The mask covers this much of the window, in the middle.
+    part: f64,
     captured: bool,
 }
 
 impl Mask {
     /// `u` and `v` are window-relative positions from 0 to 1.
     fn contains(&self, u: f64, v: f64) -> bool {
+        let inner = |t: f64| (t - 0.5) / self.part.max(0.01) + 0.5;
+        let (u, v) = (inner(u), inner(v));
         if !(0.0..1.0).contains(&u) || !(0.0..1.0).contains(&v) {
             return false;
         }
@@ -32,12 +36,12 @@ impl Mask {
 pub struct HitTest(Mutex<Mask>);
 
 #[tauri::command]
-pub fn set_hit_mask(state: State<HitTest>, width: usize, height: usize, solid: Vec<u8>) {
+pub fn set_hit_mask(state: State<HitTest>, width: usize, height: usize, solid: Vec<u8>, part: f64) {
     if solid.len() != width * height {
         return;
     }
     let mut mask = state.0.lock().unwrap();
-    (mask.width, mask.height, mask.solid) = (width, height, solid);
+    (mask.width, mask.height, mask.solid, mask.part) = (width, height, solid, part);
 }
 
 /// While the player is being rotated the window must keep all mouse events.
@@ -78,12 +82,15 @@ mod tests {
 
     #[test]
     fn mask_lookup() {
-        let m = Mask { width: 2, height: 2, solid: vec![0, 1, 0, 0], captured: false };
+        let m = Mask { width: 2, height: 2, solid: vec![0, 1, 0, 0], part: 1.0, captured: false };
         assert!(m.contains(0.9, 0.1));
         assert!(!m.contains(0.1, 0.1));
         assert!(!m.contains(0.9, 0.9));
         assert!(!m.contains(1.0, 0.1));
         assert!(!m.contains(-0.1, 0.1));
         assert!(!Mask::default().contains(0.5, 0.5));
+        let small = Mask { part: 0.5, ..m };
+        assert!(small.contains(0.7, 0.3));
+        assert!(!small.contains(0.9, 0.1));
     }
 }

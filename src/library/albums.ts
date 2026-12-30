@@ -1,5 +1,6 @@
 import { fold, likeness, LIKELY, pair, parseName, weigher, type Name } from './match';
 import { baseName, dirName, naturalCompare, parseDisc, parseFileName, parseFolderName, type NameInfo } from './names';
+import { nameSeries } from './series';
 import type { Album, FileEntry, Tags, Track } from './types';
 
 const AUDIO = /\.(mp3|m4a|m4b|aac|flac|ogg|oga|opus|wav)$/i;
@@ -61,7 +62,9 @@ export function buildAlbums(files: FileEntry[], tags: Map<string, Tags> = new Ma
     for (const r of releases) found.push(makeAlbum(key, r, releases.length > 1, tags));
   }
   assignCovers(folders, found);
-  return found.map((f) => f.album).sort((a, b) => naturalCompare(a.artist, b.artist) || compareInside(a, b));
+  const albums = found.map((f) => f.album);
+  nameSeries(albums);
+  return albums.sort((a, b) => naturalCompare(a.artist, b.artist) || compareInside(a, b));
 }
 
 // ---- Which files form a cassette? -------------------------------------------
@@ -186,7 +189,7 @@ function makeAlbum(key: string, { suffix, stem, entries }: Release, shared: bool
   // For finding the cover. File names of a whole album count tracks, so only single recordings use them.
   const text = own ? `${stem} ${title}` : shared ? title : `${baseName(key)} ${title}`;
   return {
-    album: { id: suffix ? `${key}#${suffix}` : key || '#', title, artist, tracks, cover: null, coverIsGuess: false, alternates: [] },
+    album: { id: suffix ? `${key}#${suffix}` : key || '#', title, artist, tracks, series: '', cover: null, coverIsGuess: false, alternates: [] },
     folder: key,
     name: parseName(text),
     alone: !shared,

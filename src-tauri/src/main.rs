@@ -8,7 +8,7 @@ use hit_test::HitTest;
 use tauri::{
     menu::{CheckMenuItem, Menu, MenuItem},
     tray::TrayIconBuilder,
-    Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent,
+    Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent, Wry,
 };
 
 #[tauri::command]
@@ -47,6 +47,42 @@ fn hide_tapes(app: tauri::AppHandle) {
     }
 }
 
+/// Makes the square window larger or smaller around its middle, but keeps it on its screen.
+#[tauri::command]
+fn set_size(window: tauri::WebviewWindow, side: f64) -> Result<(), String> {
+    let run = || -> tauri::Result<()> {
+        let old = window.outer_size()?;
+        let new = (side.clamp(200.0, 2000.0) * window.scale_factor()?).round() as i32;
+        let grow = new - old.width as i32;
+        if grow == 0 {
+            return Ok(());
+        }
+        let at = window.outer_position()?;
+        let (mut x, mut y) = (at.x - grow / 2, at.y - grow / 2);
+        if let Some(screen) = window.current_monitor()? {
+            let (p, s) = (screen.position(), screen.size());
+            x = x.min(p.x + s.width as i32 - new).max(p.x);
+            y = y.min(p.y + s.height as i32 - new).max(p.y);
+        }
+        window.set_size(tauri::PhysicalSize::new(new as u32, new as u32))?;
+        window.set_position(tauri::PhysicalPosition::new(x, y))
+    };
+    run().map_err(|e| e.to_string())
+}
+
+/// The same switch exists in the settings and in the tray menu.
+struct OnTop(CheckMenuItem<Wry>);
+
+#[tauri::command]
+fn set_on_top(app: tauri::AppHandle, active: bool) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.set_always_on_top(active);
+    }
+    if let Some(item) = app.try_state::<OnTop>() {
+        let _ = item.0.set_checked(active);
+    }
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -60,6 +96,8 @@ fn main() {
             library::read_file,
             show_tapes,
             hide_tapes,
+            set_on_top,
+            set_size,
             quit
         ])
         .setup(|app| {
@@ -83,6 +121,7 @@ fn main() {
             let top = CheckMenuItem::with_id(app, "top", "Always on top", true, false, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&top, &quit])?;
+            app.manage(OnTop(top.clone()));
             TrayIconBuilder::new()
                 .icon(app.default_window_icon().expect("icon").clone())
                 .tooltip("Kassettenkind")
@@ -91,6 +130,7 @@ fn main() {
                     "top" => {
                         let on = top.is_checked().unwrap_or(false);
                         let _ = window.set_always_on_top(on);
+                        let _ = app.emit_to("main", "on-top", on);
                     }
                     "quit" => app.exit(0),
                     _ => {}

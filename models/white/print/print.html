@@ -1,0 +1,42 @@
+<!doctype html><meta charset="utf-8">
+<style>
+@font-face{font-family:Kanit;src:url(../../../node_modules/@fontsource/kanit/files/kanit-latin-800-italic.woff2)}
+@font-face{font-family:Marcellus;src:url(../../../node_modules/@fontsource/marcellus/files/marcellus-latin-400-normal.woff2)}
+body{margin:0;background:transparent}svg{display:none}svg.on{display:block}
+text{font-family:"Liberation Sans",Arial,sans-serif}
+text.logo{font-family:Kanit;font-weight:800;font-style:italic;letter-spacing:.035em}
+</style>
+<!-- 1 unit = 1 cm, y points down. Each view is what you see when looking straight at that side. -->
+<svg id="front" viewBox="-7 -5 14 10" width="1960" height="1400">
+  <g fill="#1b1c1f" text-anchor="middle" font-size=".31" letter-spacing=".005">
+    <text x="-2.17" y="-4.07">PLAY</text><text x="-.82" y="-4.07">FF</text><text x=".48" y="-4.07">REW</text><text x="1.82" y="-4.07">STOP</text><text x="3.14" y="-4.07">EJECT</text>
+  </g>
+  <path d="M2.47 -4.42v.42" stroke="#8d8a82" stroke-width=".018"/>
+  <text x="4.62" y="-3.70" font-size=".25" text-anchor="end" fill="#1b1c1f">BATT</text>
+  <!-- logo with its swoosh, drawn in 166 units per cm -->
+  <g transform="translate(-4.25 -3.08) scale(.006017)">
+    <path fill="#2b4a86" d="M78 118C58 140 56 165 62 184L108 184C125 222 190 234 290 226C430 212 560 190 720 188C960 186 1150 196 1335 229C1150 212 960 204 800 214C660 224 560 248 435 278L262 276C400 240 540 212 693 205C560 207 420 238 290 254C180 266 90 250 58 214C34 186 44 142 78 118Z"/>
+    <path fill="#7d8a8c" d="M697 250C790 225 900 214 1010 216C1120 218 1210 230 1285 244C1180 232 1080 226 990 230C940 232 900 238 882 243C930 262 1060 262 1150 246C1060 276 960 280 860 270C800 264 740 254 697 250Z"/>
+    <g font-size="172" stroke-linejoin="miter" stroke-miterlimit="3">
+      <text class="logo" x="84" y="168" textLength="1268" lengthAdjust="spacingAndGlyphs" fill="#f0efe9" stroke="#f0efe9" stroke-width="38">KASSETTENKIND</text>
+      <text class="logo" x="84" y="168" textLength="1268" lengthAdjust="spacingAndGlyphs" fill="#2b4a86" stroke="#2b4a86" stroke-width="24">KASSETTENKIND</text>
+      <text class="logo" x="84" y="168" textLength="1268" lengthAdjust="spacingAndGlyphs" fill="#eeede8" stroke="#eeede8" stroke-width="12">KASSETTENKIND</text>
+      <text class="logo" x="84" y="168" textLength="1268" lengthAdjust="spacingAndGlyphs" fill="#7d8a8c">KASSETTENKIND</text>
+    </g>
+  </g>
+  <text x="0" y="2.56" font-size=".335" text-anchor="middle" fill="#1b1c1f" textLength="4.9">PORTABLE CASSETTE PLAYER</text>
+  <text x="0" y="3.24" font-size=".54" text-anchor="middle" fill="#1b1c1f" textLength="3.8" style="font-family:Marcellus" stroke="#1b1c1f" stroke-width=".008">AUTO REVERSE</text>
+  <g fill="none" stroke="#2b4a86" stroke-width=".036" stroke-linejoin="miter">
+    <path d="M-2.14 2.79v.46L-2.80 3.02zM-2.45 2.79v.12M-2.45 3.25v-.12M-2.45 2.79L-3.06 3.02L-2.45 3.25"/>
+    <path d="M2.14 2.79v.46L2.80 3.02z"/><path stroke="#7d8a8c" d="M2.45 2.79v.12M2.45 3.25v-.12M2.45 2.79L3.06 3.02L2.45 3.25"/>
+  </g>
+  <g fill="#55575c" text-anchor="middle" font-size=".235" letter-spacing=".025"><text transform="translate(5.72 -1.30) rotate(-90)">VOLUME</text><text transform="translate(5.72 .06) rotate(-90)">OFF</text><text transform="translate(5.72 1.72) rotate(-90)">TAPE</text>
+    <text transform="translate(-5.55 1.50) rotate(-90)">SIDE A/B</text></g>
+</svg>
+<svg id="right" viewBox="-2 -5 4 10" width="560" height="1400">
+  <g fill="#1b1c1f" text-anchor="middle"><text x=".35" y=".46" font-size=".27">CrO₂</text><text x=".35" y="3.08" font-size=".22" letter-spacing=".02">NORMAL</text><text x=".35" y="-2.22" font-size=".22" letter-spacing=".02">PHONES</text></g>
+</svg>
+<svg id="back" viewBox="-7 -5 14 10" width="1960" height="1400">
+  <g fill="#8a877e" text-anchor="middle"><text x="0" y="3.24" font-size=".26" font-weight="600" letter-spacing=".04">BATTERIES 2 × R6</text><text x="0" y="3.56" font-size=".19" letter-spacing=".03">NOT INCLUDED, NOT NEEDED</text></g>
+</svg>
+<script>document.getElementById(location.hash.slice(1)).classList.add('on')</script>

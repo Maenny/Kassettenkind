@@ -1,5 +1,7 @@
 import type { ModelId } from './scene/device';
 
+export type Size = 'S' | 'M' | 'L' | 'XL';
+
 export interface Settings {
   /** Motor speeding up and winding down. */
   tapeEffects: boolean;
@@ -10,11 +12,14 @@ export interface Settings {
   buttonSounds: boolean;
   /** Two sides with automatic direction change. Off: albums play straight through. */
   autoReverse: boolean;
+  /** Desktop only: the player stays above all other windows. */
+  onTop: boolean;
   volume: number;
   model: ModelId;
+  size: Size;
 }
 
-const DEFAULTS: Settings = { tapeEffects: true, hiss: true, retro: false, buttonSounds: true, autoReverse: true, volume: 0.8, model: 'blue-silver' };
+const DEFAULTS: Settings = { tapeEffects: true, hiss: true, retro: false, buttonSounds: true, autoReverse: true, onTop: false, volume: 0.8, model: 'blue-silver', size: 'M' };
 
 /** Reading and writing can fail in private windows; the player must work anyway. */
 export const store = {
