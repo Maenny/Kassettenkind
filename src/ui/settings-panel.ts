@@ -16,7 +16,7 @@ const OPTIONS: [keyof Settings & Switch, string, string][] = [
   ['autoReverse', 'Auto reverse', 'Splits albums into side A and B'],
   ['tapeEffects', 'Motor effect', 'Speeds up and winds down on play and stop'],
   ['hiss', 'Hiss and flutter', 'Only heard with the tape switch on CrO₂'],
-  ['buttonSounds', 'Button sounds', 'Clicks and clacks of the player'],
+  ['buttonSounds', 'Mechanical sounds', 'Buttons, lid and cassettes'],
 ];
 if (isDesktop) OPTIONS.push(['onTop', 'Always on top', 'The player stays above all other windows']);
 

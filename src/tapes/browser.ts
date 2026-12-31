@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { room } from '../scene/light';
 import './browser.css';
+import type { How, Sound } from '../audio/sounds';
 import { loadCover } from '../library/cover';
 import { store } from '../settings';
 import { contents, type Album } from '../library/types';
@@ -18,6 +19,8 @@ export interface BrowserEvents {
   onChooseFolder(): void;
   /** Look into the folder again. */
   onUpdate(): void;
+  /** Something is heard. */
+  onSound?(name: Sound, how?: How): void;
   /** Leave the collection without choosing. */
   onClose(): void;
   /** A cassette is on its way into the player. Still inside the click, so a browser may ask for permission. */
@@ -35,6 +38,7 @@ const HOLD = 350; // milliseconds until a finger lifts a cassette instead of mov
 const CARRY = 2.6; // how high a cassette is held while it is moved, compared to one under the mouse
 const EDGE = 46; // pixels from the edge where the table begins to move along
 const TRIES = 3; // then a cassette is made without its cover, and after as many again not at all
+const DOWN = 0.62; // seconds a cassette falls
 const KEEP = 140; // finished cassettes kept in memory
 const OVERVIEW_PX = 58, CLOSE_PX = 150; // print resolution per centimetre
 
@@ -524,6 +528,7 @@ export class TapeBrowser {
     if (!c) return;
     this.carried = null;
     this.mark.visible = false;
+    this.events.onSound?.('drop', { hitIn: 0.14 });
     if (there && c.cell.join() !== c.item.cell.join()) {
       if (c.other) c.other.cell = c.item.cell;
       c.item.cell = c.cell;
@@ -816,7 +821,13 @@ export class TapeBrowser {
   }
 
   private putBack() {
-    if (this.focus && this.focus.load < 0) { this.focus.goal = 0; this.root.classList.remove('focused'); this.blurValid = false; this.invalidate(); }
+    if (this.focus && this.focus.load < 0) {
+      if (this.focus.goal) this.events.onSound?.('drop', { hitIn: this.focus.t * 0.42 });
+      this.focus.goal = 0;
+      this.root.classList.remove('focused');
+      this.blurValid = false;
+      this.invalidate();
+    }
   }
 
   private insert() {
@@ -831,6 +842,7 @@ export class TapeBrowser {
     }
     f.goal = 1;
     f.load = 0;
+    if (f.item.kind === 'case') this.events.onSound?.('caseOpen');
     this.invalidate();
   }
 
@@ -1128,12 +1140,13 @@ export class TapeBrowser {
       && !Number.isNaN(i.pos.x) && Math.abs(i.goal.x - this.view.x) < rx && Math.abs(i.goal.y - this.view.y) < ry);
     if (!next?.fall) return; // still being made, the others wait for it
     next.fall.t = 0;
+    this.events.onSound?.('drop', { hitIn: DOWN, gain: 0.35 + Math.random() * 0.3, rate: 0.92 + Math.random() * 0.16 });
     this.rain = 0.065;
   }
 
   /** Straight down from above the camera to the final place, with one small bounce. */
   private falling(i: Item, { t, height }: NonNullable<Item['fall']>) {
-    const DOWN = 0.62, BOUNCE = 0.24;
+    const BOUNCE = 0.24;
     const holder = i.holder!;
     holder.visible = t > 0;
     const p = clamp(t / DOWN, 0, 1), b = clamp((t - DOWN) / BOUNCE, 0, 1);
@@ -1165,7 +1178,9 @@ export class TapeBrowser {
     holder.quaternion.slerpQuaternions(lying, f.spin.clone().multiply(upright), t);
 
     if (f.load >= 0) {
+      const before = f.load;
       f.load += dt / (item.kind === 'case' ? 1.7 : 0.6);
+      if (item.kind === 'case' && before < 0.4 && f.load >= 0.4) this.events.onSound?.('slideOut');
       if (f.load >= 1) {
         const { album } = item;
         this.dropFocus();
