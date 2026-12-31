@@ -1,5 +1,7 @@
-import type { ModelId } from './scene/device';
+import type { Facing, ModelId } from './scene/device';
 
+/** How much work the pictures may be. */
+export type Graphics = 'auto' | 'high' | 'medium' | 'low';
 export type Size = 'S' | 'M' | 'L' | 'XL';
 
 export interface Settings {
@@ -17,9 +19,12 @@ export interface Settings {
   volume: number;
   model: ModelId;
   size: Size;
+  graphics: Graphics;
+  /** Resting position. Without it every player has its own. */
+  facing?: Facing;
 }
 
-const DEFAULTS: Settings = { tapeEffects: true, hiss: true, retro: false, buttonSounds: true, autoReverse: true, onTop: false, volume: 0.8, model: 'blue-silver', size: 'M' };
+const DEFAULTS: Settings = { tapeEffects: true, hiss: true, retro: false, buttonSounds: true, autoReverse: true, onTop: false, volume: 0.8, model: 'blue-silver', size: 'M', graphics: 'auto' };
 
 /** Reading and writing can fail in private windows; the player must work anyway. */
 export const store = {
