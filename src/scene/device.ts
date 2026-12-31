@@ -44,7 +44,7 @@ export type ModelId = 'blue-silver' | 'clear-grey' | 'neon' | 'silver' | 'yellow
  */
 export const MODELS: Record<ModelId, Model> = {
   'blue-silver': {
-    name: 'Ocean Blue Deluxe', color: '#2f73b3', page: ['#d9f4fd', '#335167'], url: blueSilver, home: [0.3, -0.6, 0.05], wheel: 'z', lamp: 'x',
+    name: 'Ocean Blue Deluxe', color: '#2f73b3', page: ['#8b4e1d', '#311502'], url: blueSilver, home: [0.3, -0.6, 0.05], wheel: 'z', lamp: 'x',
     travel: { flip: ['z', -0.14], tone: ['y', 1.0], settings: ['x', -0.05] },
   },
   'clear-grey': {

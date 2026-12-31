@@ -1,5 +1,6 @@
 import { isDesktop } from '../platform/desktop';
 import { MODELS, type ModelId } from '../scene/device';
+import type { Problem } from '../library/types';
 import { settings, type Settings } from '../settings';
 
 export interface PanelEvents {
@@ -32,6 +33,7 @@ export class SettingsPanel {
   private folder = el('span');
   private models = el('select');
   private boxes = new Map<Switch, HTMLInputElement>();
+  private problems = el('details', { hidden: true });
   private button = el('button', { type: 'button', className: 'main-button' });
 
   constructor(events: PanelEvents) {
@@ -50,7 +52,7 @@ export class SettingsPanel {
     this.models.append(...(Object.entries(MODELS) as [ModelId, { name: string }][]).map(([id, { name }]) => el('option', { value: id, textContent: name })));
     this.models.onchange = () => { settings.model = this.models.value as ModelId; events.onModel(); };
     const models = el('label', { className: 'model' }, 'Player', this.models);
-    this.root.append(header, el('div', { className: 'folder' }, this.folder, this.button), models, ...options);
+    this.root.append(header, el('div', { className: 'folder' }, this.folder, this.button), this.problems, models, ...options);
     this.setFolder('', false);
   }
 
@@ -61,6 +63,15 @@ export class SettingsPanel {
   refresh() {
     this.models.value = settings.model;
     for (const [key, box] of this.boxes) box.checked = settings[key];
+  }
+
+  /** Files that were left out. */
+  setProblems(list: Problem[]) {
+    this.problems.hidden = !list.length;
+    this.problems.replaceChildren(
+      el('summary', { textContent: list.length === 1 ? '1 file cannot be played' : `${list.length} files cannot be played` }),
+      el('ul', {}, ...list.slice(0, 500).map(({ path, reason }) => el('li', {}, path, el('small', { textContent: reason })))),
+    );
   }
 
   setFolder(name: string, locked: boolean) {

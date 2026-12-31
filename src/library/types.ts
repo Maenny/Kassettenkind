@@ -6,6 +6,9 @@ export interface FileEntry {
   read(start: number, end: number): Promise<Uint8Array>;
 }
 
+/** A file that has to be left out, and why. */
+export interface Problem { path: string; reason: string }
+
 /** A mark inside a long recording. `start` in seconds. */
 export interface Chapter { start: number; title: string }
 

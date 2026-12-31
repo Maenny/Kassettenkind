@@ -93,6 +93,8 @@ interface Focus {
   /** Progress of putting the cassette into the player, or -1. */
   load: number;
   tape: THREE.Group | null;
+  /** The cassette is in the player, this is only its case. */
+  empty: boolean;
 }
 
 /** It cannot be made. The others must not wait for it. */
@@ -149,6 +151,8 @@ export class TapeBrowser {
   private carried: Carried | null = null;
   /** Shows the place on the table where the cassette would go. */
   private mark: THREE.Mesh;
+  /** The empty place of a cassette without case while it is in the player. */
+  private gap: THREE.Mesh;
   private state: LibraryState = 'none';
   private view = new THREE.Vector3(0, 0, ZOOM.start);
   private zoomGoal = ZOOM.start;
@@ -286,6 +290,11 @@ export class TapeBrowser {
     this.mark.position.z = 0.04;
     this.mark.visible = false;
     this.scene.add(this.mark);
+    this.gap = new THREE.Mesh(new THREE.PlaneGeometry(TAPE.h, TAPE.w), (this.mark.material as THREE.MeshBasicMaterial).clone());
+    (this.gap.material as THREE.MeshBasicMaterial).opacity = 0.45;
+    this.gap.position.z = 0.03;
+    this.gap.visible = false;
+    this.scene.add(this.gap);
     this.scene.add(this.table, this.shade, this.sun, this.sun.target);
     this.paint(store.get('table', 'green'), true);
 
@@ -330,7 +339,25 @@ export class TapeBrowser {
     this.invalidate();
   }
 
-  setCurrent(id: string) { this.current = id; }
+  /** This cassette is in the player now, so it is missing here. */
+  setCurrent(id: string) {
+    if (id === this.current) return;
+    this.current = id;
+    this.blurValid = false;
+    this.invalidate();
+  }
+
+  /** A cassette without case leaves an empty place on the table. Of the others the case stays. */
+  private leaveGap() {
+    const item = this.items.get(this.current);
+    const gone = item?.kind === 'tape' && item !== this.focus?.item && item.holder && !Number.isNaN(item.pos.x) && this.rain === null ? item : null;
+    this.gap.visible = !!gone;
+    if (!gone) return;
+    gone.holder!.visible = false;
+    this.gap.position.setX(gone.pos.x);
+    this.gap.position.setY(gone.pos.y);
+    this.gap.rotation.z = TILT + gone.angle;
+  }
 
   setAlbums(albums: Album[], state: LibraryState) {
     this.state = state;
@@ -702,7 +729,7 @@ export class TapeBrowser {
     if (this.focus) this.dropFocus();
     this.hover(null);
     this.speed.set(0, 0);
-    const f: Focus = (this.focus = { item, t: 0, goal: 1, spin: new THREE.Quaternion(), load: -1, tape: null });
+    const f: Focus = (this.focus = { item, t: 0, goal: 1, spin: new THREE.Quaternion(), load: -1, tape: null, empty: item.album.id === this.current });
     this.shade.visible = true;
     item.holder.traverse((o) => o.layers.set(1));
     this.blurValid = false;
@@ -712,7 +739,7 @@ export class TapeBrowser {
     const info = [artist, parts > 1 && `${parts} ${parts > tracks.length ? 'chapters' : 'tracks'}`].filter(Boolean).join(' · ');
     this.caption.replaceChildren(
       name, Object.assign(document.createElement('small'), { textContent: info }),
-      Object.assign(document.createElement('small'), { textContent: 'Click again to play · click beside it to put it back · turn it with the right mouse button' }),
+      Object.assign(document.createElement('small'), { textContent: `${f.empty ? 'This cassette is in the player' : 'Click again to play'} · click beside it to put it back · turn it with the right mouse button` }),
     );
     this.root.classList.add('focused');
     if (item.kind === 'case') this.fill(f);
@@ -731,6 +758,7 @@ export class TapeBrowser {
     pocket.position.copy(lid.position).negate();
     pocket.add(holder);
     lid.add(pocket);
+    if (f.empty) return;
     void makeTape(art.styleOf(f.item.album), texture(art.label(f.item.album, CLOSE_PX, '', f.item.inks)), true).then(({ root }) => {
       if (this.focus !== f) { free(root); return; }
       root.rotation.z = IN_CASE;
@@ -795,6 +823,12 @@ export class TapeBrowser {
     const f = this.focus;
     if (!f || f.load >= 0) return;
     this.events.onTake?.(f.item.album);
+    if (f.empty) { // nothing to take out, it only goes back to the player
+      const { album } = f.item;
+      this.dropFocus();
+      this.events.onInsert(album);
+      return;
+    }
     f.goal = 1;
     f.load = 0;
     this.invalidate();
@@ -1013,6 +1047,7 @@ export class TapeBrowser {
     this.supply(now);
     this.showWaiting();
     const tableMoves = this.moveItems(dt) || busy;
+    this.leaveGap();
     busy = this.moveFocus(dt) || tableMoves || this.jobs > 0;
     this.draw(tableMoves);
     if (busy) this.invalidate(); else this.last = 0;

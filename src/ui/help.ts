@@ -27,6 +27,8 @@ const TEXTS: Record<Language, Text> = {
         'Click a cassette to pick it up and click it again to play it. A click beside it puts it back.',
         'Drag a cassette to another place on the table. Dropped onto another one, the two swap places. Your arrangement is kept. To move the table, drag between the cassettes. With a finger, hold a cassette for a moment to lift it.',
         'The button with the two arrows at the top right looks into your folder again: new cassettes appear, missing ones disappear.',
+        'The cassette in the player is missing in the collection, its case stays empty until you play another one.',
+        'Files that cannot be played are left out. You find a list of them in the settings.',
         ...(isDesktop ? [] : ['The website remembers your collection. For the first cassette after a while your browser asks for the folder again, because only you can give it access.']),
       ]],
       ['Playing', [
@@ -78,6 +80,8 @@ const TEXTS: Record<Language, Text> = {
         'Ein Klick nimmt eine Kassette in die Hand, ein zweiter spielt sie ab. Ein Klick daneben legt sie zurück.',
         'Ziehe eine Kassette an einen anderen Platz auf dem Tisch. Lässt du sie auf einer anderen los, tauschen beide den Platz. Deine Anordnung bleibt gespeichert. Um den Tisch zu bewegen, ziehe zwischen den Kassetten. Mit dem Finger hältst du eine Kassette kurz, um sie anzuheben.',
         'Der Knopf mit den zwei Pfeilen oben rechts liest deinen Ordner neu ein: Neue Kassetten kommen dazu, fehlende verschwinden.',
+        'Die Kassette im Gerät fehlt in der Sammlung. Ihre Hülle bleibt leer, bis du eine andere abspielst.',
+        'Dateien, die sich nicht abspielen lassen, werden ausgelassen. Eine Liste davon steht in den Einstellungen.',
         ...(isDesktop ? [] : ['Die Webseite merkt sich deine Sammlung. Für die erste Kassette nach einer Pause fragt dein Browser noch einmal nach dem Ordner, denn nur du kannst den Zugriff erlauben.']),
       ]],
       ['Abspielen', [

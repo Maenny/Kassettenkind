@@ -9,8 +9,8 @@ button { cursor: pointer; }
 :focus-visible { outline: 3px solid #f0902f; outline-offset: 2px; }
 
 /* Browser only: the player in the middle of the page, on a background in its colour. The collection opens above it. */
-@property --near { syntax: '<color>'; inherits: true; initial-value: #d9f4fd; }
-@property --far { syntax: '<color>'; inherits: true; initial-value: #335167; }
+@property --near { syntax: '<color>'; inherits: true; initial-value: #8b4e1d; }
+@property --far { syntax: '<color>'; inherits: true; initial-value: #311502; }
 html:has(> .web) { color-scheme: dark; overflow: hidden auto; background: var(--far); transition: --near .7s, --far .7s; }
 .web { display: block; height: auto; min-height: 100%; overflow: visible; color: #f8f1e0; background: radial-gradient(ellipse max(58vw, 420px) 50vh at 50% 34vh, var(--near), var(--far)); }
 .web #home { min-height: 100vh; min-height: 100dvh; box-sizing: border-box; padding: 34px 24px 32px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
@@ -18,11 +18,11 @@ html:has(> .web) { color-scheme: dark; overflow: hidden auto; background: var(--
 .web #device { touch-action: pan-y; }
 .web .panel { position: fixed; z-index: 3; }
 .web #menu { z-index: 3; }
-#status, #about, #download p, .panel, #message { font-family: var(--text); }
+#status, #about, #download p, .panel, #message { font-family: var(--text); font-weight: 500; }
 .panel button, .panel select { font-family: system-ui, sans-serif; }
-#status { min-height: 1.4em; font-size: 17px; margin: 0 0 16px; font-weight: 600; text-align: center; }
+#status { min-height: 1.4em; font-size: 17px; margin: 0 0 16px; font-weight: 700; text-align: center; }
 #status .time { white-space: nowrap; }
-#status i { display: inline-block; width: .59em; font-style: normal; }
+#status i { display: inline-block; width: .61em; font-style: normal; }
 #about { max-width: 640px; margin: 0; font-size: 17px; line-height: 1.6; text-align: center; text-wrap: pretty; user-select: text; }
 #download { position: absolute; top: 22px; right: 24px; width: 210px; display: grid; justify-items: end; gap: 9px; text-align: right; z-index: 1; }
 #download a { padding: 9px 18px; font-weight: 600; color: #2a1a10; background: #f0902f; border-radius: 6px; text-decoration: none; }
@@ -60,6 +60,10 @@ html:has(> .web) { color-scheme: dark; overflow: hidden auto; background: var(--
 #panel .folder { display: flex; align-items: center; gap: 10px; padding: 9px 14px; }
 #panel .folder span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 #panel .folder .main-button { padding: 6px 12px; }
+#panel details { padding: 0 14px 9px; }
+#panel summary { cursor: pointer; color: #f6b266; }
+#panel details ul { max-height: 150px; margin: 6px 0 0; padding: 0; overflow: auto; list-style: none; user-select: text; }
+#panel details li { margin: 0 0 7px; overflow-wrap: anywhere; line-height: 1.3; }
 #panel label { display: flex; gap: 11px; align-items: center; padding: 5px 14px; cursor: pointer; }
 #panel label:not(.model):hover { background: rgb(255 255 255 / .1); }
 #panel .model { padding-bottom: 9px; margin-bottom: 4px; border-bottom: 1px solid rgb(255 255 255 / .18); }
