@@ -1,5 +1,6 @@
 import '@fontsource/permanent-marker/latin-400.css';
 import '@fontsource/righteous/latin-400.css';
+import './text.css';
 
 import trashHand from './trashhand.ttf?url';
 

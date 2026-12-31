@@ -1,0 +1,3 @@
+@font-face { font-family: Quattrocento; font-weight: 400; font-display: swap; src: url('./quattrocento-regular.ttf') format('truetype'); }
+@font-face { font-family: Quattrocento; font-weight: 600 700; font-display: swap; src: url('./quattrocento-bold.ttf') format('truetype'); }
+:root { --text: Quattrocento, Georgia, serif; } /* explanations and everything that accompanies; buttons keep the font of the system */

@@ -17,7 +17,7 @@ import { HelpPanel, introduction } from './ui/help';
 import { PlayerMenu } from './ui/player-menu';
 import { SettingsPanel } from './ui/settings-panel';
 import { StartHere } from './ui/start-here';
-import { VERSION } from './version';
+import { DOWNLOAD_SIZE, VERSION } from './version';
 
 /** Side of the window on the desktop at size M, in pixels. */
 const WINDOW = 420;
@@ -157,10 +157,10 @@ async function runPlayer() {
     introduce();
     const download = document.createElement('div');
     download.id = 'download';
-    const link = Object.assign(document.createElement('a'), { href: `./download/Kassettenkind-${VERSION}.exe`, textContent: 'Download' });
+    const link = Object.assign(document.createElement('a'), { href: `./download/Kassettenkind-${VERSION}.zip`, textContent: 'Download' });
     link.setAttribute('download', '');
     link.setAttribute('aria-describedby', 'download-note');
-    download.append(link, Object.assign(document.createElement('p'), { id: 'download-note', textContent: 'You can download Kassettenkind as a portable App for Windows!' }));
+    download.append(link, Object.assign(document.createElement('p'), { id: 'download-note', textContent: `You can download Kassettenkind as a portable App for Windows!${DOWNLOAD_SIZE && ` (ZIP, ${DOWNLOAD_SIZE})`}` }));
     $('#home').append(download, status, about);
     stage.append(start.root);
     document.body.append(message); // also seen while the collection is open
@@ -233,7 +233,14 @@ async function runPlayer() {
 
   function caption() {
     const album = state?.album;
-    status.textContent = state && album ? [state.sides > 1 && `Side ${'AB'[state.side]}`, contents(album).length > 1 ? state.track : album.title, clock(state.pos)].filter(Boolean).join(' · ') : '';
+    const text = state && album ? [state.sides > 1 && `Side ${'AB'[state.side]}`, contents(album).length > 1 ? state.track : album.title].filter(Boolean).join(' · ') : '';
+    const time = state && album ? `${clock(state.elapsed)} / ${clock(state.length)}` : '';
+    if (status.dataset.now === text + time) return;
+    status.dataset.now = text + time;
+    // The digits of this font differ in width. In boxes of the same size the line does not shake every second.
+    const digits = Object.assign(document.createElement('span'), { className: 'time' });
+    digits.append(...[...time].map((c) => (/\d/.test(c) ? Object.assign(document.createElement('i'), { textContent: c }) : c)));
+    status.replaceChildren(text, text && ' · ', digits);
   }
 
   function volume(change: number) {
