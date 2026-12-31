@@ -160,12 +160,17 @@ export const inlayNumber = (album: { series: string }) => hash(`${album.series}/
 export function inlayOf(album: { series: string }): Promise<Inlay> {
   const n = inlayNumber(album);
   let made = inlays.get(n);
-  if (!made) inlays.set(n, (made = load()));
+  if (!made) {
+    inlays.set(n, (made = load()));
+    made.catch(() => inlays.delete(n)); // the next cassette tries again
+  }
   return made;
 
   async function load(): Promise<Inlay> {
     const { url, end } = INLAYS[n];
-    const image = await createImageBitmap(await (await fetch(url)).blob());
+    const answer = await fetch(url);
+    if (!answer.ok) throw new Error(`Inlay ${n + 1} could not be loaded`);
+    const image = await createImageBitmap(await answer.blob());
     // Light or dark writing, depending on the paper where it stands.
     const { ctx } = canvas(1, 1, 16);
     ctx.drawImage(image, 40, 560, INLAY.front - 80, 1000, 0, 0, 16, 16);

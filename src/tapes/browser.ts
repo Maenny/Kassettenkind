@@ -34,6 +34,7 @@ const DOUBLE = 380; // milliseconds
 const HOLD = 350; // milliseconds until a finger lifts a cassette instead of moving the table
 const CARRY = 2.6; // how high a cassette is held while it is moved, compared to one under the mouse
 const EDGE = 46; // pixels from the edge where the table begins to move along
+const TRIES = 3; // then a cassette is made without its cover, and after as many again not at all
 const KEEP = 140; // finished cassettes kept in memory
 const OVERVIEW_PX = 58, CLOSE_PX = 150; // print resolution per centimetre
 
@@ -54,6 +55,9 @@ interface Item {
   /** The paper label of a cassette without case. */
   label: THREE.Mesh | null;
   loading: boolean;
+  /** How often making it has failed, and when it may be tried again. */
+  failed: number;
+  retry: number;
   /** Title or cover changed. The old model stays on the table until the new one is ready. */
   stale: boolean;
   /** Made while the files could not be read, so a cover may be missing. */
@@ -90,6 +94,9 @@ interface Focus {
   load: number;
   tape: THREE.Group | null;
 }
+
+/** It cannot be made. The others must not wait for it. */
+const lost = (i: Item) => !i.holder && i.failed >= TRIES * 2;
 
 /** As soon as possible. Unlike timers and frames this is not slowed down while the window is hidden. */
 const channel = new MessageChannel();
@@ -343,7 +350,7 @@ export class TapeBrowser {
       const h = art.hash(album.id);
       this.items.set(album.id, {
         album, pos: new THREE.Vector2(NaN, NaN), goal: new THREE.Vector2(), cell: [0, 0], angle: ((h % 100) / 100 - 0.5) * 0.05,
-        holder: null, kind: 'case', model: null, label: null, loading: false, stale: false, unsure: false, inks: null, drop: 1, fall: null, lift: 0, used: 0, far: null,
+        holder: null, kind: 'case', model: null, label: null, loading: false, failed: 0, retry: 0, stale: false, unsure: false, inks: null, drop: 1, fall: null, lift: 0, used: 0, far: null,
       });
     }
     for (const [id, item] of this.items) {
@@ -545,7 +552,7 @@ export class TapeBrowser {
       if (this.items.get(album.id) !== item) { cover?.image.close(); kept?.image.close(); return; } // gone meanwhile
       const holder = new THREE.Group();
       let model: Case | null = null, label: THREE.Mesh | null = null, print: THREE.Texture;
-      if (kept || cover) { // only cassettes with a cover have a case
+      if ((kept || cover) && item.failed < TRIES) { // only cassettes with a cover have a case
         let canvas: HTMLCanvasElement;
         if (kept) {
           item.inks = kept.inks;
@@ -564,7 +571,7 @@ export class TapeBrowser {
         holder.add(model.root);
       } else {
         if (kept === undefined && this.state === 'locked') item.unsure = true;
-        else if (kept === undefined) void keepPrint(album, null);
+        else if (kept === undefined && !cover) void keepPrint(album, null);
         print = texture(art.label(album, OVERVIEW_PX));
         const tape = await makeTape(art.styleOf(album), print, false);
         label = tape.label;
@@ -586,6 +593,12 @@ export class TapeBrowser {
         }
       }
       this.scene.add(holder);
+      item.failed = 0;
+    } catch (e) {
+      console.error(e);
+      item.stale ||= !!item.holder;
+      item.retry = performance.now() + 400 * ++item.failed;
+      setTimeout(() => this.invalidate(), 400 * item.failed + 20);
     } finally {
       item.loading = false;
       this.jobs--;
@@ -628,15 +641,20 @@ export class TapeBrowser {
     if (this.rain !== null) near.sort((a, b) => this.order.indexOf(a) - this.order.indexOf(b));
     for (const i of near) {
       i.used = now;
-      if ((!i.holder || i.stale) && !i.loading && this.jobs < 5 && i !== this.focus?.item && i !== this.carried?.item) void this.build(i);
+      if ((!i.holder || i.stale) && !i.loading && now >= i.retry && !lost(i) && this.jobs < 5 && i !== this.focus?.item && i !== this.carried?.item) void this.build(i);
     }
     const built = this.order.filter((i) => i.holder && i.used !== now && i !== this.focus?.item && i !== this.carried?.item);
     for (const i of built) i.holder!.visible = false;
     for (const i of near) if (i.holder && !i.fall) i.holder.visible = true;
     // The shower ends when everything in view has landed. What is scrolled in later appears quietly.
-    if (this.rain !== null && near.length && near.every((i) => i.holder && !i.fall)) this.rain = null;
+    if (this.rain !== null && near.length && near.every((i) => lost(i) || (i.holder && !i.fall))) {
+      this.rain = null;
+      // Some were made ready for another part of the table, or for a window of another size. They must not wait forever.
+      for (const i of this.order) i.fall = null;
+      for (const i of near) if (i.holder) i.holder.visible = true;
+    }
     if (this.rain !== null && this.dry === 'waiting' && near.length) {
-      const complete = near.every((i) => i.holder && !i.stale && !i.loading);
+      const complete = near.every((i) => lost(i) || (i.holder && !i.stale && !i.loading));
       if (complete && this.warm === 'yes' && this.open && (this.state !== 'reading' || now - this.rainFrom > 2500)) this.dry = 'off';
     }
     if (built.length > KEEP) built.sort((a, b) => a.used - b.used).slice(0, built.length - KEEP).forEach((i) => this.dispose(i));
@@ -1037,7 +1055,7 @@ export class TapeBrowser {
 
   private moveItems(dt: number): boolean {
     let moving = false;
-    if (this.rain !== null) { if (this.dry === 'off') this.nextInLine(dt); else moving = true; }
+    if (this.rain !== null) { if (this.dry === 'off') this.nextInLine(dt); moving = true; }
     const approach = (from: number, to: number, rate: number) => {
       const next = from + (to - from) * Math.min(1, dt * rate);
       if (Math.abs(to - next) < 0.004) return to;
@@ -1071,7 +1089,7 @@ export class TapeBrowser {
     this.rain! -= dt;
     if (this.rain! > 0) return;
     const ry = this.reach + 9, rx = this.reach * this.camera.aspect + 9;
-    const next = this.order.find((i) => (!i.holder || (i.fall && i.fall.t < 0))
+    const next = this.order.find((i) => !lost(i) && (!i.holder || (i.fall && i.fall.t < 0))
       && !Number.isNaN(i.pos.x) && Math.abs(i.goal.x - this.view.x) < rx && Math.abs(i.goal.y - this.view.y) < ry);
     if (!next?.fall) return; // still being made, the others wait for it
     next.fall.t = 0;
