@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { room } from './light';
-import type { ButtonId, Device } from './device';
+import type { ButtonId, Device, Facing } from './device';
+import { Pace, QUALITY } from './quality';
+import type { Graphics } from '../settings';
 
 export interface ViewOptions {
   /** Set on the desktop: left-dragging the body moves the window. Turning is always on the right button. */
@@ -15,6 +17,9 @@ export interface ViewOptions {
   onMenu?: (x: number, y: number) => void;
   /** Fires with a new silhouette whenever the outline changed. */
   onMask?: (width: number, height: number, solid: Uint8Array) => void;
+  /** The side the player shows in its resting position, if one was chosen. */
+  facing?: Facing;
+  onFacing?: (facing: Facing) => void;
   /** After every picture. */
   onDrawn?: () => void;
   /** True while a drag needs every mouse event. */
@@ -28,6 +33,8 @@ export interface Spot { x: number; y: number; side: 'top' | 'left' | 'right' }
 
 const MASK = 96;
 const DRAG_THRESHOLD = 4;
+/** A tape that only plays is drawn 30 times a second. A little less, the next picture of the screen comes on top. */
+const PAUSE = 28;
 
 /** The raycaster also finds hidden parts. */
 function shown(o: THREE.Object3D | null): boolean {
@@ -45,7 +52,14 @@ export class DeviceView {
   private maskDirty = true;
   private frame = 0;
   private last = 0;
-  private goingHome = false;
+  private pause = 0;
+  private moved = false;
+  private pace: Pace;
+  /** Something lies in front of the player. The reels need not turn then. */
+  private covered = false;
+  /** The resting position it is turning to. */
+  private goal: THREE.Quaternion | null = null;
+  private facing: Facing | undefined;
   private drag: { id: number; x: number; y: number; mode: 'pending' | 'rotate' | ButtonId; menu: boolean } | null = null;
   private hovered: ButtonId | null = null;
   /** Nothing is drawn before the light is there, otherwise the player would be black at first. */
@@ -57,9 +71,11 @@ export class DeviceView {
   constructor(private canvas: HTMLCanvasElement, private device: Device, private opts: ViewOptions) {
     this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.pace = new Pace('player', this.renderer, () => { this.polish(this.device); this.resize(); });
     this.scene.add(device.root);
     device.carry(this.glow);
-    device.root.quaternion.copy(device.home);
+    this.facing = opts.facing;
+    device.root.quaternion.copy(device.homes[this.facing ?? device.facing]);
     device.host = { warm: (o) => this.warm(o), wake: () => this.invalidate() };
     void room(this.renderer, this.scene, 'player').then(() => this.prepare(device)).catch(console.error).then(() => { this.lit = true; this.invalidate(); });
 
@@ -82,6 +98,7 @@ export class DeviceView {
   /** Gets everything onto the graphics card, so that the first picture is complete and smooth. */
   async prepare(device: Device) {
     device.host = { warm: (o) => this.warm(o), wake: () => this.invalidate() };
+    this.polish(device);
     await this.warm(device.root);
   }
 
@@ -90,6 +107,21 @@ export class DeviceView {
     root.traverse((o) => {
       const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
       for (const map of [m?.map, m?.normalMap, m?.roughnessMap, m?.metalnessMap, m?.aoMap]) if (map?.image) this.renderer.initTexture(map);
+    });
+  }
+
+  setGraphics(graphics: Graphics) { this.pace.choose(graphics); }
+
+  cover(covered: boolean) { this.covered = covered; this.invalidate(); }
+
+  /** Clear plastic has a second glossy layer, which costs a lot of work. */
+  private polish(device: Device) {
+    const { polish } = QUALITY[this.pace.level];
+    device.root.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.MeshPhysicalMaterial | undefined;
+      if (!m?.isMeshPhysicalMaterial) return;
+      m.userData.polish ??= m.clearcoat;
+      m.clearcoat = polish ? m.userData.polish : 0;
     });
   }
 
@@ -104,7 +136,7 @@ export class DeviceView {
     this.device = next;
     this.scene.add(next.root);
     next.carry(this.glow);
-    this.goingHome = false;
+    this.goal = null;
     this.maskDirty = true;
     this.invalidate();
   }
@@ -149,13 +181,15 @@ export class DeviceView {
 
   /** Draws only while something moves, so an idle player costs nothing. */
   invalidate() {
+    clearTimeout(this.pause);
+    this.pause = 0;
     this.frame ||= requestAnimationFrame(this.tick);
   }
 
   private resize() {
     const { clientWidth: w, clientHeight: h } = this.canvas;
     if (!w || !h) return;
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, QUALITY[this.pace.level].ratio));
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     // Fit the bounding sphere so that no rotation is ever cut off at the window edge.
@@ -171,20 +205,26 @@ export class DeviceView {
     this.frame = 0;
     if (!this.lit) return;
     const dt = Math.min(0.05, this.last ? (now - this.last) / 1000 : 0.016);
+    if (this.moved && this.last) this.pace.measure(now - this.last);
     this.last = now;
-    let busy = this.device.update(dt);
-    if (this.goingHome) {
+    const doing = this.device.update(dt);
+    let busy = doing === 'moves';
+    if (this.goal) {
       const q = this.device.root.quaternion;
-      const { home } = this.device;
+      const home = this.goal;
       q.slerp(home, Math.min(1, dt * 9));
       this.maskDirty = true;
-      if (q.angleTo(home) < 0.002) { q.copy(home); this.goingHome = false; }
+      if (q.angleTo(home) < 0.002) { q.copy(home); this.goal = null; }
       busy = true;
     }
     this.renderer.render(this.scene, this.camera);
     this.opts.onDrawn?.();
-    if (this.maskDirty && !this.drag && !this.goingHome) this.sendMask();
-    if (busy) this.invalidate(); else this.last = 0;
+    if (this.maskDirty && !this.drag && !this.goal) this.sendMask();
+    this.moved = busy;
+    if (busy) { this.invalidate(); return; }
+    if (!this.drag) this.pace.rest();
+    if (doing === 'rests' || this.covered) this.last = 0;
+    else if (!this.frame) this.pause = window.setTimeout(() => this.invalidate(), PAUSE - (performance.now() - now));
   };
 
   private sendMask() {
@@ -221,7 +261,7 @@ export class DeviceView {
     if (this.drag || (e.button !== 0 && e.button !== 2)) return;
     const target = this.hit(e);
     if (!target) return;
-    this.goingHome = false;
+    this.goal = null;
     const mode = e.button === 2 || e.ctrlKey || (e.pointerType === 'touch' && target === 'body') ? 'rotate' : target === 'body' ? 'pending' : target;
     this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, mode, menu: e.button === 2 };
     this.canvas.setPointerCapture(e.pointerId);
@@ -295,9 +335,15 @@ export class DeviceView {
     this.invalidate();
   }
 
+  /** Double click: back to the resting position, and from there to the one on the other side. */
   private home = (e: MouseEvent) => {
     if (this.hit(e as PointerEvent) !== 'body') return;
-    this.goingHome = true;
+    const { homes, facing } = this.device, now = this.goal ?? this.device.root.quaternion;
+    // Standing in one of the two resting positions already, it turns to the other side.
+    const at = (['left', 'right'] as const).find((side) => now.angleTo(homes[side]) < 0.05);
+    const next = at ? (at === 'left' ? 'right' : 'left') : this.facing ?? facing;
+    this.goal = homes[next];
+    if (at) { this.facing = next; this.opts.onFacing?.(next); }
     this.invalidate();
   };
 }

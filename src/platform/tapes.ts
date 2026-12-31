@@ -78,7 +78,8 @@ export async function runTapesWindow() {
   });
   browser.setAlbums([], 'reading'); // the real state arrives a moment later
   // It is made hidden and says itself when it is shown or put away.
-  await listen<boolean>('tapes-visible', (e) => { listenIn(e.payload); if (e.payload !== browser.open) browser.show(e.payload, true); });
+  const look = () => browser.setGraphics(store.get<Partial<typeof settings>>('settings', {}).graphics ?? 'auto');
+  await listen<boolean>('tapes-visible', (e) => { if (e.payload) look(); listenIn(e.payload); if (e.payload !== browser.open) browser.show(e.payload, true); });
   await listen<Shipment>('tapes-albums', ({ payload }) => {
     browser.setCurrent(payload.current);
     browser.setAlbums((payload.albums as Packed[]).map(unpack), payload.state);

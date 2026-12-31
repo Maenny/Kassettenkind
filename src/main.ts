@@ -10,8 +10,9 @@ import { runTapesWindow, TapesWindow } from './platform/tapes';
 import { Player, type PlayerState } from './player/player';
 import { createDevice, MODELS, type ButtonId, type CassetteLook, type Step } from './scene/device';
 import { fetchRoom } from './scene/light';
+import { smallPictures } from './scene/quality';
 import { DeviceView, type ButtonPhase } from './scene/view';
-import { saveSettings, settings, store, type Size } from './settings';
+import { saveSettings, settings, store, type Graphics, type Size } from './settings';
 import { labelColors, type LabelColors } from './tapes/art';
 import type { LibraryState } from './tapes/browser';
 import { keptInks } from './tapes/prints';
@@ -58,6 +59,7 @@ async function runPlayer() {
     flip: 'Turn the cassette over', volume: 'Volume', off: 'Switch off', settings: 'Settings', tone: 'Tape switch: NORMAL is clean, CrO₂ sounds retro', help: 'How to use Kassettenkind',
   };
 
+  let pictures = smallPictures();
   let label = '';
   let changing: Promise<void> = Promise.resolve(); // until the door is closed again
   let loaded = false; // the first cassette is simply there when the program starts
@@ -80,6 +82,8 @@ async function runPlayer() {
   const view = new DeviceView($<HTMLCanvasElement>('#device'), device, {
     onButton: button,
     onVolume: volume,
+    facing: settings.facing,
+    onFacing(facing) { settings.facing = facing; saveSettings(); },
     onHover(id) { $('#device').title = (id && TIPS[id]) || ''; },
     onMenu: (x, y) => menu.show(x, y),
     wheelAnywhere: () => isDesktop || document.documentElement.scrollHeight <= innerHeight, // otherwise it scrolls the page
@@ -102,6 +106,7 @@ async function runPlayer() {
       player.applySettings();
       if (isDesktop) desktop.setOnTop(settings.onTop);
     },
+    onGraphics: () => void changeGraphics(),
   });
   const help = new HelpPanel(() => openHelp(false), introduce);
   stage.append(panel.root, help.root, message);
@@ -129,7 +134,7 @@ async function runPlayer() {
     desktop.setSize(Math.round(WINDOW * Math.max(1, k)));
   }
 
-  interface Collection { setAlbums(a: Album[], s: LibraryState): void; setCurrent(id: string): void; show(): void; prepare?(): void }
+  interface Collection { setAlbums(a: Album[], s: LibraryState): void; setCurrent(id: string): void; show(): void; prepare?(): void; setGraphics?(g: Graphics): void }
   const collection: Collection = isDesktop
     ? new TapesWindow((id) => { const a = albums.find((x) => x.id === id); if (a) void insert(a); }, () => void chooseFolder(), () => void updateLibrary())
     : await webCollection();
@@ -152,6 +157,7 @@ async function runPlayer() {
       place.hidden = !open;
       home.inert = open;
       document.body.classList.toggle('choosing', open);
+      view.cover(open);
       browser.show(open, true);
     };
     const browser = new TapeBrowser(frame, {
@@ -169,6 +175,7 @@ async function runPlayer() {
       setAlbums: (a, s) => browser.setAlbums(a, s),
       setCurrent: (id) => browser.setCurrent(id),
       show: () => toggle(true),
+      setGraphics: (g) => browser.setGraphics(g),
     };
   }
 
@@ -255,6 +262,7 @@ async function runPlayer() {
     view.invalidate();
   }
 
+  let shown = '';
   function show(s: PlayerState) {
     mediaKeys.update(s);
     const side = s.sides > 1 ? 'AB'[s.side] : '';
@@ -268,7 +276,9 @@ async function runPlayer() {
     }
     device.setTape({ rate: s.rate, progress: s.progress, sideB: s.side === 1 });
     device.setPressed('play', s.transport === 'play');
-    view.invalidate();
+    // While the tape runs the view draws by itself, at its own pace.
+    const now = [next, s.transport, s.rate ? 'on' : s.progress].join('|');
+    if (now !== shown) { shown = now; view.invalidate(); }
     if (!isDesktop) caption();
   }
 
@@ -313,6 +323,15 @@ async function runPlayer() {
     device.onStep = step;
     label = '';
     if (state) show(state); // whatever changed in the meantime
+  }
+
+  /** Sharpness and plastic change at once, the pictures on the player when it is loaded anew. */
+  async function changeGraphics() {
+    const before = pictures;
+    pictures = smallPictures();
+    view.setGraphics(settings.graphics);
+    collection.setGraphics?.(settings.graphics);
+    if (pictures !== before) await changeModel(); else saveSettings();
   }
 
   function openPanel(open: boolean) {

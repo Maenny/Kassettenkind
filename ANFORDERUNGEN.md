@@ -4,7 +4,7 @@ Lebendes Arbeitsdokument. Es gilt immer der Stand in dieser Datei.
 
 - **Stand:** 31.12.2026
 - **Phase:** M4 und M5: Rückmeldungen einarbeiten, restliche Muss-Anforderungen
-- **Nächster Schritt:** Rückmeldung zu den Geräuschen (Version 0.25), dann Prüfungen für die Beta
+- **Nächster Schritt:** Rückmeldung zu Geräuschen, Grafikstufen und zweiter Grundstellung (Version 0.26), dann Prüfungen für die Beta
 - **Repository:** https://github.com/Maenny/Kassettenkind
 
 **Status:** `offen` · `in Arbeit` · `fertig` · `später`
@@ -131,7 +131,7 @@ Ein einfacher Audio-Player für lokale Hörspiele, Podcasts und Musik, dessen Ob
 | MOD-5 | Animation: Klappe auf, Kassette heraus, neue hinein, Klappe zu | M | fertig |
 | MOD-6 | Sechs Gerätemodelle nach den Stimmungsbildern, siehe Tabelle unten. Zunächst keine weiteren (E-30) | M | fertig |
 | MOD-7 | Je Modell zunächst eine Farbvariante, weitere sollen später ohne neues Modell möglich sein | M | später |
-| MOD-8 | Doppelklick dreht das Gerät in die Grundstellung | S | fertig |
+| MOD-8 | Doppelklick dreht das Gerät in die Grundstellung. Steht es schon dort, dreht es sich zur anderen Seite (nach links oder rechts gewandt). Die gewählte Seite gilt für alle Geräte und bleibt gemerkt | S | fertig. Bei Beach Banana sind die Tasten nach links gewandt verdeckt |
 | MOD-9 | Gebrauchte Oberflächen: abgeriebener Lack an den Kanten, Kratzer, leichte Verfärbungen, stumpfe Tasten | M | fertig |
 | MOD-10 | Aufschrift nur „KASSETTENKIND“, je nach Vorlage in Righteous oder einer eigenen Schrift. Bei Beach Banana bestehen die Buchstaben aus spiegelndem Metall. Farbe, Verlauf und Streifen unterscheiden sich je Modell. Keine fremden Marken wie „WALKMAN“ oder „SONY“ | M | fertig |
 | MOD-11 | Pfeil auf dem Gerät zeigt die Laufrichtung (Seite A oder B) | S | fertig |
@@ -274,13 +274,15 @@ Zielwerte sind Vorschläge und werden in M1 bis M3 überprüft.
 | ID | Anforderung | Prio | Status |
 |---|---|---|---|
 | QUA-1 | Programm unter 30 MB (0.21: rund 12,5 MB als ZIP) | M | fertig |
-| QUA-2 | 60 Bilder/s beim Drehen auf üblicher integrierter Grafik | M | offen. Noch zu messen |
-| QUA-3 | Im Stillstand kaum Last: nur zeichnen, wenn sich etwas bewegt | M | in Arbeit. Es wird nur bei Bewegung gezeichnet, die Last ist noch zu messen |
+| QUA-2 | 60 Bilder/s beim Drehen auf üblicher integrierter Grafik | M | in Arbeit. Auto senkt die Stufe, wenn es ruckelt (QUA-9). Auf echten Rechnern noch zu messen |
+| QUA-3 | Im Stillstand kaum Last: nur zeichnen, wenn sich etwas bewegt | M | in Arbeit. Es wird nur bei Bewegung gezeichnet. Läuft nur das Band, sind es rund 30 Bilder/s, hinter der geöffneten Sammlung (Webseite) keine. Die Last ist noch zu messen |
 | QUA-4 | Keine Aussetzer im Ton, auch nicht bei Animationen | M | in Arbeit. Der Ton läuft in einem eigenen AudioWorklet, ein Dauertest steht aus |
 | QUA-5 | Musikdateien werden niemals verändert | M | fertig |
 | QUA-6 | Das Gerät erscheint erst, wenn Licht und Texturen geladen sind, nie schwarz | M | fertig |
 | QUA-7 | Die Kassetten fallen erst, wenn alle sichtbaren fertig sind. Beim Schieben entsteht höchstens eine Kassette pro Bild | M | fertig |
 | QUA-8 | Beim Zurücklegen bleibt dasselbe Modell auf dem Tisch, nur der Druck wechselt | M | fertig |
+| QUA-9 | Einstellung „Graphics“ mit Auto, High, Medium und Low. Auto misst die Bildrate bei Bewegung, senkt die Stufe erst im Stillstand und merkt sich das Ergebnis bis zur nächsten Version. High: volle Auflösung (bis 2-fach). Medium: 1,5-fach, kleinere Schatten. Low: 1-fach, gemalte Schatten, einfaches Plastik, kleine Texturen | M | fertig. Verhalten auf echten schwachen Rechnern und Handys noch zu prüfen |
+| QUA-10 | Die Webseite lädt kleine Texturen (1024 statt 2048 Pixel), die großen nur bei „High“. Gerät und Kassette zusammen: 2,8 statt 6,4 MB (Ocean Blue Deluxe) | M | fertig |
 
 ---
 
@@ -354,6 +356,7 @@ kassettenkind/
 | E-29 | 30.12.2026 | Das Windows-Programm liegt mit auf der Webseite | Dateien aus einem Build-Lauf bekommt man nur mit GitHub-Konto. Angeboten werden nur Builds, die in `main` stecken |
 | E-30 | 31.12.2026 | Zunächst keine weiteren Modelle. Keine Sortierauswahl, kein Podcast-Datum, kein Hörfortschritt am Wickel, keine Demo-Kassette, keine Einschlaf-Funktion, kein ALAC und WMA | Entscheidung des Auftraggebers, der Umfang für 1.0 bleibt klein |
 | E-31 | 31.12.2026 | Lizenz: MIT für den Code, CC BY 4.0 für Modelle, Texturen und Einleger | Geräusche und Schriften behalten ihre eigenen Lizenzen. Alle Hinweise stehen in `licenses.txt`, sie liegt dem Programm und der Webseite bei |
+| E-32 | 31.12.2026 | Grafikstufen mit Auto als Vorgabe, die Webseite arbeitet grundsätzlich mit kleinen Texturen | Schwache Rechner und Handys sollen flüssig bleiben, und die Webseite muss alles erst laden. Das Desktop-Programm enthält nur die großen Texturen und verkleinert sie bei Low selbst |
 
 ---
 
@@ -473,3 +476,4 @@ Ohne Geräusch: rote Leuchte, Typenschild, Loslassen von Tasten, Motor.
 | 31.12.2026 | Fensterposition (FEN-6), Meldung zu WebView2 (DST-3), leere Hülle (REG-15), Liste unlesbarer Dateien (BIB-9), Pfeil ohne Kassette (WEB-15), Schrift Quicksand (WEB-19), Farben von Ocean Blue Deluxe, Umfang geklärt (E-30) |
 | 31.12.2026 | Medientasten (ABS-5), Lizenzen (E-31), Screenshots in der README |
 | 31.12.2026 | Echte Geräusche eingebaut (SND-1, SND-4, Abschnitt 8, F-10), Platzhalter entfernt |
+| 31.12.2026 | Grafikstufen (QUA-9), kleine Texturen (QUA-10), sparsameres Zeichnen (QUA-3), zweite Grundstellung (MOD-8) |

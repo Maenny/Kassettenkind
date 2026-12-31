@@ -70,4 +70,5 @@ models/render_print.sh blue-silver       # lettering, needs Chrome
 python models/blue-silver/build.py       # writes src/scene/models/blue-silver.glb
 python models/blue-silver/build.py 512   # quick preview
 python models/cassette/build.py          # cassette, case and inlay for all of them
+python models/small.py                   # small versions for the website, after every change
 ```

@@ -1,6 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import cassetteUrl from './models/cassette.glb?url';
+import { loadModel } from './models';
 
 /**
  * Cassette, case and inlay from models/cassette, used on the table and in the
@@ -162,7 +161,7 @@ export function reelRadii(progress: number): [number, number] {
 let loading: Promise<Kit> | null = null;
 
 export function cassetteKit(): Promise<Kit> {
-  loading ??= new GLTFLoader().loadAsync(cassetteUrl).then(({ scene }) => {
+  loading ??= loadModel('cassette').then((scene) => {
     const part = (name: string) => {
       const o = scene.getObjectByName(name);
       if (!o) throw new Error(`The cassette has no part "${name}"`);

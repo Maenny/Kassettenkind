@@ -1,15 +1,9 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { LOGO_FONT } from '../fonts';
 import { label as paperLabel, styleOf, type LabelColors } from '../tapes/art';
 import { VERSION } from '../version';
 import { cassetteKit, clearPlastic, makeTape, layTape, reelRadii, texture, windReel, type Tape } from './cassette';
-import blueSilver from './models/blue-silver.glb?url';
-import clearGrey from './models/clear-grey.glb?url';
-import neon from './models/neon.glb?url';
-import silver from './models/silver.glb?url';
-import white from './models/white.glb?url';
-import yellow from './models/yellow.glb?url';
+import { loadModel } from './models';
 
 export type ButtonId = 'rew' | 'play' | 'ff' | 'stop' | 'eject' | 'flip' | 'volume' | 'off' | 'settings' | 'tone' | 'help';
 
@@ -23,7 +17,6 @@ interface Model {
   color: string;
   /** Background of the website, behind the player and at the edge. */
   page: [string, string];
-  url: string;
   /** Tilt and turn in the resting position. */
   home: [number, number, number];
   /** Built lying on its side, stands upright in the program. */
@@ -44,30 +37,33 @@ export type ModelId = 'blue-silver' | 'clear-grey' | 'neon' | 'silver' | 'yellow
  */
 export const MODELS: Record<ModelId, Model> = {
   'blue-silver': {
-    name: 'Ocean Blue Deluxe', color: '#2f73b3', page: ['#8b4e1d', '#311502'], url: blueSilver, home: [0.3, -0.6, 0.05], wheel: 'z', lamp: 'x',
+    name: 'Ocean Blue Deluxe', color: '#2f73b3', page: ['#8b4e1d', '#311502'], home: [0.3, -0.6, 0.05], wheel: 'z', lamp: 'x',
     travel: { flip: ['z', -0.14], tone: ['y', 1.0], settings: ['x', -0.05] },
   },
   'clear-grey': {
-    name: 'See-through Elegance', color: '#8b989c', page: ['#20dfba', '#2d3e41'], url: clearGrey, home: [0.6, -0.5, 0.1], wheel: 'x', lamp: 'y',
+    name: 'See-through Elegance', color: '#8b989c', page: ['#20dfba', '#2d3e41'], home: [0.6, -0.5, 0.1], wheel: 'x', lamp: 'y',
     travel: { off: ['x', -0.14], tone: ['y', 1.0], settings: ['y', -0.05] },
   },
   neon: {
-    name: 'Neon Dreams', color: '#7a5cf0', page: ['#514077', '#0d0814'], url: neon, home: [0.36, 0.42, -0.05], wheel: 'y', lamp: 'z',
+    name: 'Neon Dreams', color: '#7a5cf0', page: ['#514077', '#0d0814'], home: [0.36, 0.42, -0.05], wheel: 'y', lamp: 'z',
     travel: { flip: ['x', 0.14], off: ['x', 0.14], tone: ['x', 0.8], settings: ['z', -0.05] },
   },
   silver: {
-    name: 'Silver Bullet Supra', color: '#d5d8dc', page: ['#718fa7', '#2b4c61'], url: silver, home: [0.44, 0.42, -0.07], wheel: 'y', lamp: 'y',
+    name: 'Silver Bullet Supra', color: '#d5d8dc', page: ['#718fa7', '#2b4c61'], home: [0.44, 0.42, -0.07], wheel: 'y', lamp: 'y',
     travel: { flip: ['x', 0.1], off: ['x', 0.14], tone: ['y', 1.0], settings: ['y', -0.05] },
   },
   yellow: {
-    name: 'Beach Banana', color: '#f2b21c', page: ['#292929', '#000000'], url: yellow, home: [0.34, 0.5, Math.PI / 2 - 0.12], upright: true, wheel: 'z', lamp: 'z',
+    name: 'Beach Banana', color: '#f2b21c', page: ['#292929', '#000000'], home: [0.34, 0.5, Math.PI / 2 - 0.12], upright: true, wheel: 'z', lamp: 'z',
     travel: { off: ['x', -0.14], tone: ['y', 1.04], settings: ['z', -0.05] },
   },
   white: {
-    name: 'Pearl White Bliss', color: '#f1eee4', page: ['#fb6ad0', '#7f1099'], url: white, home: [0.40, -0.44, 0.07], wheel: 'z', lamp: 'z', arrow: '#2b4a86',
+    name: 'Pearl White Bliss', color: '#f1eee4', page: ['#fb6ad0', '#7f1099'], home: [0.40, -0.44, 0.07], wheel: 'z', lamp: 'z', arrow: '#2b4a86',
     travel: { flip: ['x', 0.12], off: ['x', -0.12], tone: ['y', 1.0], settings: ['z', -0.05] },
   },
 };
+
+/** Where the front looks to. */
+export type Facing = 'left' | 'right';
 
 export interface CassetteLook { id: string; title: string; lines: string[]; side: string; colors: LabelColors | null }
 
@@ -77,7 +73,9 @@ export type Step = 'lidOpen' | 'slideOut' | 'slideIn' | 'lidClose';
 export interface Device {
   root: THREE.Group;
   upright: boolean;
-  home: THREE.Quaternion;
+  homes: Record<Facing, THREE.Quaternion>;
+  /** The side it shows when nothing was chosen yet. */
+  facing: Facing;
   buttonOf(o: THREE.Object3D): ButtonId | null;
   setPressed(id: ButtonId, on: boolean): void;
   /**
@@ -99,9 +97,12 @@ export interface Device {
   setHover(id: ButtonId | null): void;
   /** Frees the graphics memory when another model takes over. */
   dispose(): void;
-  /** Advances animations. Returns true while something is still moving. */
-  update(dt: number): boolean;
+  /** Advances animations. A tape that only plays needs far fewer pictures than a movement. */
+  update(dt: number): 'moves' | 'runs' | 'rests';
 }
+
+/** Faster than this the tape is wound. */
+const PLAYING = 2;
 
 type Draw = (c: CanvasRenderingContext2D, w: number, h: number) => void;
 
@@ -155,9 +156,12 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
 export async function createDevice(model: ModelId): Promise<Device> {
-  const { url, home, upright, wheel: wheelAxis, lamp: lampAxis, arrow: arrowColor = '#f1ead8', travel } = MODELS[model];
+  const { home: [tilt, turn, roll], upright, wheel: wheelAxis, lamp: lampAxis, arrow: arrowColor = '#f1ead8', travel } = MODELS[model];
   void cassetteKit().catch(() => {}); // soon needed
-  const { scene } = await new GLTFLoader().loadAsync(url);
+  const facing: Facing = turn > 0 ? 'right' : 'left', stand = upright ? Math.PI / 2 : 0;
+  /** The resting position, or with -1 the same seen in a mirror. */
+  const resting = (side: 1 | -1) => new THREE.Quaternion().setFromEuler(new THREE.Euler(tilt, turn * side, (roll - stand) * side + stand));
+  const scene = await loadModel(model);
   const root = new THREE.Group();
   root.add(scene);
   root.updateMatrixWorld(true);
@@ -385,7 +389,8 @@ export async function createDevice(model: ModelId): Promise<Device> {
     onStep: null,
     root,
     upright: !!upright,
-    home: new THREE.Quaternion().setFromEuler(new THREE.Euler(...home)),
+    homes: { [facing]: resting(1), [facing === 'left' ? 'right' : 'left']: resting(-1) } as Record<Facing, THREE.Quaternion>,
+    facing,
     buttonOf: (o) => owner.get(o) ?? null,
     setPressed(id, on) { const c = controls.get(id); if (c) c.on = on; },
     async setCassette(info, atOnce = false) {
@@ -500,7 +505,7 @@ export async function createDevice(model: ModelId): Promise<Device> {
         });
         if (between) between.rotation.z -= Math.max(-0.45, Math.min(0.45, way / 0.62));
       }
-      return moving || look.rate !== 0;
+      return moving || Math.abs(look.rate) > PLAYING ? 'moves' : look.rate ? 'runs' : 'rests';
     },
   };
   return handle;

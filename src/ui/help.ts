@@ -39,10 +39,11 @@ const TEXTS: Record<Language, Text> = {
         'The tape switch: NORMAL leaves the sound untouched, CrO₂ gives it the warmth of an old tape.',
       ]],
       ['The player', [
-        'Hold the right mouse button and drag to turn it. A double click turns it back.',
+        'Hold the right mouse button and drag to turn it. A double click turns it back, another one to the other side. So it fits on the left and on the right of your screen.',
         'Click it with the right mouse button to change its size or choose another model.',
         ...(isDesktop ? ['Drag it with the left mouse button to move it across your desktop.'] : []),
         'The red battery light opens the settings.',
+        'Does it stutter, or should the battery last longer? Choose a lower level at “Graphics” in the settings. Auto finds one by itself.',
         isDesktop ? 'OFF closes the program.' : 'OFF stops the tape.',
       ]],
       ['Covers', [
@@ -92,10 +93,11 @@ const TEXTS: Record<Language, Text> = {
         'Der Bandschalter: NORMAL lässt den Klang unverändert, CrO₂ gibt ihm die Wärme eines alten Bandes.',
       ]],
       ['Das Gerät', [
-        'Halte die rechte Maustaste und ziehe, um es zu drehen. Ein Doppelklick dreht es zurück.',
+        'Halte die rechte Maustaste und ziehe, um es zu drehen. Ein Doppelklick dreht es zurück, ein weiterer zur anderen Seite. So passt es links und rechts auf deinen Bildschirm.',
         'Ein Klick mit der rechten Maustaste ändert die Größe oder das Modell.',
         ...(isDesktop ? ['Mit der linken Maustaste ziehst du es über deinen Desktop.'] : []),
         'Das rote Batterielicht öffnet die Einstellungen.',
+        'Es ruckelt, oder der Akku soll länger halten? Wähle in den Einstellungen bei „Graphics“ eine niedrigere Stufe. Auto findet selbst eine passende.',
         isDesktop ? 'OFF beendet das Programm.' : 'OFF hält das Band an.',
       ]],
       ['Cover', [

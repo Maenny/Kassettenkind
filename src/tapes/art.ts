@@ -258,6 +258,17 @@ function writeFlap(ctx: CanvasRenderingContext2D, album: Album, end: number) {
   ctx.restore();
 }
 
+/** Painted shadow of a cassette for weak computers. */
+export function spot(): HTMLCanvasElement {
+  const c = Object.assign(document.createElement('canvas'), { width: 128, height: 192 }), ctx = c.getContext('2d')!;
+  // Only the soft edge is wanted: the shape itself is drawn outside the picture. `filter` is missing in Safari.
+  ctx.shadowColor = '#000';
+  ctx.shadowBlur = 20;
+  ctx.shadowOffsetX = 400;
+  ctx.fillRect(12 - 400, 12, 104, 168);
+  return c;
+}
+
 /** A soft outline on the table where a cassette would be put down. */
 export function placeMark(): HTMLCanvasElement {
   const c = Object.assign(document.createElement('canvas'), { width: 256, height: 396 }), ctx = c.getContext('2d')!;

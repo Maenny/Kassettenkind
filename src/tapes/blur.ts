@@ -40,7 +40,14 @@ export class Blur {
 
   constructor(private renderer: THREE.WebGLRenderer) {}
 
-  resize(w: number, h: number) { this.targets.forEach((t) => t.setSize(w, h)); }
+  /** `samples` smooth the edges. `soft` is the size of the blurred pictures compared to the sharp one. */
+  resize(w: number, h: number, samples: number, soft: number) {
+    this.targets.forEach((t, i) => {
+      const sharp = i === 0 || i === 3, k = sharp ? 1 : soft;
+      if (sharp && t.samples !== samples) { t.dispose(); t.samples = samples; }
+      t.setSize(Math.ceil(w * k), Math.ceil(h * k));
+    });
+  }
 
   /** Prepares materials for being drawn here. Must not be called in the middle of a frame. */
   compile(what: THREE.Object3D, camera: THREE.Camera, scene: THREE.Scene) {
