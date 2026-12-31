@@ -4,7 +4,7 @@ Lebendes Arbeitsdokument. Es gilt immer der Stand in dieser Datei.
 
 - **Stand:** 31.12.2026
 - **Phase:** M4 und M5: Rückmeldungen einarbeiten, restliche Muss-Anforderungen
-- **Nächster Schritt:** Rückmeldung zu Version 0.23, echte Geräusche
+- **Nächster Schritt:** Geräusche einbauen, sobald die Dateien da sind
 - **Repository:** https://github.com/Maenny/Kassettenkind
 
 **Status:** `offen` · `in Arbeit` · `fertig` · `später`
@@ -19,7 +19,6 @@ Lebendes Arbeitsdokument. Es gilt immer der Stand in dieser Datei.
 **Muss für 1.0**
 
 - Echte Geräusche für Tasten, Klappe und Kassette (SND-1, SND-4, F-10)
-- Entscheidung über die Lizenz (F-3)
 
 **Zu prüfen**
 
@@ -29,7 +28,7 @@ Lebendes Arbeitsdokument. Es gilt immer der Stand in dieser Datei.
 
 **Soll**
 
-- Medientasten (ABS-5), Tray-Menü ergänzen (FEN-7)
+- Tray-Menü ergänzen (FEN-7)
 
 ---
 
@@ -78,7 +77,7 @@ Ein einfacher Audio-Player für lokale Hörspiele, Podcasts und Musik, dessen Ob
 | ABS-2 | Kurz drücken springt einen Track, halten spult | M | fertig |
 | ABS-3 | Lautstärke über ein Rad am Gerät (ziehen oder Mausrad) | M | fertig |
 | ABS-4 | Richtungstaste wechselt zwischen Seite A und B | S | fertig |
-| ABS-5 | Tastatur- und Medientasten | S | in Arbeit. Tastatur fertig, Medientasten fehlen |
+| ABS-5 | Tastatur- und Medientasten: Play/Pause, Stopp, vor und zurück, auch wenn ein anderes Programm vorne ist. Sie wirken ab der ersten Wiedergabe. Das System zeigt dazu Titel und Cover | S | fertig |
 | ABS-6 | Letztes Album und letzte Position beim Start wiederherstellen | S | fertig |
 | ABS-7 | EJECT öffnet die Sammlung, die aktuelle Kassette spielt weiter, bis eine neue ausgewählt ist | M | fertig |
 | ABS-8 | Eine neu ausgewählte Kassette startet von selbst, PLAY rastet dabei sichtbar ein | M | fertig |
@@ -354,6 +353,7 @@ kassettenkind/
 | E-28 | 30.12.2026 | Deutschland wird an der Zeitzone erkannt, nicht an der IP-Adresse | GitHub Pages kennt die Adresse der Besucher nicht. Ein fremder Dienst müsste sie bekommen, das wäre ein Datenschutzproblem |
 | E-29 | 30.12.2026 | Das Windows-Programm liegt mit auf der Webseite | Dateien aus einem Build-Lauf bekommt man nur mit GitHub-Konto. Angeboten werden nur Builds, die in `main` stecken |
 | E-30 | 31.12.2026 | Zunächst keine weiteren Modelle. Keine Sortierauswahl, kein Podcast-Datum, kein Hörfortschritt am Wickel, keine Demo-Kassette, keine Einschlaf-Funktion, kein ALAC und WMA | Entscheidung des Auftraggebers, der Umfang für 1.0 bleibt klein |
+| E-31 | 31.12.2026 | Lizenz: MIT für den Code, CC BY 4.0 für Modelle, Texturen und Einleger | Geräusche und Schriften behalten ihre eigenen Lizenzen. Alle Hinweise stehen in `licenses.txt`, sie liegt dem Programm und der Webseite bei |
 
 ---
 
@@ -363,7 +363,7 @@ kassettenkind/
 |---|---|---|
 | ~~F-1~~ | ~~Wie teilen wir Alben mit nur einem langen Track?~~ | Entschieden, siehe BND-5 |
 | ~~F-2~~ | ~~Wie unterscheiden wir Verschieben und Drehen?~~ | Entschieden, siehe FEN-5 |
-| F-3 | Welche Lizenz? | MIT für den Code, CC BY 4.0 für die selbst erstellten Modelle und Texturen. Ausdrücklich ausgenommen: Geräusche und Schriften, sie behalten ihre eigenen Lizenzen |
+| ~~F-3~~ | ~~Welche Lizenz?~~ | MIT für den Code, CC BY 4.0 für Modelle, Texturen und Einleger. Geräusche, Schriften und fremde Cover sind ausgenommen, siehe E-31 |
 | F-4 | Projektsprache im Repo? | README auf Englisch, dieses Dokument auf Deutsch |
 | ~~F-5~~ | ~~Godot 4 statt three.js + Tauri?~~ | Entschieden, siehe E-9 |
 | ~~F-6~~ | ~~Wie wird die Sammlung präsentiert?~~ | Entschieden, siehe E-18 |
@@ -475,3 +475,4 @@ kassettenkind/
 | 31.12.2026 | Status aller Anforderungen geprüft und aktualisiert, Übersicht „Was noch fehlt“ ergänzt, überholte Punkte gestrichen (REG-3, REG-5, DST-4, WEB-12, E-10, E-17), F-12 |
 | 31.12.2026 | Kassetten blieben nach dem Neuladen manchmal unsichtbar, behoben (Version 0.22) |
 | 31.12.2026 | Fensterposition (FEN-6), Meldung zu WebView2 (DST-3), leere Hülle (REG-15), Liste unlesbarer Dateien (BIB-9), Pfeil ohne Kassette (WEB-15), Schrift Quicksand (WEB-19), Farben von Ocean Blue Deluxe, Umfang geklärt (E-30) |
+| 31.12.2026 | Medientasten (ABS-5), Lizenzen (E-31), Screenshots in der README |

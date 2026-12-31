@@ -53,7 +53,7 @@ jobs:
         run: |
           gh run download "$KK_RUN" --name "Kassettenkind-$KK_VERSION-Windows" --dir program
           mkdir packed
-          zip -9 -j "packed/Kassettenkind-$KK_VERSION.zip" "program/Kassettenkind-$KK_VERSION.exe"
+          zip -9 -j "packed/Kassettenkind-$KK_VERSION.zip" program/*
           echo "KK_DOWNLOAD_SIZE=$(stat -c %s "packed/Kassettenkind-$KK_VERSION.zip" | awk '{ printf "%.1f MB", $1 / 1048576 }')" >> "$GITHUB_ENV"
       - run: npm run build
       - run: mv packed dist/download

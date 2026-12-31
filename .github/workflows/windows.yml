@@ -39,7 +39,7 @@ jobs:
       - run: npm run tauri -- build --no-bundle --config version-tauri.json
       - name: Name the program
         shell: bash
-        run: mkdir portable && cp src-tauri/target/release/kassettenkind.exe portable/Kassettenkind-${{ steps.version.outputs.number }}.exe
+        run: mkdir portable && cp src-tauri/target/release/kassettenkind.exe portable/Kassettenkind-${{ steps.version.outputs.number }}.exe && cp public/licenses.txt portable/licenses.txt
       - name: Try the program
         shell: pwsh
         run: ./scripts/try-windows.ps1 -Program (Get-Item portable/*.exe).FullName

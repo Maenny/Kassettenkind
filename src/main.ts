@@ -4,6 +4,7 @@ import { loadCover } from './library/cover';
 import { contents, type Album, type Problem } from './library/types';
 import { desktop, isDesktop } from './platform/desktop';
 import { libraryAccess, type Library } from './platform/library';
+import { MediaKeys } from './platform/media-keys';
 import { runTapesWindow, TapesWindow } from './platform/tapes';
 import { Player, type PlayerState } from './player/player';
 import { createDevice, MODELS, type ButtonId, type CassetteLook } from './scene/device';
@@ -62,6 +63,7 @@ async function runPlayer() {
   let recalled = true;
 
   const player = new Player((s) => { state = s; show(s); }, notify);
+  const mediaKeys = new MediaKeys(player, smallCover);
 
   const view = new DeviceView($<HTMLCanvasElement>('#device'), device, {
     onButton: button,
@@ -205,6 +207,17 @@ async function runPlayer() {
 
   /** Colours of the paper labels, from the covers. Known before a cassette goes in. */
   const inks = new Map<string, LabelColors | null>();
+  /** The cover, small enough to be shown beside the title by the system. */
+  async function smallCover(album: Album): Promise<string | null> {
+    const cover = await loadCover(album);
+    if (!cover) return null;
+    const { image } = cover, side = Math.min(image.width, image.height);
+    const c = Object.assign(document.createElement('canvas'), { width: 256, height: 256 });
+    c.getContext('2d')!.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, 256, 256);
+    image.close();
+    return c.toDataURL('image/jpeg', 0.85);
+  }
+
   async function mixInks(album: Album) {
     if (inks.has(album.id)) return;
     const kept = await keptInks(album);
@@ -229,6 +242,7 @@ async function runPlayer() {
   }
 
   function show(s: PlayerState) {
+    mediaKeys.update(s);
     const side = s.sides > 1 ? 'AB'[s.side] : '';
     const next = s.album ? `${side}|${s.album.title}` : '';
     if (next !== label) {
