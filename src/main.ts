@@ -10,7 +10,7 @@ import { runTapesWindow, TapesWindow } from './platform/tapes';
 import { Player, type PlayerState } from './player/player';
 import { createDevice, MODELS, type ButtonId, type CassetteLook, type Step } from './scene/device';
 import { fetchRoom } from './scene/light';
-import { smallPictures } from './scene/quality';
+import { fewPictures } from './scene/quality';
 import { DeviceView, type ButtonPhase } from './scene/view';
 import { saveSettings, settings, store, type Graphics, type Size } from './settings';
 import { labelColors, type LabelColors } from './tapes/art';
@@ -19,6 +19,7 @@ import { keptInks } from './tapes/prints';
 import { HelpPanel, introduction } from './ui/help';
 import { PlayerMenu } from './ui/player-menu';
 import { SettingsPanel } from './ui/settings-panel';
+import { installStats } from './ui/stats';
 import { StartHere } from './ui/start-here';
 import { DOWNLOAD_SIZE, VERSION } from './version';
 
@@ -32,6 +33,7 @@ const SOUND_OF: Partial<Record<ButtonId, Sound>> = {
 const SIZES: Record<Size, number> = isDesktop ? { S: 0.7, M: 1, L: 1.4, XL: 1.8 } : { S: 0.7, M: 1, L: 1.15, XL: 1.3 };
 
 await loadFonts();
+installStats();
 
 // The same page also serves as the collection window of the desktop program.
 if (isDesktop && location.hash === '#tapes') await runTapesWindow();
@@ -59,7 +61,7 @@ async function runPlayer() {
     flip: 'Turn the cassette over', volume: 'Volume', off: 'Switch off', settings: 'Settings', tone: 'Tape switch: NORMAL is clean, CrO₂ sounds retro', help: 'How to use Kassettenkind',
   };
 
-  let pictures = smallPictures();
+  let pictures = fewPictures();
   let label = '';
   let changing: Promise<void> = Promise.resolve(); // until the door is closed again
   let loaded = false; // the first cassette is simply there when the program starts
@@ -328,7 +330,7 @@ async function runPlayer() {
   /** Sharpness and plastic change at once, the pictures on the player when it is loaded anew. */
   async function changeGraphics() {
     const before = pictures;
-    pictures = smallPictures();
+    pictures = fewPictures();
     view.setGraphics(settings.graphics);
     collection.setGraphics?.(settings.graphics);
     if (pictures !== before) await changeModel(); else saveSettings();

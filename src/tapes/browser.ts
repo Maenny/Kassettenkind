@@ -4,7 +4,8 @@ import './browser.css';
 import type { How, Sound } from '../audio/sounds';
 import { loadCover } from '../library/cover';
 import { store, type Graphics } from '../settings';
-import { Pace, QUALITY } from '../scene/quality';
+import { Meter } from '../scene/meter';
+import { dots, Pace, QUALITY } from '../scene/quality';
 import { contents, type Album } from '../library/types';
 import * as art from './art';
 import { Blur } from './blur';
@@ -39,8 +40,8 @@ const HOLD = 350; // milliseconds until a finger lifts a cassette instead of mov
 const CARRY = 2.6; // how high a cassette is held while it is moved, compared to one under the mouse
 const EDGE = 46; // pixels from the edge where the table begins to move along
 /** Painted shadows: how many at most, and how far they reach beyond a cassette. */
-const SPOTS = 400, SOFT = 0.9;
-const SPOT = new THREE.Matrix4(), UP = new THREE.Vector3(0, 0, 1);
+const SPOTS = 400, SOFT = 0.9, FADED = 9; // so high above the table nothing is left of them
+const SPOT = new THREE.Matrix4(), FAINT = new THREE.Color(), UP = new THREE.Vector3(0, 0, 1);
 const TRIES = 3; // then a cassette is made without its cover, and after as many again not at all
 const DOWN = 0.62; // seconds a cassette falls
 const KEEP = 140; // finished cassettes kept in memory
@@ -176,6 +177,7 @@ export class TapeBrowser {
   private shadowView = new THREE.Vector3();
   private spots: THREE.InstancedMesh;
   private pace: Pace;
+  private meter: Meter;
   private moved = false;
   private steady = false;
   private jobs = 0;
@@ -277,6 +279,7 @@ export class TapeBrowser {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.autoUpdate = false;
     this.pace = new Pace('table', this.renderer, () => { this.applyLevel(); this.touch(); });
+    this.meter = new Meter('collection', this.renderer, this.scene, this.pace);
     this.renderer.autoClear = false;
     this.lit = room(this.renderer, this.scene, 'table').catch(console.error).then(() => { this.touch(); this.invalidate(); });
     this.blur = new Blur(this.renderer);
@@ -310,6 +313,9 @@ export class TapeBrowser {
     this.gap.visible = false;
     this.scene.add(this.gap);
     this.spots = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: texture(art.spot()), color: 0, transparent: true, opacity: 0.62, depthWrite: false }), SPOTS);
+    // The colour of each spot is how strong it is.
+    (this.spots.material as THREE.Material).onBeforeCompile = (shader) => { shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.a *= vColor.r;'); };
+    this.spots.setColorAt(0, FAINT.setScalar(1));
     this.spots.frustumCulled = false;
     this.spots.renderOrder = -1;
     this.applyLevel();
@@ -1043,8 +1049,8 @@ export class TapeBrowser {
   private resize() {
     const { clientWidth: w, clientHeight: h } = this.canvas;
     if (!w || !h) return;
-    const { ratio, samples, soft } = QUALITY[this.pace.level];
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, ratio));
+    const { samples, soft } = QUALITY[this.pace.level];
+    this.renderer.setPixelRatio(dots(this.pace.level));
     this.renderer.setSize(w, h, false);
     const size = this.renderer.getDrawingBufferSize(new THREE.Vector2());
     this.blur.resize(size.x, size.y, samples, soft);
@@ -1078,9 +1084,10 @@ export class TapeBrowser {
     let n = 0;
     const put = (at: THREE.Vector3, turn: number, w: number, h: number, d: number) => {
       const high = Math.max(0, at.z - d / 2);
-      if (n >= SPOTS || high > 30) return;
+      if (n >= SPOTS || high > FADED) return;
       const grow = SOFT * 2 * (1 + high * 0.25);
       SPOT.compose(new THREE.Vector3(at.x + (high + d / 2) * 0.95, at.y - high - d / 2, 0.02), new THREE.Quaternion().setFromAxisAngle(UP, turn), new THREE.Vector3(w + grow, h + grow, 1));
+      this.spots.setColorAt(n, FAINT.setScalar(1 - high / FADED));
       this.spots.setMatrixAt(n++, SPOT);
     };
     for (const i of this.order) {
@@ -1091,6 +1098,7 @@ export class TapeBrowser {
     if (this.focus) put(this.shade.position, TILT, this.shade.scale.x, this.shade.scale.y, 0.6);
     this.spots.count = n;
     this.spots.instanceMatrix.needsUpdate = true;
+    if (this.spots.instanceColor) this.spots.instanceColor.needsUpdate = true;
   }
 
   private invalidate() {
@@ -1101,6 +1109,7 @@ export class TapeBrowser {
   private tick = (now: number) => {
     this.frame = 0;
     if (!this.open) return;
+    this.meter.begin(this.last > 0);
     const gone = this.last ? now - this.last : 1000;
     const dt = Math.min(0.05, this.last ? (now - this.last) / 1000 : 0.016) * (slow.matches ? 20 : 1);
     this.last = now;
@@ -1117,6 +1126,7 @@ export class TapeBrowser {
     this.leaveGap();
     busy = this.moveFocus(dt) || tableMoves || this.jobs > 0;
     this.draw(tableMoves);
+    this.meter.end();
     // Making and loading cassettes takes time of its own, which says nothing about the pictures.
     if (this.moved && this.steady && !this.jobs) this.pace.measure(gone);
     this.steady = !this.jobs;

@@ -4,7 +4,7 @@ Lebendes Arbeitsdokument. Es gilt immer der Stand in dieser Datei.
 
 - **Stand:** 31.12.2026
 - **Phase:** M4 und M5: Rückmeldungen einarbeiten, restliche Muss-Anforderungen
-- **Nächster Schritt:** Rückmeldung zu Geräuschen, Grafikstufen und zweiter Grundstellung (Version 0.26), dann Prüfungen für die Beta
+- **Nächster Schritt:** Rückmeldung zu Geräuschen, Grafikstufen und zweiter Grundstellung (Version 0.27), dann Prüfungen für die Beta
 - **Repository:** https://github.com/Maenny/Kassettenkind
 
 **Status:** `offen` · `in Arbeit` · `fertig` · `später`
@@ -281,8 +281,9 @@ Zielwerte sind Vorschläge und werden in M1 bis M3 überprüft.
 | QUA-6 | Das Gerät erscheint erst, wenn Licht und Texturen geladen sind, nie schwarz | M | fertig |
 | QUA-7 | Die Kassetten fallen erst, wenn alle sichtbaren fertig sind. Beim Schieben entsteht höchstens eine Kassette pro Bild | M | fertig |
 | QUA-8 | Beim Zurücklegen bleibt dasselbe Modell auf dem Tisch, nur der Druck wechselt | M | fertig |
-| QUA-9 | Einstellung „Graphics“ mit Auto, High, Medium und Low. Auto misst die Bildrate bei Bewegung, senkt die Stufe erst im Stillstand und merkt sich das Ergebnis bis zur nächsten Version. High: volle Auflösung (bis 2-fach). Medium: 1,5-fach, kleinere Schatten. Low: 1-fach, gemalte Schatten, einfaches Plastik, kleine Texturen | M | fertig. Verhalten auf echten schwachen Rechnern und Handys noch zu prüfen |
-| QUA-10 | Die Webseite lädt kleine Texturen (1024 statt 2048 Pixel), die großen nur bei „High“. Gerät und Kassette zusammen: 2,8 statt 6,4 MB (Ocean Blue Deluxe) | M | fertig |
+| QUA-9 | Einstellung „Graphics“ mit Auto, High, Medium und Low. Auto misst die Bildrate bei Bewegung, senkt die Stufe erst im Stillstand und merkt sich das Ergebnis bis zur nächsten Version. High: volle Auflösung (bis 2-fach). Medium: höchstens 1,5-fach, kleinere Schatten, Beschriftungen und Oberflächen der Geräte wie bei High. Low: höchstens 1-fach (auf einfachen Bildschirmen 0,8-fach), gemalte Schatten, einfaches Plastik, kleinere Oberflächen | M | fertig. Verhalten auf echten schwachen Rechnern und Handys noch zu prüfen |
+| QUA-10 | Die Webseite lädt die Kassette mit kleinen Texturen (1024 statt 2048 Pixel), die großen nur bei „High“. Die Geräte behalten immer ihre vollen Texturen. Gerät und Kassette zusammen: 3,8 statt 6,4 MB (Ocean Blue Deluxe) | M | fertig |
+| QUA-11 | Versteckte Leistungsanzeige oben links, mit Strg + Umschalt + D an und aus: Bildrate, längste Pause, CPU- und GPU-Zeit pro Bild, Speicher, geladene Dateien, Auflösung und Stufe, getrennt für Gerät und Sammlung | S | fertig. JS-Speicher zeigen nur Chrome, Edge und das Windows-Programm, die GPU-Zeit nicht jeder Browser |
 
 ---
 
@@ -356,7 +357,7 @@ kassettenkind/
 | E-29 | 30.12.2026 | Das Windows-Programm liegt mit auf der Webseite | Dateien aus einem Build-Lauf bekommt man nur mit GitHub-Konto. Angeboten werden nur Builds, die in `main` stecken |
 | E-30 | 31.12.2026 | Zunächst keine weiteren Modelle. Keine Sortierauswahl, kein Podcast-Datum, kein Hörfortschritt am Wickel, keine Demo-Kassette, keine Einschlaf-Funktion, kein ALAC und WMA | Entscheidung des Auftraggebers, der Umfang für 1.0 bleibt klein |
 | E-31 | 31.12.2026 | Lizenz: MIT für den Code, CC BY 4.0 für Modelle, Texturen und Einleger | Geräusche und Schriften behalten ihre eigenen Lizenzen. Alle Hinweise stehen in `licenses.txt`, sie liegt dem Programm und der Webseite bei |
-| E-32 | 31.12.2026 | Grafikstufen mit Auto als Vorgabe, die Webseite arbeitet grundsätzlich mit kleinen Texturen | Schwache Rechner und Handys sollen flüssig bleiben, und die Webseite muss alles erst laden. Das Desktop-Programm enthält nur die großen Texturen und verkleinert sie bei Low selbst |
+| E-32 | 31.12.2026 | Grafikstufen mit Auto als Vorgabe, die Webseite lädt die Kassette mit kleinen Texturen, die Geräte mit vollen | Schwache Rechner und Handys sollen flüssig bleiben, und die Webseite muss alles erst laden. Das Desktop-Programm enthält nur die großen Texturen und verkleinert sie bei Low selbst |
 
 ---
 
@@ -477,3 +478,4 @@ Ohne Geräusch: rote Leuchte, Typenschild, Loslassen von Tasten, Motor.
 | 31.12.2026 | Medientasten (ABS-5), Lizenzen (E-31), Screenshots in der README |
 | 31.12.2026 | Echte Geräusche eingebaut (SND-1, SND-4, Abschnitt 8, F-10), Platzhalter entfernt |
 | 31.12.2026 | Grafikstufen (QUA-9), kleine Texturen (QUA-10), sparsameres Zeichnen (QUA-3), zweite Grundstellung (MOD-8) |
+| 31.12.2026 | Grafikstufen neu abgestuft: Geräte ab Medium mit vollen Texturen, keine Blöcke mehr auf den Oberflächen (QUA-9, QUA-10), Leistungsanzeige (QUA-11) |

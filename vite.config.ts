@@ -1,6 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 
-/** The desktop program loads nothing from the web, so one set of models is enough. It makes them small itself. */
+/** The desktop program loads nothing from the web, so the large cassette is enough. It makes it small itself. */
 const oneSet: Plugin = {
   name: 'one-set-of-models',
   enforce: 'pre',

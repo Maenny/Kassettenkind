@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { room } from './light';
 import type { ButtonId, Device, Facing } from './device';
-import { Pace, QUALITY } from './quality';
+import { Meter } from './meter';
+import { dots, Pace, QUALITY } from './quality';
 import type { Graphics } from '../settings';
 
 export interface ViewOptions {
@@ -55,6 +56,7 @@ export class DeviceView {
   private pause = 0;
   private moved = false;
   private pace: Pace;
+  private meter: Meter;
   /** Something lies in front of the player. The reels need not turn then. */
   private covered = false;
   /** The resting position it is turning to. */
@@ -72,6 +74,7 @@ export class DeviceView {
     this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.pace = new Pace('player', this.renderer, () => { this.polish(this.device); this.resize(); });
+    this.meter = new Meter('player', this.renderer, this.scene, this.pace);
     this.scene.add(device.root);
     device.carry(this.glow);
     this.facing = opts.facing;
@@ -189,7 +192,7 @@ export class DeviceView {
   private resize() {
     const { clientWidth: w, clientHeight: h } = this.canvas;
     if (!w || !h) return;
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, QUALITY[this.pace.level].ratio));
+    this.renderer.setPixelRatio(dots(this.pace.level));
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     // Fit the bounding sphere so that no rotation is ever cut off at the window edge.
@@ -204,6 +207,7 @@ export class DeviceView {
   private tick = (now: number) => {
     this.frame = 0;
     if (!this.lit) return;
+    this.meter.begin(this.last > 0);
     const dt = Math.min(0.05, this.last ? (now - this.last) / 1000 : 0.016);
     if (this.moved && this.last) this.pace.measure(now - this.last);
     this.last = now;
@@ -220,6 +224,7 @@ export class DeviceView {
     this.renderer.render(this.scene, this.camera);
     this.opts.onDrawn?.();
     if (this.maskDirty && !this.drag && !this.goal) this.sendMask();
+    this.meter.end();
     this.moved = busy;
     if (busy) { this.invalidate(); return; }
     if (!this.drag) this.pace.rest();

@@ -100,3 +100,4 @@ html:has(> .web) { color-scheme: dark; overflow: hidden auto; background: var(--
 #help .flag svg { width: 25px; height: 15px; border-radius: 2px; }
 #help .flag:hover, #help .flag[aria-pressed=true] { opacity: 1; }
 #help .flag[aria-pressed=true] svg { outline: 2px solid #f8f1e0; outline-offset: 1px; }
+#stats { position: fixed; z-index: 1000; top: 8px; left: 8px; margin: 0; padding: 8px 10px; font: 11px/1.45 ui-monospace, Consolas, monospace; color: #d8f5c8; background: rgb(0 0 0 / .72); border-radius: 6px; pointer-events: none; }

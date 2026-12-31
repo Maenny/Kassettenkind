@@ -1,7 +1,8 @@
-"""Writes small versions of all models: half the texture size, everything else unchanged.
+"""Writes a small version of the cassette: half the texture size, everything else unchanged.
 
-The website uses them, because it has to load them, and the program on weak computers.
-Run it after building a model:  python models/small.py
+The website uses it, because it has to load it first. The players stay as they are: their textures
+are small files already, and stronger compression turns the fine grain of the plastic into blocks.
+Run it after building the cassette:  python models/small.py
 """
 import io
 import json
@@ -12,7 +13,7 @@ from PIL import Image
 
 SOURCE = Path(__file__).parent.parent / 'src/scene/models'
 SIZE = 1024
-QUALITY = {'color': 86, 'normal': 84, 'orm': 74}
+QUALITY = {'color': 90, 'normal': 90, 'orm': 94}
 
 
 def shrink(data: bytes) -> bytes:
@@ -46,7 +47,7 @@ def shrink(data: bytes) -> bytes:
 
 if __name__ == '__main__':
     (SOURCE / 'small').mkdir(exist_ok=True)
-    for file in sorted(SOURCE.glob('*.glb')):
+    for file in [SOURCE / 'cassette.glb']:
         small = shrink(file.read_bytes())
         (SOURCE / 'small' / file.name).write_bytes(small)
         print(f'{file.stem:12} {file.stat().st_size / 1e6:.2f} MB -> {len(small) / 1e6:.2f} MB')
