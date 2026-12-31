@@ -196,6 +196,7 @@ export function cassetteKit(): Promise<Kit> {
       shells: new Map(),
     };
   });
+  loading.catch(() => { loading = null; }); // the next cassette tries again
   return loading;
 }
 
