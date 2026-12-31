@@ -3,14 +3,37 @@
 Lebendes Arbeitsdokument. Es gilt immer der Stand in dieser Datei.
 
 - **Stand:** 31.12.2026
-- **Phase:** M3, erstes Gerätemodell
-- **Nächster Schritt:** Rückmeldung zur Webseite und zu Version 0.21
+- **Phase:** M4 und M5: Rückmeldungen einarbeiten, restliche Muss-Anforderungen
+- **Nächster Schritt:** Version 0.21 zusammenführen, dann die Punkte aus „Was noch fehlt“
 - **Repository:** https://github.com/Maenny/Kassettenkind
 
 **Status:** `offen` · `in Arbeit` · `fertig` · `später`
 **Priorität:** `M` = muss in Version 1.0 · `S` = soll in 1.0, wenn möglich · `K` = kann, nach 1.0
 
 **Pflege:** IDs bleiben fest und werden nicht neu vergeben. Entfallene Anforderungen werden durchgestrichen statt gelöscht. Jede Änderung an Entscheidungen kommt in Abschnitt 4, jede neue Fassung in Abschnitt 10.
+
+---
+
+## Was noch fehlt
+
+**Muss für 1.0**
+
+- Echte Geräusche für Tasten, Klappe und Kassette (SND-1, SND-4, F-10)
+- Fensterposition merken (FEN-6)
+- Meldung, wenn WebView2 fehlt (DST-3)
+- Liste der nicht lesbaren Dateien (BIB-9)
+- Podcast-Datum für die Sortierung nutzen (HSP-6)
+- Entscheidungen: Lizenz (F-3), weitere Modelle und Farbvarianten (F-12, MOD-7)
+
+**Zu prüfen**
+
+- Klang von CrO₂ (SND-7, SND-8) und nahtlose Übergänge (HSP-9)
+- Flüssigkeit, Last und Ton auf echten Windows-Rechnern, auch mit 1.000 Alben (REG-9, QUA-2 bis QUA-4)
+- Firefox, Safari, Edge und macOS (WEB-3, WEB-4, WEB-11)
+
+**Soll oder kann**
+
+- Medientasten (ABS-5), Tray-Menü ergänzen (FEN-7), Sortierung wählen (REG-8), Hörfortschritt am Bandwickel (HSP-7), leere Hülle der eingelegten Kassette (REG-15), Demo-Kassette (WEB-5), Einschlaf-Funktion (HSP-10), ALAC und WMA (BIB-10)
 
 ---
 
@@ -38,108 +61,108 @@ Ein einfacher Audio-Player für lokale Hörspiele, Podcasts und Musik, dessen Ob
 
 | ID | Anforderung | Prio | Status |
 |---|---|---|---|
-| BIB-1 | Bibliotheksordner auswählen, alle Unterordner werden durchsucht | M | in Arbeit |
-| BIB-2 | Formate: MP3, AAC/M4A, FLAC, OGG, Opus, WAV | M | in Arbeit |
-| BIB-3 | Angaben in dieser Reihenfolge ermitteln: Dateiname → Ordnername → Name des Covers → Metadaten. Namen haben Vorrang, weil Nutzer sie bewusst vergeben. Was fehlt, kommt aus der nächsten Quelle | M | in Arbeit |
-| BIB-4 | Gängige Dateinamen verstehen, z. B. `01 - Titel`, `01 Artist - Titel`, `Artist - Album - 01 - Titel` | M | in Arbeit |
-| BIB-5 | Ein Ordner entspricht normalerweise einem Album, `CD1`/`CD2` werden zusammengefasst. Mehrere Hörspiele in einem Ordner werden anhand von Album-Tags, Folgennummern, Länge und passenden Bildern getrennt, Teile eines Hörspiels bleiben zusammen | M | in Arbeit |
-| BIB-6 | Cover nach Wahrscheinlichkeit zuordnen: übereinstimmende Wörter (seltene zählen mehr, der Serienname kaum), gleiche Folgennummer, kleine Tippfehler erlaubt. Auch Bilder aus übergeordneten Ordnern. Unsichere Treffer kommen erst nach dem Bild in der Audiodatei | M | in Arbeit |
+| BIB-1 | Bibliotheksordner auswählen, alle Unterordner werden durchsucht | M | fertig |
+| BIB-2 | Formate: MP3, AAC/M4A, FLAC, OGG, Opus, WAV | M | fertig |
+| BIB-3 | Angaben in dieser Reihenfolge ermitteln: Dateiname → Ordnername → Name des Covers → Metadaten. Namen haben Vorrang, weil Nutzer sie bewusst vergeben. Was fehlt, kommt aus der nächsten Quelle | M | fertig |
+| BIB-4 | Gängige Dateinamen verstehen, z. B. `01 - Titel`, `01 Artist - Titel`, `Artist - Album - 01 - Titel` | M | fertig |
+| BIB-5 | Ein Ordner entspricht normalerweise einem Album, `CD1`/`CD2` werden zusammengefasst. Mehrere Hörspiele in einem Ordner werden anhand von Album-Tags, Folgennummern, Länge und passenden Bildern getrennt, Teile eines Hörspiels bleiben zusammen | M | fertig |
+| BIB-6 | Cover nach Wahrscheinlichkeit zuordnen: übereinstimmende Wörter (seltene zählen mehr, der Serienname kaum), gleiche Folgennummer, kleine Tippfehler erlaubt. Auch Bilder aus übergeordneten Ordnern. Unsichere Treffer kommen erst nach dem Bild in der Audiodatei | M | fertig |
 | ~~BIB-7~~ | ~~Ersatzmotiv ohne Cover~~ | ersetzt durch REG-17 | |
-| BIB-8 | Ergebnis zwischenspeichern, beim Start nur Änderungen einlesen | S | in Arbeit |
-| BIB-9 | Unlesbare Dateien überspringen und in einer Liste anzeigen, kein Abbruch | M | in Arbeit |
+| BIB-8 | Ergebnis zwischenspeichern, beim Start nur Änderungen einlesen | S | fertig |
+| BIB-9 | Unlesbare Dateien überspringen und in einer Liste anzeigen, kein Abbruch | M | in Arbeit. Überspringen fertig, die Liste fehlt |
 | BIB-10 | ALAC und WMA (brauchen einen Zusatzdecoder) | K | später |
-| BIB-11 | Folgen einer Serie heißen im Programm überall `[Serie] - [Episodennummer] - [Titel]`. Andere Schreibweisen werden umgeformt, Staffeln erscheinen als `S01E02`. Die Nummer hat mindestens zwei Stellen, innerhalb einer Serie gleich viele. Musikalben behalten Künstler und Titel | M | in Arbeit |
-| BIB-12 | Ein Bild mit dem Namen der Serie (`Erdsee.jpg`) oder ein `cover.jpg` im Serienordner gilt für alle Folgen ohne eigenes Bild | M | in Arbeit |
+| BIB-11 | Folgen einer Serie heißen im Programm überall `[Serie] - [Episodennummer] - [Titel]`. Andere Schreibweisen werden umgeformt, Staffeln erscheinen als `S01E02`. Die Nummer hat mindestens zwei Stellen, innerhalb einer Serie gleich viele. Musikalben behalten Künstler und Titel | M | fertig |
+| BIB-12 | Ein Bild mit dem Namen der Serie (`Erdsee.jpg`) oder ein `cover.jpg` im Serienordner gilt für alle Folgen ohne eigenes Bild | M | fertig |
 
 ### ABS – Wiedergabe und Tasten
 
 | ID | Anforderung | Prio | Status |
 |---|---|---|---|
-| ABS-1 | Tasten: Play, Stop, Vorspulen, Zurückspulen, Eject | M | in Arbeit |
-| ABS-2 | Kurz drücken springt einen Track, halten spult | M | in Arbeit |
-| ABS-3 | Lautstärke über ein Rad am Gerät (ziehen oder Mausrad) | M | in Arbeit |
-| ABS-4 | Richtungstaste wechselt zwischen Seite A und B | S | in Arbeit |
-| ABS-5 | Tastatur- und Medientasten | S | in Arbeit |
-| ABS-6 | Letztes Album und letzte Position beim Start wiederherstellen | S | in Arbeit |
-| ABS-7 | EJECT öffnet die Sammlung, die aktuelle Kassette spielt weiter, bis eine neue ausgewählt ist | M | in Arbeit |
-| ABS-8 | Eine neu ausgewählte Kassette startet von selbst, PLAY rastet dabei sichtbar ein | M | in Arbeit |
+| ABS-1 | Tasten: Play, Stop, Vorspulen, Zurückspulen, Eject | M | fertig |
+| ABS-2 | Kurz drücken springt einen Track, halten spult | M | fertig |
+| ABS-3 | Lautstärke über ein Rad am Gerät (ziehen oder Mausrad) | M | fertig |
+| ABS-4 | Richtungstaste wechselt zwischen Seite A und B | S | fertig |
+| ABS-5 | Tastatur- und Medientasten | S | in Arbeit. Tastatur fertig, Medientasten fehlen |
+| ABS-6 | Letztes Album und letzte Position beim Start wiederherstellen | S | fertig |
+| ABS-7 | EJECT öffnet die Sammlung, die aktuelle Kassette spielt weiter, bis eine neue ausgewählt ist | M | fertig |
+| ABS-8 | Eine neu ausgewählte Kassette startet von selbst, PLAY rastet dabei sichtbar ein | M | fertig |
 
 ### HSP – Hörspiele und Podcasts
 
 | ID | Anforderung | Prio | Status |
 |---|---|---|---|
-| HSP-1 | Jede Kassette merkt sich ihre eigene Position. Nach dem Einlegen geht es genau dort weiter | M | in Arbeit |
-| HSP-2 | Lange Einzeldateien von mehreren Stunden starten sofort und bleiben beim Spulen flüssig | M | in Arbeit |
-| HSP-3 | Kapitelmarken aus MP3, M4A/M4B, OGG, OPUS und FLAC lesen. FF und REW springen von Kapitel zu Kapitel, die Namen stehen auf der Lasche und auf der Webseite unter dem Gerät. Eine Datei mit Kapiteln läuft weiter in einem Stück ohne Seitenwechsel | M | in Arbeit |
+| HSP-1 | Jede Kassette merkt sich ihre eigene Position. Nach dem Einlegen geht es genau dort weiter | M | fertig |
+| HSP-2 | Lange Einzeldateien von mehreren Stunden starten sofort und bleiben beim Spulen flüssig | M | fertig |
+| HSP-3 | Kapitelmarken aus MP3, M4A/M4B, OGG, OPUS und FLAC lesen. FF und REW springen von Kapitel zu Kapitel, die Namen stehen auf der Lasche und auf der Webseite unter dem Gerät. Eine Datei mit Kapiteln läuft weiter in einem Stück ohne Seitenwechsel | M | fertig |
 | ~~HSP-4~~ | ~~Einzeldatei in zwei Seiten teilen~~ | entfällt, siehe BND-5 | |
-| HSP-5 | Kurz drücken bei Dateien ohne Kapitel: 30 Sekunden vor oder zurück | M | in Arbeit |
-| HSP-6 | Serien erkennen und nach Folgennummer sortieren (`Folge 012`, `012 - Titel`, Podcast-Datum) | M | in Arbeit |
+| HSP-5 | Kurz drücken bei Dateien ohne Kapitel: 30 Sekunden vor oder zurück | M | fertig |
+| HSP-6 | Serien erkennen und nach Folgennummer sortieren (`Folge 012`, `012 - Titel`, Podcast-Datum) | M | in Arbeit. Folgennummern und Staffeln fertig, Podcast-Datum fehlt |
 | HSP-7 | Am Bandwickel in der Hülle ist zu sehen, wie weit eine Kassette gehört ist | S | offen |
-| HSP-8 | Mehrere Dateien ohne Unterordner: jede lange Datei wird eine eigene Kassette | M | in Arbeit |
-| HSP-9 | Musik: nahtlose Übergänge zwischen Tracks (Live- und Konzeptalben) | M | in Arbeit |
+| HSP-8 | Mehrere Dateien ohne Unterordner: jede lange Datei wird eine eigene Kassette | M | fertig |
+| HSP-9 | Musik: nahtlose Übergänge zwischen Tracks (Live- und Konzeptalben) | M | in Arbeit. Umgesetzt, mit echten Live-Alben noch zu prüfen |
 | HSP-10 | Einschlaf-Funktion: Stopp am Ende der Seite | K | offen |
 
 ### SND – Sounddesign
 
 | ID | Anforderung | Prio | Status |
 |---|---|---|---|
-| SND-1 | Jede Taste hat ein eigenes Geräusch, getrennt für Drücken und Loslassen | M | in Arbeit |
-| SND-2 | Start: Tempo und Tonhöhe laufen hoch. Stop: sie laufen herunter | M | in Arbeit |
-| SND-3 | Beim Spulen ist die Musik beschleunigt zu hören, auch rückwärts | S | in Arbeit |
-| SND-4 | Geräusche für Klappe, Einsetzen, Auswerfen und Richtungswechsel | M | in Arbeit |
-| SND-5 | Bandrauschen und leichte Gleichlaufschwankungen, nur in Stellung CrO₂ (SND-7). Rauschen etwa 65 dB unter Vollaussteuerung, Schwankung etwa 0,05 % wie bei einem guten Tapedeck | S | in Arbeit |
-| SND-6 | Jede Effektgruppe ist einzeln abschaltbar | M | in Arbeit |
-| SND-7 | Schieberegler NORMAL/CrO₂ an der Geräteseite. NORMAL: unbearbeiteter Klang. CrO₂: nostalgischer Retro-Klang mit vollerem Bass, weicheren Höhen, leichter Sättigung und Kompression, etwa gleich laut. Keine Simulation echter Chrombänder | M | in Arbeit |
-| SND-8 | CrO₂ ist auf langes, angenehmes Hören abgestimmt: Bass +2 bis 3 dB um 85 Hz, Höhen bis 15 kHz höchstens 1 dB leiser, Verzerrung unter 0,5 % bei normalem Pegel (vorher bis 19 % bei lauten Stellen), gleich laut wie NORMAL auf 0,5 dB genau | M | in Arbeit |
+| SND-1 | Jede Taste hat ein eigenes Geräusch, getrennt für Drücken und Loslassen | M | in Arbeit. Klingt noch mit gemeinsamen Platzhaltern, echte Geräusche siehe Abschnitt 8 |
+| SND-2 | Start: Tempo und Tonhöhe laufen hoch. Stop: sie laufen herunter | M | fertig |
+| SND-3 | Beim Spulen ist die Musik beschleunigt zu hören, auch rückwärts | S | fertig |
+| SND-4 | Geräusche für Klappe, Einsetzen, Auswerfen und Richtungswechsel | M | in Arbeit. Klappe und Richtungswechsel als Platzhalter, Einsetzen und Herausnehmen fehlen |
+| SND-5 | Bandrauschen und leichte Gleichlaufschwankungen, nur in Stellung CrO₂ (SND-7). Rauschen etwa 65 dB unter Vollaussteuerung, Schwankung etwa 0,05 % wie bei einem guten Tapedeck | S | fertig |
+| SND-6 | Jede Effektgruppe ist einzeln abschaltbar | M | fertig |
+| SND-7 | Schieberegler NORMAL/CrO₂ an der Geräteseite. NORMAL: unbearbeiteter Klang. CrO₂: nostalgischer Retro-Klang mit vollerem Bass, weicheren Höhen, leichter Sättigung und Kompression, etwa gleich laut. Keine Simulation echter Chrombänder | M | in Arbeit. Umgesetzt, Höreindruck steht aus (F-11) |
+| SND-8 | CrO₂ ist auf langes, angenehmes Hören abgestimmt: Bass +2 bis 3 dB um 85 Hz, Höhen bis 15 kHz höchstens 1 dB leiser, Verzerrung unter 0,5 % bei normalem Pegel (vorher bis 19 % bei lauten Stellen), gleich laut wie NORMAL auf 0,5 dB genau | M | in Arbeit. Umgesetzt und gemessen, Höreindruck steht aus (F-11) |
 
 ### BND – Bandlogik
 
 | ID | Anforderung | Prio | Status |
 |---|---|---|---|
-| BND-1 | Das Album wird in Seite A und B geteilt, an der Trackgrenze, die der halben Spielzeit am nächsten liegt. Die Trackreihenfolge bleibt | M | in Arbeit |
-| BND-2 | Am Ende von Seite A: Klack, Laufrichtung dreht, Seite B startet automatisch | M | in Arbeit |
-| BND-3 | Am Ende von Seite B: Band stoppt, die Taste springt heraus | M | in Arbeit |
-| BND-4 | Seitenwechsel ist abschaltbar, dann läuft das Album ohne Pause durch | M | in Arbeit |
-| BND-5 | Alben mit nur einem Track laufen am Stück durch, ohne Seiten und Richtungswechsel | M | in Arbeit |
+| BND-1 | Das Album wird in Seite A und B geteilt, an der Trackgrenze, die der halben Spielzeit am nächsten liegt. Die Trackreihenfolge bleibt | M | fertig |
+| BND-2 | Am Ende von Seite A: Klack, Laufrichtung dreht, Seite B startet automatisch | M | fertig |
+| BND-3 | Am Ende von Seite B: Band stoppt, die Taste springt heraus | M | fertig |
+| BND-4 | Seitenwechsel ist abschaltbar, dann läuft das Album ohne Pause durch | M | fertig |
+| BND-5 | Alben mit nur einem Track laufen am Stück durch, ohne Seiten und Richtungswechsel | M | fertig |
 
 ### MOD – 3D-Modelle
 
 | ID | Anforderung | Prio | Status |
 |---|---|---|---|
-| MOD-1 | Echtes 3D-Modell, per Maus frei drehbar | M | in Arbeit |
-| MOD-2 | Tasten bewegen sich sichtbar und sind direkt am Modell anklickbar | M | in Arbeit |
-| MOD-3 | Kassette ist durchs Fenster sichtbar, die Spulen drehen sich passend zu Tempo und Richtung | M | in Arbeit |
-| MOD-4 | Bandwickel wachsen und schrumpfen passend zur Position | M | in Arbeit |
-| MOD-5 | Animation: Klappe auf, Kassette heraus, neue hinein, Klappe zu | M | in Arbeit |
-| MOD-6 | Acht Gerätemodelle nach den Stimmungsbildern, siehe Tabelle unten | M | in Arbeit |
+| MOD-1 | Echtes 3D-Modell, per Maus frei drehbar | M | fertig |
+| MOD-2 | Tasten bewegen sich sichtbar und sind direkt am Modell anklickbar | M | fertig |
+| MOD-3 | Kassette ist durchs Fenster sichtbar, die Spulen drehen sich passend zu Tempo und Richtung | M | fertig |
+| MOD-4 | Bandwickel wachsen und schrumpfen passend zur Position | M | fertig |
+| MOD-5 | Animation: Klappe auf, Kassette heraus, neue hinein, Klappe zu | M | fertig |
+| MOD-6 | Gerätemodelle nach den Stimmungsbildern, siehe Tabelle unten | M | in Arbeit. Sechs sind fertig. Ob die Modelle 2, 5 und 6 noch kommen, ist offen (F-12) |
 | MOD-7 | Je Modell zunächst eine Farbvariante, weitere sollen später ohne neues Modell möglich sein | M | offen |
-| MOD-8 | Doppelklick dreht das Gerät in die Grundstellung | S | in Arbeit |
-| MOD-9 | Gebrauchte Oberflächen: abgeriebener Lack an den Kanten, Kratzer, leichte Verfärbungen, stumpfe Tasten | M | in Arbeit |
-| MOD-10 | Aufschrift nur „KASSETTENKIND“, je nach Vorlage in Righteous oder einer eigenen Schrift. Bei Beach Banana bestehen die Buchstaben aus spiegelndem Metall. Farbe, Verlauf und Streifen unterscheiden sich je Modell. Keine fremden Marken wie „WALKMAN“ oder „SONY“ | M | in Arbeit |
-| MOD-11 | Pfeil auf dem Gerät zeigt die Laufrichtung (Seite A oder B) | S | in Arbeit |
-| MOD-12 | Tasten sind schlüssig beschriftet, jede Funktion kommt genau einmal vor. Form und Anordnung folgen dem Stimmungsbild und dürfen sich von Modell zu Modell unterscheiden | M | in Arbeit |
-| MOD-13 | Glatte Flächen zeigen keine sichtbaren Netzkanten: flächengewichtete Normalen bei allen Modellen | M | in Arbeit |
-| MOD-14 | Glasklar: rauchig dunkler Kunststoff, die Kassette füllt fast die ganze Breite, keine Schraubpfosten im Blickfeld | M | in Arbeit |
-| MOD-15 | Geräte und Sammlung werden von einer 360°-Aufnahme eines echten Raums beleuchtet, damit Metall und Kunststoff glaubwürdig spiegeln. Auf dem Tisch kommt ein Licht für die Schatten dazu | M | in Arbeit |
-| MOD-16 | Beschriftungen haben Abstand zu Kanten, Fugen und Bedienteilen. Das gilt auch für den Text auf dem Batteriedeckel | M | in Arbeit |
-| MOD-17 | Einlegen ins leere Gerät: Klappe auf, Kassette erscheint und gleitet hinein, Klappe zu, Play-Taste. Die Kassette wird vorher fertig geladen | M | in Arbeit |
-| MOD-18 | Beim Modellwechsel bleibt alles stehen: gleiche Drehung, Kassette liegt schon drin, keine Animation, der Ton läuft weiter | M | in Arbeit |
-| MOD-19 | Jede sichtbar gedrückte Taste löst ihre Funktion aus, auch am Rand und wenn sie unter der Maus wegsinkt. Nur deutliches Wegziehen bricht ab | M | in Arbeit |
-| MOD-20 | Die Antriebspins drehen sich genauso schnell wie das jeweilige Zahnrad der Kassette, die Zähne greifen dabei zwischen die Stege. Bei See-through Elegance drehen sich auch die sichtbaren Zahnräder | M | in Arbeit |
+| MOD-8 | Doppelklick dreht das Gerät in die Grundstellung | S | fertig |
+| MOD-9 | Gebrauchte Oberflächen: abgeriebener Lack an den Kanten, Kratzer, leichte Verfärbungen, stumpfe Tasten | M | fertig |
+| MOD-10 | Aufschrift nur „KASSETTENKIND“, je nach Vorlage in Righteous oder einer eigenen Schrift. Bei Beach Banana bestehen die Buchstaben aus spiegelndem Metall. Farbe, Verlauf und Streifen unterscheiden sich je Modell. Keine fremden Marken wie „WALKMAN“ oder „SONY“ | M | fertig |
+| MOD-11 | Pfeil auf dem Gerät zeigt die Laufrichtung (Seite A oder B) | S | fertig |
+| MOD-12 | Tasten sind schlüssig beschriftet, jede Funktion kommt genau einmal vor. Form und Anordnung folgen dem Stimmungsbild und dürfen sich von Modell zu Modell unterscheiden | M | fertig |
+| MOD-13 | Glatte Flächen zeigen keine sichtbaren Netzkanten: flächengewichtete Normalen bei allen Modellen | M | fertig |
+| MOD-14 | Glasklar: rauchig dunkler Kunststoff, die Kassette füllt fast die ganze Breite, keine Schraubpfosten im Blickfeld | M | fertig |
+| MOD-15 | Geräte und Sammlung werden von einer 360°-Aufnahme eines echten Raums beleuchtet, damit Metall und Kunststoff glaubwürdig spiegeln. Auf dem Tisch kommt ein Licht für die Schatten dazu | M | fertig |
+| MOD-16 | Beschriftungen haben Abstand zu Kanten, Fugen und Bedienteilen. Das gilt auch für den Text auf dem Batteriedeckel | M | fertig |
+| MOD-17 | Einlegen ins leere Gerät: Klappe auf, Kassette erscheint und gleitet hinein, Klappe zu, Play-Taste. Die Kassette wird vorher fertig geladen | M | fertig |
+| MOD-18 | Beim Modellwechsel bleibt alles stehen: gleiche Drehung, Kassette liegt schon drin, keine Animation, der Ton läuft weiter | M | fertig |
+| MOD-19 | Jede sichtbar gedrückte Taste löst ihre Funktion aus, auch am Rand und wenn sie unter der Maus wegsinkt. Nur deutliches Wegziehen bricht ab | M | fertig |
+| MOD-20 | Die Antriebspins drehen sich genauso schnell wie das jeweilige Zahnrad der Kassette, die Zähne greifen dabei zwischen die Stege. Bei See-through Elegance drehen sich auch die sichtbaren Zahnräder | M | fertig |
 
-**Die acht Modelle**
+**Die Modelle**
 
 | Nr. | Arbeitsname | Merkmale | Status |
 |---|---|---|---|
-| 1 | Blau-Silber („Ocean Blue Deluxe“) | Metallicblau mit silberner Oberleiste, kleines Fenster, rot-weiße Streifen, orange Akzenttaste | erste Fassung |
+| 1 | Blau-Silber („Ocean Blue Deluxe“) | Metallicblau mit silberner Oberleiste, kleines Fenster, rot-weiße Streifen, orange Akzenttaste | fertig |
 | 2 | Blau-Schwarz | Blauer Metallrahmen, schwarze genarbte Klappe, schwarze Tasten, gelb-orangefarbenes Logo mit Flügelstreifen | offen |
-| 3 | Neon („Neon Dreams“) | Graphitgraues Gehäuse mit blauen, violetten und orangefarbenen Lichtlinien, dunkles Fenster, eckiger Leuchtschriftzug. Die Linien leuchten heller, solange das Band läuft | erste Fassung |
-| 4 | Glasklar („See-through Elegance“) | Rauchig-transparentes Gehäuse mit grauer Oberseite, Technik sichtbar, Logo mit Chromverlauf | erste Fassung |
+| 3 | Neon („Neon Dreams“) | Graphitgraues Gehäuse mit blauen, violetten und orangefarbenen Lichtlinien, dunkles Fenster, eckiger Leuchtschriftzug. Die Linien leuchten heller, solange das Band läuft | fertig |
+| 4 | Glasklar („See-through Elegance“) | Rauchig-transparentes Gehäuse mit grauer Oberseite, Technik sichtbar, Logo mit Chromverlauf | fertig |
 | 5 | Bordeaux | Weinrot mit cremefarbener Leiste, goldene Tastenplatte, Tasten in Messing und Orange | offen |
 | 6 | Nachtblau | Dunkelblaues Gehäuse, komplett durchsichtige Klappe, silberne Tasten, bunter Streifen quer über die Klappe | offen |
-| 7 | Silber („Silver Bullet Supra“) | Gebürstetes Aluminium mit verchromter Kante und schwarzer Rückseite, blauer Chromschriftzug, Drehknopf und Tasten aus Metall | erste Fassung |
-| 8 | Gelb („Beach Banana“) | Hochformat: gelbes Gehäuse, schwarze Tastenleiste links mit silbernen Tasten, Gürtelclip aus Stahl | erste Fassung |
-| 9 | Weiß („Pearl White Bliss“) | Perlweißes, leicht vergilbtes Gehäuse, Klappe über die ganze Front mit abgeschrägten Rändern, blau-graues Logo mit Schwung, Regler an der rechten Seite | erste Fassung |
+| 7 | Silber („Silver Bullet Supra“) | Gebürstetes Aluminium mit verchromter Kante und schwarzer Rückseite, blauer Chromschriftzug, Drehknopf und Tasten aus Metall | fertig |
+| 8 | Gelb („Beach Banana“) | Hochformat: gelbes Gehäuse, schwarze Tastenleiste links mit silbernen Tasten, Gürtelclip aus Stahl | fertig |
+| 9 | Weiß („Pearl White Bliss“) | Perlweißes, leicht vergilbtes Gehäuse, Klappe über die ganze Front mit abgeschrägten Rändern, blau-graues Logo mit Schwung, Regler an der rechten Seite | fertig |
 
 ### FEN – Desktop-Fenster
 
@@ -147,12 +170,12 @@ Ein einfacher Audio-Player für lokale Hörspiele, Podcasts und Musik, dessen Ob
 |---|---|---|---|
 | FEN-1 | Kein Rahmen, kein Hintergrund, nur das Gerät ist sichtbar | M | fertig |
 | FEN-2 | Klicks neben dem Gerät gehen an den Desktop oder das Programm dahinter | M | fertig |
-| FEN-3 | Verhält sich wie ein normales Fenster und kann überdeckt werden | M | offen |
-| FEN-4 | Option „Immer im Vordergrund“, standardmäßig aus | M | in Arbeit |
+| FEN-3 | Verhält sich wie ein normales Fenster und kann überdeckt werden | M | fertig |
+| FEN-4 | Option „Immer im Vordergrund“, standardmäßig aus | M | fertig |
 | FEN-5 | Verschieben mit der linken Maustaste, Drehen mit der rechten oder mit Strg + linker Maustaste. Das gilt für Geräte und Hüllen, im Programm und auf der Webseite. Auf Touch-Geräten dreht der Finger | M | fertig |
-| FEN-6 | Größe in vier Stufen S, M, L, XL (70, 100, 140, 180 %), die Mitte bleibt an ihrem Platz. Auf der Webseite wächst das Gerät weniger, damit es in jeder Lage ganz zu sehen ist. Offen: Position merken | M | in Arbeit |
-| FEN-7 | Symbol im Infobereich: Anzeigen, Sammlung, Einstellungen, Beenden | S | in Arbeit |
-| FEN-8 | Off-Taste am Gerät beendet das Programm: Band läuft aus, dann schließt es. Löst erst beim Loslassen aus. Auf der Webseite stoppt sie die Wiedergabe und schließt den Mini-Player | M | in Arbeit |
+| FEN-6 | Größe in vier Stufen S, M, L, XL (70, 100, 140, 180 %), die Mitte bleibt an ihrem Platz. Auf der Webseite wächst das Gerät weniger, damit es in jeder Lage ganz zu sehen ist. | M | in Arbeit. Größen fertig, Position merken fehlt |
+| FEN-7 | Symbol im Infobereich: Anzeigen, Sammlung, Einstellungen, Beenden | S | in Arbeit. Always on top und Beenden fertig. Anzeigen, Sammlung und Einstellungen fehlen |
+| FEN-8 | Off-Taste am Gerät beendet das Programm: Band läuft aus, dann schließt es. Löst erst beim Loslassen aus. Auf der Webseite stoppt sie die Wiedergabe | M | fertig |
 
 ### REG – Kassettensammlung in 3D
 
@@ -160,67 +183,67 @@ Die Bibliothek ist eine Sammlung echter 3D-Kassetten, in der man stöbert. Sie i
 
 | ID | Anforderung | Prio | Status |
 |---|---|---|---|
-| REG-1 | Eigenes Fenster mit einer 3D-Szene: Die Kassetten liegen flach in schrägen Reihen auf einer dunklen Fläche, von oben gesehen, mit hartem Licht und Schatten (Stimmungsbild) | M | in Arbeit |
-| REG-2 | Front der Einlegekarte im Format 65 × 102 mm: oben das quadratische Cover, darunter rund 37 mm mit KASSETTENKIND-Logo | M | in Arbeit |
-| REG-3 | Hinter und neben dem Cover liegt ein Farbverlauf: Er beginnt mit der Farbe am Bildrand und endet in einer weiteren Hauptfarbe des Covers | M | in Arbeit |
-| REG-4 | Rücken mit Künstler und Album, sichtbar beim Drehen der Hülle | M | in Arbeit |
-| REG-5 | Mehrere Layoutvarianten, je Album dauerhaft gleich zugeordnet | S | in Arbeit |
-| REG-6 | Das Kassettenetikett passt zur Hülle und zeigt Seite A oder B | S | in Arbeit |
-| REG-7 | Klick holt die Kassette nach vorne, der Rest wird unscharf. Zweiter Klick oder direkter Doppelklick lädt sie ins Gerät: der Deckel schwenkt auf und nimmt Inlay und Kassette mit, dann gleitet die Kassette aus dem Deckel heraus (MOD-5) | M | in Arbeit |
-| REG-8 | Suche sowie Sortierung nach Künstler, Album und Jahr. Die Kassetten ordnen sich in der Szene um | S | in Arbeit |
-| REG-9 | Bleibt auch bei 1.000 Alben flüssig | M | in Arbeit |
-| REG-10 | 3D-Modell der Hülle: durchsichtiger Kunststoff, beweglicher Deckel, Einlegekarte und Kassette als eigene Teile | M | in Arbeit |
-| REG-11 | Die Textur der Einlegekarte (Front, Rücken, Rückseite) wird je Album erzeugt, das Cover ersetzt darin einen festen Bereich | M | in Arbeit |
-| REG-12 | Stöbern: mit der Maus ziehen (mit Schwung), Mausrad zoomt, die Kassette unter der Maus hebt sich leicht an | M | in Arbeit |
-| REG-13 | Die nach vorne geholte Kassette lässt sich mit der rechten Maustaste drehen. Klick daneben oder Esc legt sie zurück | M | in Arbeit |
-| REG-14 | Rückseite der Hülle wie bei echten Kassetten: Die Kassette ist durch den klaren Kunststoff zu sehen, nur die schmale Lasche des Inlays liegt am Rücken an. Darauf stehen Strichcode und Trackliste. Bei gescannten Einlegern wird deren Lasche verwendet | M | in Arbeit |
+| REG-1 | Eigenes Fenster mit einer 3D-Szene: Die Kassetten liegen flach in schrägen Reihen auf einer dunklen Fläche, von oben gesehen, mit hartem Licht und Schatten (Stimmungsbild) | M | fertig |
+| REG-2 | Front der Einlegekarte im Format 65 × 102 mm: oben das quadratische Cover, darunter rund 37 mm mit KASSETTENKIND-Logo | M | fertig |
+| ~~REG-3~~ | ~~Hinter und neben dem Cover liegt ein Farbverlauf: Er beginnt mit der Farbe am Bildrand und endet in einer weiteren Hauptfarbe des Covers~~ | ersetzt durch REG-27 | |
+| REG-4 | Rücken mit Künstler und Album, sichtbar beim Drehen der Hülle | M | fertig |
+| ~~REG-5~~ | ~~Mehrere Layoutvarianten, je Album dauerhaft gleich zugeordnet~~ | ersetzt durch REG-28 | |
+| REG-6 | Das Kassettenetikett passt zur Hülle und zeigt Seite A oder B | S | fertig |
+| REG-7 | Klick holt die Kassette nach vorne, der Rest wird unscharf. Zweiter Klick oder direkter Doppelklick lädt sie ins Gerät: der Deckel schwenkt auf und nimmt Inlay und Kassette mit, dann gleitet die Kassette aus dem Deckel heraus (MOD-5) | M | fertig |
+| REG-8 | Suche sowie Sortierung nach Künstler, Album und Jahr. Die Kassetten ordnen sich in der Szene um | S | in Arbeit. Suche und feste Sortierung nach Serie, Künstler, Nummer und Titel fertig. Eine Auswahl der Sortierung und das Jahr fehlen |
+| REG-9 | Bleibt auch bei 1.000 Alben flüssig | M | in Arbeit. Nur sichtbare Kassetten werden gezeichnet. Mit 1.000 Alben noch zu messen |
+| REG-10 | 3D-Modell der Hülle: durchsichtiger Kunststoff, beweglicher Deckel, Einlegekarte und Kassette als eigene Teile | M | fertig |
+| REG-11 | Die Textur der Einlegekarte (Front, Rücken, Rückseite) wird je Album erzeugt, das Cover ersetzt darin einen festen Bereich | M | fertig |
+| REG-12 | Stöbern: mit der Maus ziehen (mit Schwung), Mausrad zoomt, die Kassette unter der Maus hebt sich leicht an | M | fertig |
+| REG-13 | Die nach vorne geholte Kassette lässt sich mit der rechten Maustaste drehen. Klick daneben oder Esc legt sie zurück | M | fertig |
+| REG-14 | Rückseite der Hülle wie bei echten Kassetten: Die Kassette ist durch den klaren Kunststoff zu sehen, nur die schmale Lasche des Inlays liegt am Rücken an. Darauf stehen Strichcode und Trackliste. Bei gescannten Einlegern wird deren Lasche verwendet | M | fertig |
 | REG-15 | Die gerade eingelegte Kassette fehlt in ihrer Hülle, nach dem Auswerfen kehrt sie zurück | S | offen |
-| REG-16 | Das Kassettenetikett ist wie mit Filzstift zweizeilig beschrieben: oben die Serie (bei Musik der Künstler), darunter der Titel. Lange Titel werden kleiner, ab mehr als 50 Zeichen mit „…“ gekürzt. Die Folgennummer steht nur dort, wenn der Titel fehlt. Umlaute und ß funktionieren | M | in Arbeit |
-| REG-17 | Kassetten mit gefundenem Cover haben eine Hülle, Kassetten ohne Cover liegen ohne Hülle auf dem Tisch, mit handschriftlichem Etikett | M | in Arbeit |
-| REG-18 | Scans echter Kassettencover erkennen (nur Front, Front mit Rücken, ganzer Einleger) und die Hülle komplett damit bedecken, ohne Logo. Gibt es mehrere Bilder, hat das echte Kassettencover Vorrang | M | in Arbeit |
-| REG-19 | Erscheint die Sammlung zum ersten Mal, fallen die Kassetten nacheinander von oben herein, der Reihe nach und schon in dem Muster, in dem sie auf dem Tisch liegen | S | in Arbeit |
-| REG-20 | Kassette, Hülle und gefalteter Einleger sind Blender-Modelle. Dieselbe Kassette mit derselben Farbe und demselben Etikett liegt auf dem Tisch und im Gerät. Gehäuse siehe REG-21 | M | in Arbeit |
-| REG-21 | Rund 80 % der Kassetten haben ein schwarzes Gehäuse mit Waffel- oder Narbenstruktur. Rund 20 % sind aus rauchigem, durchsichtigem Kunststoff mit leuchtenden Kanten wie die Hüllen: Bandwickel, Rollen und Bandweg sind zu sehen. Waffelmuster nur im dickeren Bereich mit den Löchern | M | in Arbeit |
-| REG-22 | Etiketten im Stil der Achtziger mit Streifen und Farbflächen in sechs Aufteilungen. Die Druckfarben stammen aus dem Cover, ohne Cover aus festen Farbreihen. Durchscheinende Kassetten tragen nur einen schmalen Streifen | M | in Arbeit |
-| REG-23 | Fünf Farbknöpfe unten links ändern die Farbe des Tisches: Nachtblau, Pflaume, Grün, Graphit, Ocker. Die Wahl bleibt gespeichert | M | in Arbeit |
-| REG-24 | Leichte Vignette über der Szene, nicht über der Bedienoberfläche | S | in Arbeit |
-| REG-25 | Suchfeld mit dem Text „Search [X] cassettes“, keine weitere Anzeige daneben. Kein eigener Schließen-Knopf im Programm; nur die Webseite hat „Back to the player“ | M | in Arbeit |
-| REG-26 | Die Hülle sieht aus wie klares Polystyrol: Flächen fast unsichtbar, Kanten leuchten, je flacher der Blick, desto stärker die Spiegelung (Fresnel). Die Lampen des Raums stehen seitlich, sodass sie nicht auf den Covern liegen | S | in Arbeit |
-| REG-27 | Fünf gezeichnete Inlay-Layouts mit Fenster für das Cover. Die Farben bleiben, wie sie gezeichnet sind. Das Programm schreibt Titel und Künstler auf den Rücken und die Trackliste auf die Lasche | M | in Arbeit |
-| REG-28 | Das Layout wird zufällig verteilt und bleibt bei jedem Start gleich. Alle Ausgaben einer Serie bekommen dasselbe. Eine Serie wird am Künstler oder am Namen vor der Folgennummer erkannt | M | in Arbeit |
-| REG-29 | Das Cover sitzt auf der Front mit gleichem Rand links und rechts, zum Papier und zur Hülle. Das Papier liegt dicht an den Innenwänden der Hülle | M | in Arbeit |
-| REG-30 | In der Einzelansicht haben Kassetten mit und ohne Hülle denselben Maßstab | M | in Arbeit |
-| REG-31 | Beim Laden dreht sich eine stilisierte Kassette, darunter „loading your library ...“. Sie bleibt, bis die erste Kassette fällt | M | in Arbeit |
-| REG-32 | Die Sammlung öffnet sofort: Ihr Fenster entsteht einmal unsichtbar nach dem Programmstart, Schließen blendet es nur aus. Fertige Einleger und Etikettenfarben werden in einer Datenbank (IndexedDB) gespeichert und nur neu gemacht, wenn sich Dateien, Titel oder die Programmversion ändern | M | in Arbeit |
-| REG-33 | Der farbige Untergrund zeigt feine Kratzer, abgenutzte Stellen und leichte Flecken, in jeder Farbe und ohne sichtbare Wiederholung | S | in Arbeit |
-| REG-34 | Das Magnetband läuft vom linken Wickel um beide Rollen zum rechten Wickel und folgt deren Größe. In den Öffnungen ist nur Band zu sehen, nie eine weiße Rolle | M | in Arbeit |
-| REG-35 | Kassetten lassen sich im Raster verschieben: auf eine andere (beide tauschen) oder auf einen leeren Platz. Die Anordnung wird gespeichert, neue Kassetten kommen ans Ende. Die Ansicht bewegt sich nur beim Ziehen zwischen den Kassetten, auf Touchscreens hebt kurzes Halten eine Kassette an. Während einer Suche liegt das Ergebnis zusammen, danach gilt wieder die eigene Anordnung | M | in Arbeit |
-| REG-36 | Knopf mit zwei Pfeilen im Kreis oben rechts, Tooltip „update library“: liest den Ordner neu ein, nimmt Neues auf, entfernt Fehlendes und meldet kurz das Ergebnis | M | in Arbeit |
+| REG-16 | Das Kassettenetikett ist wie mit Filzstift zweizeilig beschrieben: oben die Serie (bei Musik der Künstler), darunter der Titel. Lange Titel werden kleiner, ab mehr als 50 Zeichen mit „…“ gekürzt. Die Folgennummer steht nur dort, wenn der Titel fehlt. Umlaute und ß funktionieren | M | fertig |
+| REG-17 | Kassetten mit gefundenem Cover haben eine Hülle, Kassetten ohne Cover liegen ohne Hülle auf dem Tisch, mit handschriftlichem Etikett | M | fertig |
+| REG-18 | Scans echter Kassettencover erkennen (nur Front, Front mit Rücken, ganzer Einleger) und die Hülle komplett damit bedecken, ohne Logo. Gibt es mehrere Bilder, hat das echte Kassettencover Vorrang | M | fertig |
+| REG-19 | Erscheint die Sammlung zum ersten Mal, fallen die Kassetten nacheinander von oben herein, der Reihe nach und schon in dem Muster, in dem sie auf dem Tisch liegen | S | fertig |
+| REG-20 | Kassette, Hülle und gefalteter Einleger sind Blender-Modelle. Dieselbe Kassette mit derselben Farbe und demselben Etikett liegt auf dem Tisch und im Gerät. Gehäuse siehe REG-21 | M | fertig |
+| REG-21 | Rund 80 % der Kassetten haben ein schwarzes Gehäuse mit Waffel- oder Narbenstruktur. Rund 20 % sind aus rauchigem, durchsichtigem Kunststoff mit leuchtenden Kanten wie die Hüllen: Bandwickel, Rollen und Bandweg sind zu sehen. Waffelmuster nur im dickeren Bereich mit den Löchern | M | fertig |
+| REG-22 | Etiketten im Stil der Achtziger mit Streifen und Farbflächen in sechs Aufteilungen. Die Druckfarben stammen aus dem Cover, ohne Cover aus festen Farbreihen. Durchscheinende Kassetten tragen nur einen schmalen Streifen | M | fertig |
+| REG-23 | Fünf Farbknöpfe unten links ändern die Farbe des Tisches: Nachtblau, Pflaume, Grün, Graphit, Ocker. Die Wahl bleibt gespeichert | M | fertig |
+| REG-24 | Leichte Vignette über der Szene, nicht über der Bedienoberfläche | S | fertig |
+| REG-25 | Suchfeld mit dem Text „Search [X] cassettes“, keine weitere Anzeige daneben. Kein eigener Schließen-Knopf im Programm; nur die Webseite hat „Back to the player“ | M | fertig |
+| REG-26 | Die Hülle sieht aus wie klares Polystyrol: Flächen fast unsichtbar, Kanten leuchten, je flacher der Blick, desto stärker die Spiegelung (Fresnel). Die Lampen des Raums stehen seitlich, sodass sie nicht auf den Covern liegen | S | fertig |
+| REG-27 | Fünf gezeichnete Inlay-Layouts mit Fenster für das Cover. Die Farben bleiben, wie sie gezeichnet sind. Das Programm schreibt Titel und Künstler auf den Rücken und die Trackliste auf die Lasche | M | fertig |
+| REG-28 | Das Layout wird zufällig verteilt und bleibt bei jedem Start gleich. Alle Ausgaben einer Serie bekommen dasselbe. Eine Serie wird am Künstler oder am Namen vor der Folgennummer erkannt | M | fertig |
+| REG-29 | Das Cover sitzt auf der Front mit gleichem Rand links und rechts, zum Papier und zur Hülle. Das Papier liegt dicht an den Innenwänden der Hülle | M | fertig |
+| REG-30 | In der Einzelansicht haben Kassetten mit und ohne Hülle denselben Maßstab | M | fertig |
+| REG-31 | Beim Laden dreht sich eine stilisierte Kassette, darunter „loading your library ...“. Sie bleibt, bis die erste Kassette fällt | M | fertig |
+| REG-32 | Die Sammlung öffnet sofort: Ihr Fenster entsteht einmal unsichtbar nach dem Programmstart, Schließen blendet es nur aus. Fertige Einleger und Etikettenfarben werden in einer Datenbank (IndexedDB) gespeichert und nur neu gemacht, wenn sich Dateien, Titel oder die Programmversion ändern | M | fertig |
+| REG-33 | Der farbige Untergrund zeigt feine Kratzer, abgenutzte Stellen und leichte Flecken, in jeder Farbe und ohne sichtbare Wiederholung | S | fertig |
+| REG-34 | Das Magnetband läuft vom linken Wickel um beide Rollen zum rechten Wickel und folgt deren Größe. In den Öffnungen ist nur Band zu sehen, nie eine weiße Rolle | M | fertig |
+| REG-35 | Kassetten lassen sich im Raster verschieben: auf eine andere (beide tauschen) oder auf einen leeren Platz. Die Anordnung wird gespeichert, neue Kassetten kommen ans Ende. Die Ansicht bewegt sich nur beim Ziehen zwischen den Kassetten, auf Touchscreens hebt kurzes Halten eine Kassette an. Während einer Suche liegt das Ergebnis zusammen, danach gilt wieder die eigene Anordnung | M | fertig |
+| REG-36 | Knopf mit zwei Pfeilen im Kreis oben rechts, Tooltip „update library“: liest den Ordner neu ein, nimmt Neues auf, entfernt Fehlendes und meldet kurz das Ergebnis | M | fertig |
 
 ### EIN – Einstellungen
 
 | ID | Anforderung | Prio | Status |
 |---|---|---|---|
-| EIN-1 | Bibliotheksordner wählen und neu einlesen | M | in Arbeit |
-| EIN-2 | Schalter für die Effekte aus SND und BND | M | in Arbeit |
-| EIN-3 | Gerätemodell in den Einstellungen wählen, der Wechsel geschieht im laufenden Betrieb. Größe und Vordergrund-Option folgen | M | in Arbeit |
-| EIN-4 | Alle Texte für Endnutzer auf Englisch (Programm, Webseite, README), die Hilfe zusätzlich auf Deutsch. Dieses Dokument bleibt deutsch | M | in Arbeit |
-| EIN-5 | Einstellungen öffnen sich über die rote Batterie-LED am Gerät. Ihr Platz hängt vom Modell ab. Ist die Maus darüber, leuchtet sie und beleuchtet mit einem echten Licht das Gehäuse | M | in Arbeit |
-| EIN-6 | Rechtsklick auf das Gerät ohne Ziehen öffnet ein Menü: oben eine Reihe mit S, M, L, XL, darunter die sechs Geräte Ocean Blue Deluxe, See-through Elegance, Neon Dreams, Silver Bullet Supra, Beach Banana, Pearl White Bliss | M | in Arbeit |
-| EIN-7 | „Always on top“ in den Einstellungen und im Tray-Menü, wird gespeichert (nur Programm) | M | in Arbeit |
-| EIN-8 | Die Einstellungen sind klein und durchscheinend, das Gerät bleibt dahinter sichtbar | M | in Arbeit |
-| EIN-9 | Ein Klick auf das Schild an der Rückseite öffnet die Hilfe: Einleitung, Anleitung, Umgang mit Covern und Benennung von Dateien. Zwei Flaggen wechseln zwischen Englisch und Deutsch, die Wahl wird gemerkt. Vorauswahl siehe WEB-17. Jede Empfehlung zur Benennung ist durch einen Test abgesichert. Auch über „?“ in den Einstellungen erreichbar | M | in Arbeit |
+| EIN-1 | Bibliotheksordner wählen und neu einlesen | M | fertig |
+| EIN-2 | Schalter für die Effekte aus SND und BND | M | fertig |
+| EIN-3 | Gerätemodell in den Einstellungen wählen, der Wechsel geschieht im laufenden Betrieb. | M | fertig |
+| EIN-4 | Alle Texte für Endnutzer auf Englisch (Programm, Webseite, README), die Hilfe zusätzlich auf Deutsch. Dieses Dokument bleibt deutsch | M | fertig |
+| EIN-5 | Einstellungen öffnen sich über die rote Batterie-LED am Gerät. Ihr Platz hängt vom Modell ab. Ist die Maus darüber, leuchtet sie und beleuchtet mit einem echten Licht das Gehäuse | M | fertig |
+| EIN-6 | Rechtsklick auf das Gerät ohne Ziehen öffnet ein Menü: oben eine Reihe mit S, M, L, XL, darunter die sechs Geräte Ocean Blue Deluxe, See-through Elegance, Neon Dreams, Silver Bullet Supra, Beach Banana, Pearl White Bliss | M | fertig |
+| EIN-7 | „Always on top“ in den Einstellungen und im Tray-Menü, wird gespeichert (nur Programm) | M | fertig |
+| EIN-8 | Die Einstellungen sind klein und durchscheinend, das Gerät bleibt dahinter sichtbar | M | fertig |
+| EIN-9 | Ein Klick auf das Schild an der Rückseite öffnet die Hilfe: Einleitung, Anleitung, Umgang mit Covern und Benennung von Dateien. Zwei Flaggen wechseln zwischen Englisch und Deutsch, die Wahl wird gemerkt. Vorauswahl siehe WEB-17. Jede Empfehlung zur Benennung ist durch einen Test abgesichert. Auch über „?“ in den Einstellungen erreichbar | M | fertig |
 
 ### DST – Auslieferung
 
 | ID | Anforderung | Prio | Status |
 |---|---|---|---|
-| DST-1 | Portabel: eine einzelne `.exe`, kein Installer, keine Administratorrechte | M | in Arbeit |
-| DST-2 | Einstellungen, Hörpositionen und Zwischenspeicher liegen in `Kassettenkind-Data` neben dem Programm. Ist der Ordner schreibgeschützt, wird der Standardordner des Benutzers verwendet | M | in Arbeit |
+| DST-1 | Portabel: eine einzelne `.exe`, kein Installer, keine Administratorrechte | M | fertig |
+| DST-2 | Einstellungen, Hörpositionen und Zwischenspeicher liegen in `Kassettenkind-Data` neben dem Programm. Ist der Ordner schreibgeschützt, wird der Standardordner des Benutzers verwendet | M | fertig |
 | DST-3 | Fehlt WebView2 (ältere Windows-10-Systeme), erscheint eine verständliche Meldung mit Download-Link | M | offen |
-| DST-4 | Webseite geht erst mit der Beta online | M | offen |
-| DST-5 | Fortlaufende Version: Jeder Build zählt hinter dem Punkt eins weiter (0.1, 0.2 … 0.9, 0.10). Eine neue Hauptversion wie 1.0 gibt es nur auf ausdrückliche Ansage | M | in Arbeit |
-| DST-6 | Die Version steht als Seriennummer auf der Rückseite jedes Gerätemodells und in den Dateinamen der Builds | M | in Arbeit |
+| ~~DST-4~~ | ~~Webseite geht erst mit der Beta online~~ | ersetzt durch WEB-14, siehe E-26 | |
+| DST-5 | Fortlaufende Version: Jeder Build zählt hinter dem Punkt eins weiter (0.1, 0.2 … 0.9, 0.10). Eine neue Hauptversion wie 1.0 gibt es nur auf ausdrückliche Ansage | M | fertig |
+| DST-6 | Die Version steht als Seriennummer auf der Rückseite jedes Gerätemodells und in den Dateinamen der Builds | M | fertig |
 
 ### WEB – Webseite
 
@@ -228,26 +251,26 @@ Fester Bestandteil des Projekts, für alle, die nichts installieren wollen oder 
 
 | ID | Anforderung | Prio | Status |
 |---|---|---|---|
-| WEB-1 | Gleicher Funktionskern wie das Programm. Das Gerät steht mittig auf der Seite, darunter der Einleitungstext aus der Hilfe | M | in Arbeit |
-| WEB-2 | Musik bleibt lokal im Browser, nichts wird hochgeladen | M | in Arbeit |
-| WEB-3 | Die Sammlung wird gemerkt und liegt beim nächsten Besuch sofort auf dem Tisch. Chrome und Edge: Beim Einlegen genügt eine Bestätigung, oder keine, wenn der Zugriff dauerhaft erlaubt wurde | M | in Arbeit |
-| WEB-4 | Firefox und Safari: Die Sammlung wird ebenso gemerkt, beim Einlegen muss der Ordner einmal je Besuch neu gewählt werden | M | in Arbeit |
+| WEB-1 | Gleicher Funktionskern wie das Programm. Das Gerät steht mittig auf der Seite, darunter der Einleitungstext aus der Hilfe | M | fertig |
+| WEB-2 | Musik bleibt lokal im Browser, nichts wird hochgeladen | M | fertig |
+| WEB-3 | Die Sammlung wird gemerkt und liegt beim nächsten Besuch sofort auf dem Tisch. Chrome und Edge: Beim Einlegen genügt eine Bestätigung, oder keine, wenn der Zugriff dauerhaft erlaubt wurde | M | in Arbeit. Umgesetzt, die Rückfrage von Chrome und Edge ist noch zu prüfen |
+| WEB-4 | Firefox und Safari: Die Sammlung wird ebenso gemerkt, beim Einlegen muss der Ordner einmal je Besuch neu gewählt werden | M | in Arbeit. Umgesetzt, in Firefox und Safari noch zu prüfen |
 | WEB-5 | Demo-Kassette mit frei lizenzierter Musik zum Ausprobieren | S | offen |
 | ~~WEB-6~~ | ~~Mini-Player: Eine Taste löst das Gerät aus der Seite und öffnet es in einem kleinen, schwebenden Fenster (Document Picture-in-Picture; Chrome/Edge ab 116, Firefox ab 151)~~ | entfällt, siehe E-27 | |
 | ~~WEB-7~~ | ~~Im Mini-Player sind Drehen, alle Tasten und Animationen nutzbar. Der Ton läuft beim Wechsel ohne Unterbrechung weiter~~ | entfällt, siehe E-27 | |
 | ~~WEB-8~~ | ~~Safari: Ersatz über ein normales kleines Browserfenster, das nicht im Vordergrund bleibt~~ | entfällt, siehe E-27 | |
 | ~~WEB-9~~ | ~~Beim Schließen des Mini-Players kehrt das Gerät auf die Seite zurück~~ | entfällt, siehe E-27 | |
 | ~~WEB-10~~ | ~~Hintergrund des Mini-Players: Farbe oder Material passend zum Gerät, da Browserfenster nicht durchsichtig sein können~~ | entfällt, siehe E-27 | |
-| WEB-11 | Funktioniert unter Windows, macOS und Linux in aktuellen Desktop-Browsern | M | offen |
-| WEB-12 | Sammlung und Gerät teilen sich eine Szene, die Kassette fliegt sichtbar von der Hülle ins Gerät | S | offen |
-| WEB-13 | EJECT öffnet die Sammlung als Modal über der Seite, mit derselben Bedienung wie im Programm. „Back to the player“, Esc oder ein Klick daneben schließt sie | M | in Arbeit |
-| WEB-14 | Vorschau auf GitHub Pages: https://maenny.github.io/Kassettenkind/. Sie wird bei jedem Zusammenführen in `main` neu veröffentlicht | M | in Arbeit |
-| WEB-15 | Ist keine Sammlung geladen, zeigt ein handgezeichneter Pfeil mit „Start here!“ auf EJECT, bei jedem Gerät an der richtigen Stelle. Er folgt beim Drehen und lässt sich anklicken | M | in Arbeit |
-| WEB-16 | Jedes Gerät hat eigene Hintergrundfarben (Mitte, Rand): Ocean Blue Deluxe #d9f4fd/#335167, See-through Elegance #20dfba/#2d3e41, Neon Dreams #514077/#0d0814, Silver Bullet Supra #718fa7/#2b4c61, Beach Banana #292929/#000000, Pearl White Bliss #fb6ad0/#7f1099. Der Wechsel ist weich | M | in Arbeit |
-| WEB-17 | Einleitung und Hilfe erscheinen auf Deutsch, wenn Deutsch die erste Sprache des Browsers ist oder die Zeitzone in Deutschland liegt. Die Wahl über die Flaggen hat Vorrang | M | in Arbeit |
-| WEB-18 | Download-Knopf oben rechts mit dem Hinweis „You can download Kassettenkind as a portable App for Windows!“ und der Größe der Datei. Er lädt ohne Anmeldung das neueste zusammengeführte Windows-Programm als ZIP. Auf schmalen Bildschirmen ausgeblendet | M | in Arbeit |
-| WEB-19 | Erklärende und begleitende Texte auf der Webseite und im Programm in Quattrocento (OFL). Knöpfe, Menü und Suchfeld behalten die Systemschrift | M | in Arbeit |
-| WEB-20 | Die Zeile unter dem Gerät zeigt Titel und „Zeit / Gesamtdauer“. Bei Alben zählen beide Werte über alle Titel und Seiten | M | in Arbeit |
+| WEB-11 | Funktioniert unter Windows, macOS und Linux in aktuellen Desktop-Browsern | M | in Arbeit. Chrome unter Linux geprüft, die übrigen Kombinationen stehen aus |
+| ~~WEB-12~~ | ~~Sammlung und Gerät teilen sich eine Szene, die Kassette fliegt sichtbar von der Hülle ins Gerät~~ | entfällt, siehe E-27 | |
+| WEB-13 | EJECT öffnet die Sammlung als Modal über der Seite, mit derselben Bedienung wie im Programm. „Back to the player“, Esc oder ein Klick daneben schließt sie | M | fertig |
+| WEB-14 | Vorschau auf GitHub Pages: https://maenny.github.io/Kassettenkind/. Sie wird bei jedem Zusammenführen in `main` neu veröffentlicht | M | fertig |
+| WEB-15 | Ist keine Sammlung geladen, zeigt ein handgezeichneter Pfeil mit „Start here!“ auf EJECT, bei jedem Gerät an der richtigen Stelle. Er folgt beim Drehen und lässt sich anklicken | M | fertig |
+| WEB-16 | Jedes Gerät hat eigene Hintergrundfarben (Mitte, Rand): Ocean Blue Deluxe #d9f4fd/#335167, See-through Elegance #20dfba/#2d3e41, Neon Dreams #514077/#0d0814, Silver Bullet Supra #718fa7/#2b4c61, Beach Banana #292929/#000000, Pearl White Bliss #fb6ad0/#7f1099. Der Wechsel ist weich | M | fertig |
+| WEB-17 | Einleitung und Hilfe erscheinen auf Deutsch, wenn Deutsch die erste Sprache des Browsers ist oder die Zeitzone in Deutschland liegt. Die Wahl über die Flaggen hat Vorrang | M | fertig |
+| WEB-18 | Download-Knopf oben rechts mit dem Hinweis „You can download Kassettenkind as a portable App for Windows!“ und der Größe der Datei. Er lädt ohne Anmeldung das neueste zusammengeführte Windows-Programm als ZIP. Auf schmalen Bildschirmen ausgeblendet | M | in Arbeit. Knopf fertig, ZIP und Größe gehen mit Version 0.21 online |
+| WEB-19 | Erklärende und begleitende Texte auf der Webseite und im Programm in Quattrocento (OFL). Knöpfe, Menü und Suchfeld behalten die Systemschrift | M | fertig |
+| WEB-20 | Die Zeile unter dem Gerät zeigt Titel und „Zeit / Gesamtdauer“. Bei Alben zählen beide Werte über alle Titel und Seiten | M | fertig |
 
 ### QUA – Qualität
 
@@ -255,14 +278,14 @@ Zielwerte sind Vorschläge und werden in M1 bis M3 überprüft.
 
 | ID | Anforderung | Prio | Status |
 |---|---|---|---|
-| QUA-1 | Programm unter 30 MB | M | offen |
-| QUA-2 | 60 Bilder/s beim Drehen auf üblicher integrierter Grafik | M | offen |
-| QUA-3 | Im Stillstand kaum Last: nur zeichnen, wenn sich etwas bewegt | M | offen |
-| QUA-4 | Keine Aussetzer im Ton, auch nicht bei Animationen | M | offen |
-| QUA-5 | Musikdateien werden niemals verändert | M | in Arbeit |
-| QUA-6 | Das Gerät erscheint erst, wenn Licht und Texturen geladen sind, nie schwarz | M | in Arbeit |
-| QUA-7 | Die Kassetten fallen erst, wenn alle sichtbaren fertig sind. Beim Schieben entsteht höchstens eine Kassette pro Bild | M | in Arbeit |
-| QUA-8 | Beim Zurücklegen bleibt dasselbe Modell auf dem Tisch, nur der Druck wechselt | M | in Arbeit |
+| QUA-1 | Programm unter 30 MB (0.21: rund 12,5 MB als ZIP) | M | fertig |
+| QUA-2 | 60 Bilder/s beim Drehen auf üblicher integrierter Grafik | M | offen. Noch zu messen |
+| QUA-3 | Im Stillstand kaum Last: nur zeichnen, wenn sich etwas bewegt | M | in Arbeit. Es wird nur bei Bewegung gezeichnet, die Last ist noch zu messen |
+| QUA-4 | Keine Aussetzer im Ton, auch nicht bei Animationen | M | in Arbeit. Der Ton läuft in einem eigenen AudioWorklet, ein Dauertest steht aus |
+| QUA-5 | Musikdateien werden niemals verändert | M | fertig |
+| QUA-6 | Das Gerät erscheint erst, wenn Licht und Texturen geladen sind, nie schwarz | M | fertig |
+| QUA-7 | Die Kassetten fallen erst, wenn alle sichtbaren fertig sind. Beim Schieben entsteht höchstens eine Kassette pro Bild | M | fertig |
+| QUA-8 | Beim Zurücklegen bleibt dasselbe Modell auf dem Tisch, nur der Druck wechselt | M | fertig |
 
 ---
 
@@ -275,24 +298,27 @@ Zielwerte sind Vorschläge und werden in M1 bis M3 überprüft.
 | Audiodateien | `mediabunny` (MPL-2.0): liest Metadaten und dekodiert stückweise, auch bei mehrstündigen Dateien |
 | Desktop-Hülle | Tauri 2 (Rust, nutzt WebView2 von Windows) |
 | 3D-Modelle | Blender per Python-Skript → GLB |
-| Build | GitHub Actions: portables Windows-Programm, Webseite (GitHub Pages, bis zur Beta nur von Hand) |
+| Build | GitHub Actions: portables Windows-Programm bei jedem Pull Request, Webseite auf GitHub Pages bei jedem Zusammenführen in `main` |
 
 **Regel für die Architektur:** Kern und Oberfläche rufen nie direkt Tauri auf. Alles Plattformabhängige (Dateien, Fenster, Einstellungen) läuft über eine kleine Schnittstelle mit je einer Umsetzung für Desktop und Web. So bleiben Linux und ein Wechsel der Hülle möglich.
 
-**Geplante Struktur**
+**Struktur**
 
 ```
 kassettenkind/
 ├─ ANFORDERUNGEN.md
 ├─ src/
-│  ├─ core/        Bibliothek, Bandlogik, Wiedergabe
-│  ├─ audio/       AudioWorklet, Effekte
-│  ├─ scene/       three.js: Gerät, Sammlung, Animationen
-│  ├─ ui/          Suche, Einstellungen
-│  └─ platform/    Schnittstelle, tauri/, web/
+│  ├─ library/     Dateien erkennen, benennen, Cover zuordnen
+│  ├─ player/      Wiedergabe und Bandlogik
+│  ├─ audio/       AudioWorklet, Klang, Kapitelmarken
+│  ├─ scene/       three.js: Gerät, Kassetten, Licht
+│  ├─ tapes/       Sammlung, Einleger, Etiketten
+│  ├─ ui/          Einstellungen, Hilfe, Menü
+│  ├─ platform/    Unterschiede zwischen Programm und Webseite
+│  └─ fonts/
 ├─ src-tauri/      Fenster, Dateizugriff (Rust)
-├─ models/         Blender-Skripte und GLB-Dateien
-├─ assets/sounds/  Aufnahmen
+├─ models/         Blender-Skripte
+├─ scripts/        Versionsnummer
 └─ .github/workflows/
 ```
 
@@ -311,14 +337,14 @@ kassettenkind/
 | E-7 | 29.12.2026 | Eigene Gerätedesigns, die Marke „Walkman“ wird nicht verwendet | Marke und Designs von Sony |
 | E-8 | 29.12.2026 | Die Bibliothek besteht aus 3D-Kassetten, das Cover ersetzt einen Teil der Textur | Soll sich anfühlen wie das Stöbern in der eigenen Sammlung |
 | E-9 | 29.12.2026 | Die Webseite ist fester Bestandteil, deshalb three.js statt Godot | Musikformate, Ton und Dateizugriff sind im Browser direkt nutzbar. Godot bräuchte eine Erweiterung für FLAC/AAC/Opus und eigenes JavaScript für die Ordnerwahl |
-| E-10 | 29.12.2026 | Die Webseite bekommt einen Mini-Player als schwebendes Fenster | Nutzbar ohne Installation, auch auf dem Mac |
+| ~~E-10~~ | 29.12.2026 | ~~Die Webseite bekommt einen Mini-Player als schwebendes Fenster~~ | Ersetzt durch E-27 |
 | E-11 | 29.12.2026 | Fünf Modelle mit je einer Farbvariante, gebrauchte Optik | Stimmungsbilder. Bild 3 und 5 ähneln sich stark und werden zu Modell 3 zusammengefasst |
 | E-12 | 29.12.2026 | Schriften nur mit offener Lizenz (OFL, Apache, „100% Free“) | Repo ist öffentlich, Schriften werden mitgeliefert |
 | E-13 | 29.12.2026 | Geräusche kommen aus einer SFX-Bibliothek | Sie behalten deren Lizenz und fallen nicht unter die Projektlizenz |
 | E-14 | 29.12.2026 | Portables Programm ohne Installer | Einfach ausprobieren und rückstandsfrei löschen |
 | E-15 | 29.12.2026 | Hörspiele und Podcasts sind der Schwerpunkt, Musik ohne Abstriche | siehe HSP |
 | E-16 | 29.12.2026 | Logo in Righteous, Etiketten in TrashHand (Ersatz: Permanent Marker) | |
-| E-17 | 29.12.2026 | Webseite geht erst mit der Beta online | |
+| ~~E-17~~ | 29.12.2026 | ~~Webseite geht erst mit der Beta online~~ | Ersetzt durch E-26 |
 | E-18 | 29.12.2026 | Die Sammlung besteht aus schräg angeordneten, liegenden Kassetten. Klick holt nach vorne, zweiter Klick lädt | Stimmungsbild |
 | E-19 | 29.12.2026 | Tauri ist bestätigt, das transparente Fenster funktioniert unter Windows | Test auf echtem PC |
 | E-20 | 29.12.2026 | Versionszählung über die Nummer des Build-Laufs, Start bei 0.1 | Kein Handgriff nötig, keine Nummer doppelt. Fehlgeschlagene Builds hinterlassen Lücken |
@@ -349,6 +375,7 @@ kassettenkind/
 | ~~F-9~~ | ~~Podcasts nur als lokale Dateien oder auch per Abo?~~ | Entschieden: zuerst lokale Dateien, Abos und Streaming später |
 | F-10 | Woher kommen die Geräusche, und erlaubt die Lizenz ein öffentliches Repo? | Freie Geräusche (am besten CC0) oder eigene Aufnahmen. Bis dahin synthetische Platzhalter |
 | F-11 | Wie klingt CrO₂ mit echter Musik und Sprache? | Aktuelle Einstellung testen und nach Gehör anpassen |
+| F-12 | Kommen die Modelle 2 (Blau-Schwarz), 5 (Bordeaux) und 6 (Nachtblau) noch? | Erst nach der Beta |
 
 ---
 
@@ -356,7 +383,7 @@ kassettenkind/
 
 | Nr. | Risiko | Umgang |
 |---|---|---|
-| R-1 | Transparente Fensterflächen fangen Klicks ab (FEN-2) | In M1 testen: Mausposition in Rust abfragen und Klicks außerhalb des Geräts durchreichen |
+| ~~R-1~~ | ~~Transparente Fensterflächen fangen Klicks ab (FEN-2)~~ | Gelöst: Rust fragt die Mausposition ab und reicht Klicks neben dem Gerät durch |
 | R-2 | Transparenz oder 3D ruckelt in WebView2 | In M1 messen. Rückfallebene: Electron |
 | R-3 | Linux: WebKitGTK zeigt teils Darstellungsfehler und hat im Test (Ubuntu 24.04) nur WAV abgespielt, weil Decoder für MP3 und andere Formate fehlen | Vor dem Linux-Start: Electron nur für Linux oder Decoder in Rust |
 | R-4 | Windows warnt vor dem unsignierten Programm | In der README erklären, Signatur später prüfen |
@@ -374,10 +401,10 @@ kassettenkind/
 | Nr. | Inhalt | Fertig, wenn | Status |
 |---|---|---|---|
 | M1 | Fenster-Prototyp: drehbarer Klotz mit einer Taste | FEN-1, FEN-2 und FEN-5 funktionieren auf einem Windows-PC, E-6 ist bestätigt. Derselbe Klotz läuft auf der Webseite und im Mini-Player (WEB-6) | fertig |
-| M2 | Lokale Dateien und Ton: Ordner wählen, Bandeffekt, Spulen, Seitenwechsel | Alben aus einem eigenen Ordner laufen komplett über beide Seiten | in Arbeit |
-| M3 | Erstes Gerätemodell mit Kassette und Animationen | Alle Tasten bedienbar, Eject vollständig animiert | in Arbeit |
-| M4 | Bibliothek und 3D-Kassettensammlung | Deine echte Sammlung wird korrekt eingelesen, und du kannst darin stöbern und eine Kassette einlegen | in Arbeit |
-| M5 | Einstellungen, weitere Modelle und Farben | Alle Muss-Anforderungen erfüllt, im Programm und auf der Webseite | offen |
+| M2 | Lokale Dateien und Ton: Ordner wählen, Bandeffekt, Spulen, Seitenwechsel | Alben aus einem eigenen Ordner laufen komplett über beide Seiten | fertig |
+| M3 | Erstes Gerätemodell mit Kassette und Animationen | Alle Tasten bedienbar, Eject vollständig animiert | fertig |
+| M4 | Bibliothek und 3D-Kassettensammlung | Deine echte Sammlung wird korrekt eingelesen, und du kannst darin stöbern und eine Kassette einlegen | in Arbeit. Es fehlt die Bestätigung mit der echten Sammlung |
+| M5 | Einstellungen, weitere Modelle und Farben | Alle Muss-Anforderungen erfüllt, im Programm und auf der Webseite | in Arbeit |
 | M6 | Beta, dann Version 1.0: portables Programm und Webseite | Öffentlich herunterladbar und online | offen |
 
 ---
@@ -448,3 +475,4 @@ kassettenkind/
 | 30.12.2026 | Webseite neu aufgeteilt (WEB-1, WEB-13), Mini-Player entfernt (E-27), Pfeil (WEB-15), Hintergründe (WEB-16), automatische Sprache (WEB-17, E-28) |
 | 30.12.2026 | Drehende Antriebspins (MOD-20), Download-Knopf (WEB-18, E-29), Georgia (WEB-19), neue Hintergrundfarben (WEB-16) |
 | 31.12.2026 | Schrift Quattrocento (WEB-19, ersetzt Georgia), Gesamtdauer (WEB-20), Download als ZIP mit Größe (WEB-18) |
+| 31.12.2026 | Status aller Anforderungen geprüft und aktualisiert, Übersicht „Was noch fehlt“ ergänzt, überholte Punkte gestrichen (REG-3, REG-5, DST-4, WEB-12, E-10, E-17), F-12 |
