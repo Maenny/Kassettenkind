@@ -426,7 +426,7 @@ async function runPlayer() {
         locked = false;
         if (!again) setAlbums([], 'reading');
         recalled = false; // files that cannot be played are news now
-    void use(library).catch(console.error);
+        void use(library).catch(console.error);
       }
       else if (!albums.length) setAlbums([], 'none');
     } catch (e) {
