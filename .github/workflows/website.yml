@@ -46,14 +46,17 @@ jobs:
             fi
           done < runs
           echo "No Windows build of this branch found"; exit 1
-      - run: npm run build
       # Files of a build can only be loaded with a GitHub account, so the program is offered on the website itself.
-      - name: Add the Windows program
+      - name: Pack the Windows program
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download "$KK_RUN" --name "Kassettenkind-$KK_VERSION-Windows" --dir dist/download
-          test -f "dist/download/Kassettenkind-$KK_VERSION.exe"
+          gh run download "$KK_RUN" --name "Kassettenkind-$KK_VERSION-Windows" --dir program
+          mkdir packed
+          zip -9 -j "packed/Kassettenkind-$KK_VERSION.zip" "program/Kassettenkind-$KK_VERSION.exe"
+          echo "KK_DOWNLOAD_SIZE=$(stat -c %s "packed/Kassettenkind-$KK_VERSION.zip" | awk '{ printf "%.1f MB", $1 / 1048576 }')" >> "$GITHUB_ENV"
+      - run: npm run build
+      - run: mv packed dist/download
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

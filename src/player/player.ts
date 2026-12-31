@@ -15,6 +15,9 @@ export interface PlayerState {
   sides: number;
   /** Seconds on the current side. */
   pos: number;
+  /** Seconds since the start of the album, and of the whole album. For a single file that is the file. */
+  elapsed: number;
+  length: number;
   rate: number;
   progress: number;
   track: string;
@@ -281,12 +284,15 @@ export class Player {
   private changed() {
     const s = this.sides[this.side];
     const marks = this.album && s ? this.marks() : [];
+    const sum = (count: number) => this.opened.slice(0, count).reduce((t, o) => t + o.duration, 0);
     this.onChange({
       album: this.album,
       transport: this.transport,
       side: this.side,
       sides: this.sides.length,
       pos: this.pos,
+      elapsed: (s ? sum(s.first) : 0) + this.pos,
+      length: sum(this.opened.length),
       rate: this.rate,
       progress: s ? tapeProgress(this.side, this.pos, s) : 0,
       track: marks.length ? marks[this.mark(marks)].title : '',
