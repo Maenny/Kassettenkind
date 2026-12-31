@@ -1,5 +1,4 @@
 import type { WebGLRenderer } from 'three';
-import { isDesktop } from '../platform/desktop';
 import { settings, store, type Graphics } from '../settings';
 import { VERSION } from '../version';
 
@@ -112,8 +111,11 @@ export class Pace {
   private keep() { store.set(`pace:${this.view}`, { version: VERSION, level: this.level, done: this.done && !this.goal }); }
 }
 
-/** The website has to load all pictures first, so it only takes the large ones on request. */
-export function smallPictures(): boolean {
-  if (settings.graphics !== 'auto') return settings.graphics === 'low' || (!isDesktop && settings.graphics === 'medium');
-  return !isDesktop || store.get<{ level?: Level } | null>('pace:player', null)?.level === 'low';
+/** Whether the surfaces are made smaller, to save memory on the graphics card. */
+export function fewPictures(): boolean {
+  if (settings.graphics !== 'auto') return settings.graphics === 'low';
+  return store.get<{ level?: Level } | null>('pace:player', null)?.level === 'low';
 }
+
+/** Dots per pixel of the page. The lowest level also saves some on screens that have no more than one. */
+export const dots = (level: Level) => Math.min(devicePixelRatio * (level === 'low' ? 0.8 : 1), QUALITY[level].ratio);

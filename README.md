@@ -2,7 +2,7 @@
 
 A fun radioplay and podcast player with a retro UI: a 3D cassette player that lies directly on your desktop, or runs in the browser.
 
-**Status:** early prototype. It plays your own audio files with six different players. Try the preview: https://maenny.github.io/Kassettenkind/
+**Status:** early prototype. It plays your own audio files with six different players. Try the preview: <a href="https://maenny.github.io/Kassettenkind/" target="_blank">maenny.github.io/Kassettenkind</a>
 
 <table>
 <tr>
@@ -70,5 +70,5 @@ models/render_print.sh blue-silver       # lettering, needs Chrome
 python models/blue-silver/build.py       # writes src/scene/models/blue-silver.glb
 python models/blue-silver/build.py 512   # quick preview
 python models/cassette/build.py          # cassette, case and inlay for all of them
-python models/small.py                   # small versions for the website, after every change
+python models/small.py                   # small cassette for the website, after building it
 ```

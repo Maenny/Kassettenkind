@@ -5,7 +5,6 @@ vi.stubGlobal('window', {});
 vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) });
 vi.stubGlobal('__VERSION__', 'test');
 vi.stubGlobal('__DOWNLOAD_SIZE__', '');
-vi.mock('../platform/desktop', () => ({ isDesktop: true }));
 const { guess, Pace } = await import('./quality');
 
 const good = { software: false, touch: false, cores: 12, memory: 8 };
