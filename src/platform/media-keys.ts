@@ -1,4 +1,4 @@
-import type { Player, PlayerState } from '../player/player';
+import type { PlayerState } from '../player/player';
 import type { Album } from '../library/types';
 
 /**
@@ -14,16 +14,16 @@ export class MediaKeys {
   private told = 0;
 
   /** `picture` finds the cover, which the system shows beside the title. */
-  constructor(player: Player, private picture: (album: Album) => Promise<string | null>) {
+  constructor(keys: { play(): void; stop(): void; skip(direction: 1 | -1): void }, private picture: (album: Album) => Promise<string | null>) {
     if (!('mediaSession' in navigator)) return;
     const on = (action: MediaSessionAction, run: () => void) => {
-      try { navigator.mediaSession.setActionHandler(action, () => void player.wake().then(run)); } catch { /* unknown to this browser */ }
+      try { navigator.mediaSession.setActionHandler(action, run); } catch { /* unknown to this browser */ }
     };
-    on('play', () => player.play());
-    on('pause', () => player.stop());
-    on('stop', () => player.stop());
-    on('nexttrack', () => player.skip(1));
-    on('previoustrack', () => player.skip(-1));
+    on('play', () => keys.play());
+    on('pause', () => keys.stop());
+    on('stop', () => keys.stop());
+    on('nexttrack', () => keys.skip(1));
+    on('previoustrack', () => keys.skip(-1));
   }
 
   update(s: PlayerState) {

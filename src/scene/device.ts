@@ -72,6 +72,8 @@ export const MODELS: Record<ModelId, Model> = {
 export interface CassetteLook { id: string; title: string; lines: string[]; side: string; colors: LabelColors | null }
 
 /** A player model from Blender, brought to life. 1 unit = 1 cm. See models/ for how it is made. */
+export type Step = 'lidOpen' | 'slideOut' | 'slideIn' | 'lidClose';
+
 export interface Device {
   root: THREE.Group;
   upright: boolean;
@@ -85,8 +87,8 @@ export interface Device {
   carry(light: THREE.PointLight): void;
   /** Set by whoever draws the player: `warm` loads something onto the graphics card, `wake` asks for frames. */
   host: { warm(o: THREE.Object3D): Promise<unknown>; wake(): void } | null;
-  /** The door opens (true) or falls shut (false). */
-  onDoor: ((open: boolean) => void) | null;
+  /** A step of changing the cassette begins, and how many seconds it takes. */
+  onStep: ((step: Step, seconds: number) => void) | null;
   /**
    * Shows a cassette. A different one is changed through the open door, or
    * simply lies there if `atOnce`. Resolves when the door is closed again.
@@ -334,7 +336,7 @@ export async function createDevice(model: ModelId): Promise<Device> {
   type Made = Awaited<ReturnType<typeof build>>;
   const DOOR = 0.32, OUT = 0.42, IN = 0.5, REST = 0.1; // seconds
   let shown: CassetteLook | null = null, wanted: CassetteLook | null = null;
-  let change: { t: number; made: Made | null; look: CassetteLook | null; out: number; swapped: boolean; shut: boolean } | null = null;
+  let change: { t: number; made: Made | null; look: CassetteLook | null; out: number; swapped: boolean; pulled: boolean; shut: boolean } | null = null;
   let token = 0;
   let drawn = 0; // time of the last picture
   let waiting: (() => void)[] = [];
@@ -380,7 +382,7 @@ export async function createDevice(model: ModelId): Promise<Device> {
 
   const handle: Device = {
     host: null,
-    onDoor: null,
+    onStep: null,
     root,
     upright: !!upright,
     home: new THREE.Quaternion().setFromEuler(new THREE.Euler(...home)),
@@ -409,8 +411,8 @@ export async function createDevice(model: ModelId): Promise<Device> {
         handle.host?.wake();
         return;
       } else {
-        change = { t: 0, made, look, out: shown ? OUT : 0, swapped: false, shut: false };
-        handle.onDoor?.(true);
+        change = { t: 0, made, look, out: shown ? OUT : 0, swapped: false, pulled: false, shut: false };
+        handle.onStep?.('lidOpen', DOOR);
       }
       handle.host?.wake();
       // Behind other windows no pictures are drawn. Then nobody waits for the door.
@@ -475,15 +477,17 @@ export async function createDevice(model: ModelId): Promise<Device> {
         const c = change;
         c.t += dt;
         const swap = DOOR + c.out, laid = swap + (c.look ? IN : 0), shut = laid + REST;
+        if (c.t >= DOOR && c.out && !c.pulled) { c.pulled = true; handle.onStep?.('slideOut', OUT); }
         if (c.t >= swap && !c.swapped) {
           c.swapped = true;
+          if (c.look) handle.onStep?.('slideIn', IN);
           exchange(c.made, c.look);
           if (c.look) write(c.look);
         }
         if (!c.swapped) place(shown ? smooth(clamp01((c.t - DOOR) / (c.out || 1))) : 1);
         else place(shown ? 1 - smooth(clamp01((c.t - swap) / IN)) : 1);
         door.rotation.x = OPEN * (smooth(clamp01(c.t / DOOR)) - smooth(clamp01((c.t - shut) / DOOR)));
-        if (c.t >= shut + DOOR * 0.8 && !c.shut) { c.shut = true; handle.onDoor?.(false); }
+        if (c.t >= shut && !c.shut) { c.shut = true; handle.onStep?.('lidClose', DOOR); }
         if (c.t >= shut + DOOR) { change = null; settle(); }
         moving = true;
       }

@@ -42,7 +42,8 @@ The Windows app is portable: one `.exe`, no installation. Its version is in the 
 
 - **Code:** [MIT](LICENSE)
 - **3D models, textures, lettering and inlays** (`models/`, `src/scene/models/`, `src/tapes/inlays/`): [CC BY 4.0](models/LICENSE)
-- **Not included:** fonts, sounds and the room for the reflections keep their own licenses, see [src/fonts](src/fonts/README.md) and [src/scene/light](src/scene/light/README.md). The covers in the screenshots belong to their owners and are not part of the project.
+- **Sounds** (`src/audio/sfx/`): recorded by Maenny for Kassettenkind, all rights reserved
+- **Not included:** fonts and the room for the reflections keep their own licenses, see [src/fonts](src/fonts/README.md) and [src/scene/light](src/scene/light/README.md). The covers in the screenshots belong to their owners and are not part of the project.
 
 All notices, also for the libraries used, are in [licenses.txt](public/licenses.txt).
 

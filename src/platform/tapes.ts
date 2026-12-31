@@ -1,5 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { emitTo, listen } from '@tauri-apps/api/event';
+import { Sounds } from '../audio/sounds';
+import { settings, store } from '../settings';
 import type { Album } from '../library/types';
 import type { LibraryState } from '../tapes/browser';
 import { desktopFile } from './library';
@@ -51,20 +53,37 @@ export async function runTapesWindow() {
   const container = document.createElement('main');
   container.className = 'whole';
   document.body.replaceChildren(container);
+  // Sound of its own: volume and switch belong to the other window, so they are read each time.
+  const ctx = new AudioContext({ latencyHint: 'interactive' });
+  const volume = new GainNode(ctx);
+  volume.connect(ctx.destination);
+  const sounds = new Sounds(ctx, volume);
+  let quiet = 0;
+  const listenIn = (open: boolean) => {
+    clearTimeout(quiet);
+    if (open) void ctx.resume(); else quiet = window.setTimeout(() => void ctx.suspend(), 1500);
+  };
+  listenIn(false);
   const browser = new TapeBrowser(container, {
-    onInsert(album) { browser.show(false); void emitTo('main', 'tapes-insert', album.id); void invoke('hide_tapes'); },
+    onSound(name, how) {
+      const now = { ...settings, ...store.get<Partial<typeof settings>>('settings', {}) };
+      sounds.enabled = now.buttonSounds;
+      volume.gain.value = now.volume ** 2;
+      sounds.play(name, how);
+    },
+    onInsert(album) { browser.show(false); listenIn(false); void emitTo('main', 'tapes-insert', album.id); void invoke('hide_tapes'); },
     onChooseFolder: () => void emitTo('main', 'tapes-choose-folder'),
     onUpdate: () => void emitTo('main', 'tapes-update'),
-    onClose: () => void invoke('hide_tapes'), // Esc
+    onClose: () => { listenIn(false); void invoke('hide_tapes'); }, // Esc
   });
   browser.setAlbums([], 'reading'); // the real state arrives a moment later
   // It is made hidden and says itself when it is shown or put away.
-  await listen<boolean>('tapes-visible', (e) => { if (e.payload !== browser.open) browser.show(e.payload, true); });
+  await listen<boolean>('tapes-visible', (e) => { listenIn(e.payload); if (e.payload !== browser.open) browser.show(e.payload, true); });
   await listen<Shipment>('tapes-albums', ({ payload }) => {
     browser.setCurrent(payload.current);
     browser.setAlbums((payload.albums as Packed[]).map(unpack), payload.state);
   });
   await listen<string>('tapes-current', (e) => browser.setCurrent(e.payload));
   await emitTo('main', 'tapes-ready');
-  if (!browser.open && (await invoke<boolean>('tapes_visible'))) browser.show(true, true);
+  if (!browser.open && (await invoke<boolean>('tapes_visible'))) { listenIn(true); browser.show(true, true); }
 }

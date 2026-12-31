@@ -4,10 +4,11 @@ import { loadCover } from './library/cover';
 import { contents, type Album, type Problem } from './library/types';
 import { desktop, isDesktop } from './platform/desktop';
 import { libraryAccess, type Library } from './platform/library';
+import { loadSounds, type Sound } from './audio/sounds';
 import { MediaKeys } from './platform/media-keys';
 import { runTapesWindow, TapesWindow } from './platform/tapes';
 import { Player, type PlayerState } from './player/player';
-import { createDevice, MODELS, type ButtonId, type CassetteLook } from './scene/device';
+import { createDevice, MODELS, type ButtonId, type CassetteLook, type Step } from './scene/device';
 import { fetchRoom } from './scene/light';
 import { DeviceView, type ButtonPhase } from './scene/view';
 import { saveSettings, settings, store, type Size } from './settings';
@@ -23,6 +24,10 @@ import { DOWNLOAD_SIZE, VERSION } from './version';
 /** Side of the window on the desktop at size M, in pixels. */
 const WINDOW = 420;
 /** On the website the player must fit on the page in every position, so it grows less there. */
+/** The settings lamp and the type plate are silent. */
+const SOUND_OF: Partial<Record<ButtonId, Sound>> = {
+  play: 'press', rew: 'press', ff: 'press', eject: 'press', stop: 'stop', tone: 'tone', flip: 'flip', off: 'flip',
+};
 const SIZES: Record<Size, number> = isDesktop ? { S: 0.7, M: 1, L: 1.4, XL: 1.8 } : { S: 0.7, M: 1, L: 1.15, XL: 1.3 };
 
 await loadFonts();
@@ -62,8 +67,15 @@ async function runPlayer() {
   /** What is known from last time is no news. */
   let recalled = true;
 
+  loadSounds();
   const player = new Player((s) => { state = s; show(s); }, notify);
-  const mediaKeys = new MediaKeys(player, smallCover);
+  /** Keys on the keyboard press the same buttons, so they sound the same. */
+  const keys = {
+    play: () => void player.wake().then(() => { if (state?.transport !== 'play' && player.current) player.sound('press'); player.play(); }),
+    stop: () => void player.wake().then(() => { if (state?.transport === 'play') player.sound('stop'); player.stop(); }),
+    skip: (direction: 1 | -1) => void player.wake().then(() => { if (player.current) player.sound('press'); player.skip(direction); }),
+  };
+  const mediaKeys = new MediaKeys(keys, smallCover);
 
   const view = new DeviceView($<HTMLCanvasElement>('#device'), device, {
     onButton: button,
@@ -136,6 +148,7 @@ async function runPlayer() {
     document.body.append(place);
     const toggle = (open: boolean) => {
       if (place.hidden === !open) return;
+      if (open) void player.wake(); // cassettes are heard as well
       place.hidden = !open;
       home.inert = open;
       document.body.classList.toggle('choosing', open);
@@ -146,6 +159,7 @@ async function runPlayer() {
       onInsert(album) { toggle(false); void insert(album); },
       onChooseFolder: () => void chooseFolder(),
       onUpdate: () => void updateLibrary(),
+      onSound: (name, how) => player.sound(name, how),
       onClose: () => toggle(false),
       closable: true,
     });
@@ -296,7 +310,7 @@ async function runPlayer() {
     view.setDevice(next);
     paintPage();
     device = next;
-    device.onDoor = door;
+    device.onStep = step;
     label = '';
     if (state) show(state); // whatever changed in the meantime
   }
@@ -321,7 +335,9 @@ async function runPlayer() {
     if (id === 'volume') return;
     if (id === 'help') { if (phase === 'up') openHelp(true); return; }
     const down = phase === 'down';
-    void player.wake().then(() => player.sound(down ? 'down' : 'up'));
+    const noise = SOUND_OF[id];
+    // The slide switch moves when it is let go, everything else when it goes down.
+    void player.wake().then(() => { if (noise && phase === (id === 'tone' ? 'up' : 'down')) player.sound(noise); });
     if (id !== 'play' && id !== 'tone') device.setPressed(id, down);
     view.invalidate();
 
@@ -358,8 +374,9 @@ async function runPlayer() {
     if (isDesktop) setTimeout(() => desktop.quit(), wait);
   }
 
-  const door = () => player.sound('door');
-  device.onDoor = door;
+  /** The noise ends with the movement: the lid clacks when it is shut, the cassette when it is in. */
+  const step = (name: Step, seconds: number) => player.sound(name, name === 'lidClose' || name === 'slideIn' ? { hitIn: seconds * 0.95 } : {});
+  device.onStep = step;
   let wanted = '';
   /** Runs while the browser asks for the folder of last time. */
   let opening: Promise<void> | null = null;
@@ -368,20 +385,21 @@ async function runPlayer() {
     // After opening the folder the same album comes with files that can be read.
     const album = albums.find((a) => a.id === chosen.id) ?? chosen;
     if (locked) { wanted = ''; notify('Your browser needs your permission to open the folder again.'); return; }
-    if (player.current?.id === album.id) { player.play(); return; }
+    if (player.current?.id === album.id) { keys.play(); return; }
     wanted = album.id;
     await mixInks(album);
     if (wanted !== album.id) return; // another one was picked meanwhile
     loaded = true;
     coming++;
     pointToEject();
+    if (state?.transport === 'play') player.sound('stop'); // the button springs up before the lid opens
     const ok = await player.load(album).finally(() => { coming--; pointToEject(); });
     if (!ok) return;
     await changing;
     if (player.current?.id !== album.id) return;
     // The door is closed, now the button goes down by itself.
     await new Promise((r) => setTimeout(r, 220));
-    if (player.current?.id === album.id) { player.sound('down'); player.play(); }
+    if (player.current?.id === album.id) { player.sound('press'); player.play(); }
   }
 
   // ---- Library ----
@@ -464,9 +482,9 @@ async function runPlayer() {
     if (e.key === 'Escape') { openPanel(false); openHelp(false); return; }
     if (panel.open || help.open || e.target instanceof HTMLButtonElement || (e.target as Element).closest?.('.tapes')) return;
     const action: Record<string, () => void> = {
-      ' ': () => (state?.transport === 'play' ? player.stop() : player.play()),
-      ArrowRight: () => player.skip(1),
-      ArrowLeft: () => player.skip(-1),
+      ' ': () => (state?.transport === 'play' ? keys.stop() : keys.play()),
+      ArrowRight: () => keys.skip(1),
+      ArrowLeft: () => keys.skip(-1),
       // On the website these scroll the page.
       ...(isDesktop && { ArrowUp: () => volume(0.05), ArrowDown: () => volume(-0.05) }),
     };

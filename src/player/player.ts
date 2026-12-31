@@ -1,4 +1,4 @@
-import { Clicks, type Sound } from '../audio/clicks';
+import { Sounds, type How, type Sound } from '../audio/sounds';
 import { Deck } from '../audio/deck';
 import { openTrack, type OpenTrack } from '../audio/media';
 import { Tone } from '../audio/tone';
@@ -32,7 +32,7 @@ export class Player {
   private ctx: AudioContext | null = null;
   private volume!: GainNode;
   private deck!: Deck;
-  private clicks!: Clicks;
+  private sounds!: Sounds;
   private tone!: Tone;
   private ready: Promise<void> | null = null;
 
@@ -60,7 +60,7 @@ export class Player {
       const ctx = (this.ctx = new AudioContext({ latencyHint: 'interactive' }));
       this.volume = new GainNode(ctx, { gain: settings.volume ** 2 });
       this.volume.connect(ctx.destination);
-      this.clicks = new Clicks(ctx, this.volume);
+      this.sounds = new Sounds(ctx, this.volume);
       this.deck = new Deck(ctx, {
         onPosition: (pos, rate) => this.moved(pos, rate),
         onEdge: (end) => this.edge(end),
@@ -76,7 +76,7 @@ export class Player {
     return this.ready;
   }
 
-  sound(name: Sound) { if (this.ctx) this.clicks.play(name); }
+  sound(name: Sound, how?: How) { if (this.ctx) this.sounds.play(name, how); }
 
   get current() { return this.album; }
 
@@ -162,7 +162,6 @@ export class Player {
   /** Turns the cassette over in place. */
   flip() {
     if (this.sides.length < 2) return;
-    this.sound('reverse');
     const to = 1 - this.side;
     this.toSide(to, flipPosition(this.pos, this.sides[this.side], this.sides[to]));
   }
@@ -175,7 +174,7 @@ export class Player {
   /** Call after settings changed. */
   applySettings() {
     if (!this.ctx) return;
-    this.clicks.enabled = settings.buttonSounds;
+    this.sounds.enabled = settings.buttonSounds;
     this.deck.setOptions({ effects: settings.tapeEffects, hiss: settings.hiss && settings.retro });
     this.tone.set(settings.retro);
     const two = this.sides.length === 2;
@@ -269,14 +268,14 @@ export class Player {
     this.rate = 0;
     const resume = this.transport === 'play';
     if (end && resume && this.side + 1 < this.sides.length) {
-      this.sound('reverse');
+      this.sound('flip');
       this.reverseTimer = window.setTimeout(() => this.toSide(this.side + 1, 0), settings.tapeEffects ? 450 : 0);
       this.changed();
       return;
     }
     clearInterval(this.spoolTimer);
     this.transport = this.before = 'stop';
-    this.sound('up');
+    this.sound('stop');
     this.save();
     this.changed();
   }

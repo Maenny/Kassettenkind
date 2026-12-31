@@ -4,7 +4,7 @@ Lebendes Arbeitsdokument. Es gilt immer der Stand in dieser Datei.
 
 - **Stand:** 31.12.2026
 - **Phase:** M4 und M5: Rückmeldungen einarbeiten, restliche Muss-Anforderungen
-- **Nächster Schritt:** Geräusche einbauen, sobald die Dateien da sind
+- **Nächster Schritt:** Rückmeldung zu den Geräuschen (Version 0.25), dann Prüfungen für die Beta
 - **Repository:** https://github.com/Maenny/Kassettenkind
 
 **Status:** `offen` · `in Arbeit` · `fertig` · `später`
@@ -18,7 +18,7 @@ Lebendes Arbeitsdokument. Es gilt immer der Stand in dieser Datei.
 
 **Muss für 1.0**
 
-- Echte Geräusche für Tasten, Klappe und Kassette (SND-1, SND-4, F-10)
+- Nichts Neues zu bauen, nur die Prüfungen unten
 
 **Zu prüfen**
 
@@ -101,10 +101,10 @@ Ein einfacher Audio-Player für lokale Hörspiele, Podcasts und Musik, dessen Ob
 
 | ID | Anforderung | Prio | Status |
 |---|---|---|---|
-| SND-1 | Jede Taste hat ein eigenes Geräusch, getrennt für Drücken und Loslassen | M | in Arbeit. Klingt noch mit gemeinsamen Platzhaltern, echte Geräusche siehe Abschnitt 8 |
+| SND-1 | Tasten und Schalter klingen wie echte: eigene Aufnahmen für normale Tasten, Stop, CrO₂-Schalter und A/B-Schalter, siehe Abschnitt 8 | M | fertig |
 | SND-2 | Start: Tempo und Tonhöhe laufen hoch. Stop: sie laufen herunter | M | fertig |
 | SND-3 | Beim Spulen ist die Musik beschleunigt zu hören, auch rückwärts | S | fertig |
-| SND-4 | Geräusche für Klappe, Einsetzen, Auswerfen und Richtungswechsel | M | in Arbeit. Klappe und Richtungswechsel als Platzhalter, Einsetzen und Herausnehmen fehlen |
+| SND-4 | Geräusche für Klappe, Hülle, Einsetzen, Herausnehmen, Ablegen und Richtungswechsel. Der hörbare Anschlag fällt mit der Bewegung zusammen | M | fertig |
 | SND-5 | Bandrauschen und leichte Gleichlaufschwankungen, nur in Stellung CrO₂ (SND-7). Rauschen etwa 65 dB unter Vollaussteuerung, Schwankung etwa 0,05 % wie bei einem guten Tapedeck | S | fertig |
 | SND-6 | Jede Effektgruppe ist einzeln abschaltbar | M | fertig |
 | SND-7 | Schieberegler NORMAL/CrO₂ an der Geräteseite. NORMAL: unbearbeiteter Klang. CrO₂: nostalgischer Retro-Klang mit vollerem Bass, weicheren Höhen, leichter Sättigung und Kompression, etwa gleich laut. Keine Simulation echter Chrombänder | M | fertig |
@@ -370,7 +370,7 @@ kassettenkind/
 | ~~F-7~~ | ~~Enthält TrashHand Umlaute und ß?~~ | Umlaute ja. ß und æ werden als „ss“ und „ae“ geschrieben. ø, # und + sind leer und kommen aus Permanent Marker |
 | ~~F-8~~ | ~~Sind Hörspiele und Podcasts der Schwerpunkt?~~ | Entschieden, siehe E-15 |
 | ~~F-9~~ | ~~Podcasts nur als lokale Dateien oder auch per Abo?~~ | Entschieden: zuerst lokale Dateien, Abos und Streaming später |
-| F-10 | Woher kommen die Geräusche, und erlaubt die Lizenz ein öffentliches Repo? | Freie Geräusche (am besten CC0) oder eigene Aufnahmen. Bis dahin synthetische Platzhalter |
+| ~~F-10~~ | ~~Woher kommen die Geräusche, und erlaubt die Lizenz ein öffentliches Repo?~~ | Eigene Aufnahmen des Auftraggebers, sie dürfen ins Repository |
 | ~~F-11~~ | ~~Wie klingt CrO₂ mit echter Musik und Sprache?~~ | CrO₂ klingt gut, so bestätigt am 31.12.2026 |
 | ~~F-12~~ | ~~Kommen die Modelle 2 (Blau-Schwarz), 5 (Bordeaux) und 6 (Nachtblau) noch?~~ | Zunächst nicht, siehe E-30 |
 
@@ -389,7 +389,7 @@ kassettenkind/
 | R-7 | Sammlung und Gerät liegen im Programm in zwei Fenstern, die Kassette kann nicht sichtbar hinüberfliegen | Sie fliegt aus dem Sammlungsfenster heraus, das Fenster schließt sich und die Kassette liegt im Gerät |
 | ~~R-8~~ | ~~Der Mini-Player hängt am Browser-Tab: Wird der Tab geschlossen, endet die Wiedergabe~~ (entfällt mit E-27) | Hinweis auf der Seite. Beim Schließen während der Wiedergabe nachfragen |
 | ~~R-9~~ | ~~Browser bremsen Tabs im Hintergrund, Animationen im Mini-Player könnten stocken~~ (entfällt mit E-27) | Zeichentakt vom Mini-Player-Fenster nehmen, in M1 testen |
-| R-10 | SFX-Lizenzen verbieten oft, die Dateien einzeln weiterzugeben. Ein öffentliches Repo und eine Webseite tun genau das | Originaldateien nicht ins Repo legen, sondern privat ablegen und erst beim Bauen einfügen, gebündelt in einer Datei. Alternative: CC0-Geräusche |
+| ~~R-10~~ | ~~SFX-Lizenzen verbieten oft, die Dateien einzeln weiterzugeben. Ein öffentliches Repo und eine Webseite tun genau das~~ | Entfällt, die Geräusche sind selbst aufgenommen |
 
 ---
 
@@ -406,27 +406,23 @@ kassettenkind/
 
 ---
 
-## 8. Benötigte Geräusche
+## 8. Geräusche
 
-**Format:** WAV, 48 kHz, 24 Bit, Mono genügt. Trocken und ohne Hall, damit alles nach demselben Gerät klingt. Zu jeder Datei Quelle und Lizenz notieren. **Nicht ins öffentliche Repo legen, bevor F-10 geklärt ist.**
+Selbst aufgenommen vom Auftraggeber (22 Dateien, FLAC, `src/audio/sfx/`). Varianten werden reihum gespielt.
 
-| Datei | Geräusch | Varianten | Status |
-|---|---|---|---|
-| `play_down` / `play_up` | Play drücken / herausspringen | je 3 | offen |
-| `stop_down` / `stop_up` | Stop drücken / loslassen | je 3 | offen |
-| `ffwd_down` / `ffwd_up` | Vorspultaste | je 3 | offen |
-| `rew_down` / `rew_up` | Rückspultaste | je 3 | offen |
-| `eject` | Eject-Taste und aufspringende Klappe | 3 | offen |
-| `door_close` | Klappe schließen | 3 | offen |
-| `tape_in` / `tape_out` | Kassette einsetzen / herausnehmen | je 3 | offen |
-| `reverse_clack` | Automatischer Richtungswechsel, falls vorhanden | 3 | offen |
-| `end_stop` | Automatischer Stopp am Bandende | 2 | offen |
-| `motor_loop` | Motor bei normaler Wiedergabe | 1 × 20 s | offen |
-| `spool_loop` | Motor beim Spulen | 1 × 20 s | offen |
-| `hiss_loop` | Rauschen einer leeren Kassette, über Kopfhörerausgang | 1 × 30 s | offen |
-| `case_open` / `case_close` | Kassettenhülle öffnen / schließen | je 3 | offen |
-| `case_pull` / `case_push` | Hülle aus dem Regal ziehen / zurückschieben | je 3 | offen |
-| `case_tap` | Hüllen stoßen leicht aneinander | 4 | offen |
+| Anlass | Dateien |
+|---|---|
+| Play, REW, FF und EJECT, auch über Tastatur und Medientasten | `Button_1_Press_A` bis `C` |
+| Stop, Bandende, Kassettenwechsel bei laufendem Band | `Stop_Button_A` bis `C` (Play springt hörbar mit hoch) |
+| Schalter NORMAL/CrO₂ | `CrO2_Switch` |
+| Side A/B, OFF und automatischer Seitenwechsel | `AB_Switch` |
+| Klappe am Gerät auf und zu | `Lid_open_A` und `B`, `Lid_Close_A` und `B` |
+| Kassette ins Gerät | `Cassette_Slide_In_A` bis `C` |
+| Kassette aus Gerät oder Hülle | `Cassette_Slide_Out_A` bis `C` |
+| Hülle öffnen | `Shell_open_A` bis `C` |
+| Kassette landet auf dem Tisch: Regen am Anfang, Zurücklegen, Verschieben | `Drop_Cassette_On_Table`, beim Regen leiser und leicht verstimmt |
+
+Ohne Geräusch: rote Leuchte, Typenschild, Loslassen von Tasten, Motor.
 
 ---
 
@@ -476,3 +472,4 @@ kassettenkind/
 | 31.12.2026 | Kassetten blieben nach dem Neuladen manchmal unsichtbar, behoben (Version 0.22) |
 | 31.12.2026 | Fensterposition (FEN-6), Meldung zu WebView2 (DST-3), leere Hülle (REG-15), Liste unlesbarer Dateien (BIB-9), Pfeil ohne Kassette (WEB-15), Schrift Quicksand (WEB-19), Farben von Ocean Blue Deluxe, Umfang geklärt (E-30) |
 | 31.12.2026 | Medientasten (ABS-5), Lizenzen (E-31), Screenshots in der README |
+| 31.12.2026 | Echte Geräusche eingebaut (SND-1, SND-4, Abschnitt 8, F-10), Platzhalter entfernt |
