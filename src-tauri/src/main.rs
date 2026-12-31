@@ -2,7 +2,9 @@
 
 mod hit_test;
 mod library;
+mod place;
 mod portable;
+mod webview;
 
 use hit_test::HitTest;
 use std::sync::Mutex;
@@ -38,12 +40,16 @@ fn tapes_window(app: &tauri::AppHandle) -> Result<WebviewWindow, String> {
                 builder = builder.data_directory(dir);
             }
             let window = builder.build().map_err(|e| e.to_string())?;
+            place::restore(&window);
             let handle = app.clone();
-            window.on_window_event(move |event| {
-                if let WindowEvent::CloseRequested { api, .. } = event {
+            let moved = place::remember(&window);
+            window.on_window_event(move |event| match event {
+                WindowEvent::CloseRequested { api, .. } => {
                     api.prevent_close();
                     hide_tapes(handle.clone());
                 }
+                WindowEvent::Moved(_) | WindowEvent::Resized(_) => moved(),
+                _ => {}
             });
             window
         }
@@ -115,6 +121,9 @@ fn set_on_top(app: tauri::AppHandle, active: bool) {
 }
 
 fn main() {
+    if webview::is_missing() {
+        return;
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(HitTest::default())
@@ -141,13 +150,17 @@ fn main() {
             if let Some(dir) = portable::data_dir() {
                 builder = builder.data_directory(dir);
             }
-            let window = builder.build()?;
+            // Shown only when it is in its place, so it does not jump.
+            let window = builder.visible(false).build()?;
+            place::restore(&window);
+            window.show()?;
             // Without this a hidden collection would keep the program running.
             let handle = app.handle().clone();
-            window.on_window_event(move |event| {
-                if matches!(event, WindowEvent::Destroyed) {
-                    handle.exit(0);
-                }
+            let moved = place::remember(&window);
+            window.on_window_event(move |event| match event {
+                WindowEvent::Destroyed => handle.exit(0),
+                WindowEvent::Moved(_) | WindowEvent::Resized(_) => moved(),
+                _ => {}
             });
             hit_test::watch(window.clone());
 

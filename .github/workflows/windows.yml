@@ -40,6 +40,9 @@ jobs:
       - name: Name the program
         shell: bash
         run: mkdir portable && cp src-tauri/target/release/kassettenkind.exe portable/Kassettenkind-${{ steps.version.outputs.number }}.exe
+      - name: Try the program
+        shell: pwsh
+        run: ./scripts/try-windows.ps1 -Program (Get-Item portable/*.exe).FullName
       - uses: actions/upload-artifact@v7
         with:
           name: Kassettenkind-${{ steps.version.outputs.number }}-Windows

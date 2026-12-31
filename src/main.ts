@@ -1,7 +1,7 @@
 import { loadFonts } from './fonts';
 import { collect, recall } from './library/collection';
 import { loadCover } from './library/cover';
-import { contents, type Album } from './library/types';
+import { contents, type Album, type Problem } from './library/types';
 import { desktop, isDesktop } from './platform/desktop';
 import { libraryAccess, type Library } from './platform/library';
 import { runTapesWindow, TapesWindow } from './platform/tapes';
@@ -56,6 +56,10 @@ async function runPlayer() {
   let changing: Promise<void> = Promise.resolve(); // until the door is closed again
   let loaded = false; // the first cassette is simply there when the program starts
   let state: PlayerState | null = null;
+  /** It is clear whether last time's cassette is still there. */
+  let known = false;
+  /** What is known from last time is no news. */
+  let recalled = true;
 
   const player = new Player((s) => { state = s; show(s); }, notify);
 
@@ -216,6 +220,14 @@ async function runPlayer() {
     return { id, title, lines, side: s.sides > 1 ? 'AB'[s.side] : '', colors: inks.get(id) ?? null };
   };
 
+  /** On its way into the player, or about to be put back in from last time. */
+  let coming = 0;
+  /** The arrow to EJECT is there as long as there is no cassette in the player. */
+  function pointToEject() {
+    start.active = !isDesktop && !player.current && !coming && known;
+    view.invalidate();
+  }
+
   function show(s: PlayerState) {
     const side = s.sides > 1 ? 'AB'[s.side] : '';
     const next = s.album ? `${side}|${s.album.title}` : '';
@@ -224,6 +236,7 @@ async function runPlayer() {
       changing = device.setCassette(looks(s), !loaded);
       loaded = true;
       if (s.album) collection.setCurrent(s.album.id);
+      pointToEject();
     }
     device.setTape({ rate: s.rate, progress: s.progress, sideB: s.side === 1 });
     device.setPressed('play', s.transport === 'play');
@@ -346,7 +359,10 @@ async function runPlayer() {
     await mixInks(album);
     if (wanted !== album.id) return; // another one was picked meanwhile
     loaded = true;
-    if (!(await player.load(album))) return;
+    coming++;
+    pointToEject();
+    const ok = await player.load(album).finally(() => { coming--; pointToEject(); });
+    if (!ok) return;
     await changing;
     if (player.current?.id !== album.id) return;
     // The door is closed, now the button goes down by itself.
@@ -360,27 +376,44 @@ async function runPlayer() {
   let prepared = false;
   let folder = '';
   let reading = 0;
+  let problems: Problem[] = [];
 
   function setAlbums(list: Album[], s: LibraryState) {
     albums = list;
     collection.setAlbums(list, s);
-    start.active = !isDesktop && s === 'none';
-    view.invalidate();
+    // Last time's cassette may still turn up while the folder is being read.
+    known = s !== 'reading' || !store.get('last', '');
+    pointToEject();
     // Once the player stands, the collection gets ready in the background.
     if (list.length && !prepared) { prepared = true; setTimeout(() => collection.prepare?.(), 1200); }
     panel.setFolder(folder, s === 'locked');
+  }
+
+  function setProblems(list: Problem[], done: boolean) {
+    const old = new Set(problems.map((p) => p.path)), fresh = list.filter((p) => !old.has(p.path)).length;
+    if (done && fresh && !recalled) notify(`${fresh === 1 ? '1 file' : `${fresh} files`} cannot be played and ${fresh === 1 ? 'was' : 'were'} left out. The list is in the settings.`);
+    if (!done) return;
+    recalled = false;
+    problems = list;
+    panel.setProblems(list);
   }
 
   async function use(library: Library, whole = false) {
     const token = ++reading;
     folder = library.name;
     let restored = false;
-    await collect(library.files, (list, done) => {
+    await collect(library.files, (list, done, bad) => {
       if (token !== reading) return;
       setAlbums(list, done ? 'ready' : 'reading');
+      setProblems(bad, done);
       // Put last time's cassette back in, but do not start the sound.
       const last = !restored && !player.current && albums.find((a) => a.id === store.get('last', ''));
-      if (last) { restored = true; void mixInks(last).then(() => { if (!player.current && !wanted) void player.load(last); }); }
+      if (last) {
+        restored = true;
+        coming++;
+        void mixInks(last).then(async () => { if (!player.current && !wanted) await player.load(last); }).finally(() => { coming--; pointToEject(); });
+        pointToEject();
+      }
     }, () => token !== reading, whole);
   }
 
@@ -392,7 +425,8 @@ async function runPlayer() {
       if (library) {
         locked = false;
         if (!again) setAlbums([], 'reading');
-        void use(library).catch(console.error);
+        recalled = false; // files that cannot be played are news now
+    void use(library).catch(console.error);
       }
       else if (!albums.length) setAlbums([], 'none');
     } catch (e) {
@@ -407,6 +441,7 @@ async function runPlayer() {
     const library = await libraryAccess.unlock().catch((e) => { console.error(e); return null; });
     if (token !== reading) return; // another folder was chosen meanwhile
     if (!library) { setAlbums(albums, 'failed'); return; }
+    recalled = false;
     inks.clear();
     void use(library, true).catch(console.error);
   }
@@ -425,7 +460,13 @@ async function runPlayer() {
   });
 
   const last = await libraryAccess.restore().catch(() => null);
-  if (last?.locked) { locked = true; folder = last.name; setAlbums(recall(last.files), 'locked'); }
+  if (last?.locked) {
+    locked = true;
+    folder = last.name;
+    const { albums: before, problems: bad } = recall(last.files);
+    setAlbums(before, 'locked');
+    setProblems(bad, true);
+  }
   else if (last) { setAlbums([], 'reading'); void use(last); }
   else setAlbums([], 'none');
 }
