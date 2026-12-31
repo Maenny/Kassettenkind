@@ -4,7 +4,7 @@ Lebendes Arbeitsdokument. Es gilt immer der Stand in dieser Datei.
 
 - **Stand:** 31.12.2026
 - **Phase:** M4 und M5: Rückmeldungen einarbeiten, restliche Muss-Anforderungen
-- **Nächster Schritt:** Rückmeldung zu Geräuschen, Grafikstufen und zweiter Grundstellung (Version 0.27), dann Prüfungen für die Beta
+- **Nächster Schritt:** Rückmeldung zu Geräuschen, Grafikstufen und zweiter Grundstellung (Version 0.28), dann Prüfungen für die Beta
 - **Repository:** https://github.com/Maenny/Kassettenkind
 
 **Status:** `offen` · `in Arbeit` · `fertig` · `später`
@@ -282,8 +282,10 @@ Zielwerte sind Vorschläge und werden in M1 bis M3 überprüft.
 | QUA-7 | Die Kassetten fallen erst, wenn alle sichtbaren fertig sind. Beim Schieben entsteht höchstens eine Kassette pro Bild | M | fertig |
 | QUA-8 | Beim Zurücklegen bleibt dasselbe Modell auf dem Tisch, nur der Druck wechselt | M | fertig |
 | QUA-9 | Einstellung „Graphics“ mit Auto, High, Medium und Low. Auto misst die Bildrate bei Bewegung, senkt die Stufe erst im Stillstand und merkt sich das Ergebnis bis zur nächsten Version. High: volle Auflösung (bis 2-fach). Medium: höchstens 1,5-fach, kleinere Schatten, Beschriftungen und Oberflächen der Geräte wie bei High. Low: höchstens 1-fach (auf einfachen Bildschirmen 0,8-fach), gemalte Schatten, einfaches Plastik, kleinere Oberflächen | M | fertig. Verhalten auf echten schwachen Rechnern und Handys noch zu prüfen |
-| QUA-10 | Die Webseite lädt die Kassette mit kleinen Texturen (1024 statt 2048 Pixel), die großen nur bei „High“. Die Geräte behalten immer ihre vollen Texturen. Gerät und Kassette zusammen: 3,8 statt 6,4 MB (Ocean Blue Deluxe) | M | fertig |
+| QUA-10 | Die Webseite lädt die Kassette mit kleineren Texturen, die großen nur bei „High“. Die Geräte sind überall gleich. Gerät und Kassette zusammen: 4,3 MB statt früher 6,4 MB (Ocean Blue Deluxe) | M | fertig |
 | QUA-11 | Versteckte Leistungsanzeige oben links, mit Strg + Umschalt + D an und aus: Bildrate, längste Pause, CPU- und GPU-Zeit pro Bild, Speicher, geladene Dateien, Auflösung und Stufe, getrennt für Gerät und Sammlung | S | fertig. JS-Speicher zeigen nur Chrome, Edge und das Windows-Programm, die GPU-Zeit nicht jeder Browser |
+| QUA-12 | Keine Kompressionsspuren auf den Oberflächen: Relief (Normal-Map), Rauheit und Metall der Geräte werden verlustfrei gespeichert, die Verschattung getrennt | M | fertig |
+| QUA-13 | Sparsame Modelle: Hülle 2.368 statt 4.184 Triangles, Kassette ohne Hülle rund 11.350 statt 18.500, ohne sichtbaren Unterschied | S | fertig |
 
 ---
 
@@ -479,3 +481,4 @@ Ohne Geräusch: rote Leuchte, Typenschild, Loslassen von Tasten, Motor.
 | 31.12.2026 | Echte Geräusche eingebaut (SND-1, SND-4, Abschnitt 8, F-10), Platzhalter entfernt |
 | 31.12.2026 | Grafikstufen (QUA-9), kleine Texturen (QUA-10), sparsameres Zeichnen (QUA-3), zweite Grundstellung (MOD-8) |
 | 31.12.2026 | Grafikstufen neu abgestuft: Geräte ab Medium mit vollen Texturen, keine Blöcke mehr auf den Oberflächen (QUA-9, QUA-10), Leistungsanzeige (QUA-11) |
+| 31.12.2026 | Muster in den Spiegelungen behoben: Es kam aus der verlustbehaftet gespeicherten Normal-Map (QUA-12). Hüllen und Kassetten mit rund 40 % weniger Triangles (QUA-13) |

@@ -13,6 +13,8 @@ import bmesh
 import numpy as np
 from mathutils import Matrix, Vector
 
+from pack import pack
+
 TO_BLENDER = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0))).to_4x4()
 
 
@@ -103,15 +105,15 @@ def circle(r, steps=48):
     return [(math.cos(2 * math.pi * i / steps) * r, math.sin(2 * math.pi * i / steps) * r) for i in range(steps)]
 
 
-def block(name, size, at, material, corner=0.0, edge=0.0, axis='z', segments=3):
-    """A box. `size` is width, height and depth seen along `axis`."""
+def block(name, size, at, material, corner=0.0, edge=0.0, axis='z', segments=3, steps=8):
+    """A box. `size` is width, height and depth seen along `axis`. `steps` round a corner, `segments` an edge."""
     w, h, d = size
-    points = rounded(w, h, corner) if corner else [(w / 2, h / 2), (-w / 2, h / 2), (-w / 2, -h / 2), (w / 2, -h / 2)]
+    points = rounded(w, h, corner, steps) if corner else [(w / 2, h / 2), (-w / 2, h / 2), (-w / 2, -h / 2), (w / 2, -h / 2)]
     return prism(name, points, d, at, material, axis, edge, segments)
 
 
-def cylinder(name, r, depth, at, material, axis='z', edge=0.0, steps=48):
-    return prism(name, circle(r, steps), depth, at, material, axis, edge)
+def cylinder(name, r, depth, at, material, axis='z', edge=0.0, steps=48, segments=3):
+    return prism(name, circle(r, steps), depth, at, material, axis, edge, segments)
 
 
 def cut(obj, *tools, keep=False):
@@ -145,10 +147,10 @@ def copy(obj, move):
     return new
 
 
-def screw(at, axis, material, dark, r=0.2):
+def screw(at, axis, material, dark, r=0.2, steps=24, segments=3):
     """Cross-head screw. `axis` may start with '-' if it looks the other way."""
     sign, ax = (-1, axis[1]) if axis[0] == '-' else (1, axis)
-    head = cylinder('screw', r, 0.08, at, material, ax, 0.02, 24)
+    head = cylinder('screw', r, 0.08, at, material, ax, 0.02, steps, segments)
     out = [c + (0.04 * sign if a == ax else 0) for a, c in zip('xyz', at)]
     for size in ((r * 1.3, r * 0.26, 0.08), (r * 0.26, r * 1.3, 0.08)):
         cut(head, block('t', size, out, dark, axis=ax))
@@ -161,15 +163,16 @@ def pivot(obj, at):
     obj.location = Vector(at)
 
 
-def finish(objs):
-    """Turns everything to Blender's axes and smooths curved faces."""
+def finish(objs, smooth=32):
+    """Turns everything to Blender's axes and smooths curved faces. From 45 degrees on, an edge with a
+    single segment is shaded round as well."""
     for o in objs:
         o.location = TO_BLENDER @ o.location
         if o.type != 'MESH':
             continue
         o.data.transform(TO_BLENDER)
         o.data.shade_smooth()
-        o.data.set_sharp_from_angle(angle=math.radians(32))
+        o.data.set_sharp_from_angle(angle=math.radians(smooth))
         # Large flat faces keep their own direction and only the bevels bend the light.
         # Otherwise every cut-out tilts the shading of the surface around it.
         m = o.modifiers.new('normals', 'WEIGHTED_NORMAL')
@@ -640,6 +643,7 @@ def bake(objs, surfaces, size, hidden=(), name='body', unwrap=True):
         o.hide_render = False
 
 
-def export(path):
+def export(path, normal=None):
     bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', export_image_format='WEBP', export_image_quality=86, export_apply=True)
+    pack(path, tempfile.gettempdir(), normal=normal)
     print('exported', path, os.path.getsize(path) // 1024, 'KB', flush=True)
