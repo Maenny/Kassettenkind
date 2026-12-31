@@ -179,7 +179,7 @@ export async function createDevice(model: ModelId): Promise<Device> {
     }
     // Inner walls seen edge-on would shine through the front as fine dotted lines, so steep faces step back a little.
     else if (m) Object.assign(m, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
-    for (const map of [m?.map, m?.normalMap, m?.roughnessMap]) if (map) map.anisotropy = 8;
+    for (const map of [m?.map, m?.normalMap, m?.roughnessMap, m?.aoMap]) if (map) map.anisotropy = 8;
   });
 
   // Light lines and lighted lettering. They grow brighter while the tape is running.
@@ -438,7 +438,7 @@ export async function createDevice(model: ModelId): Promise<Device> {
         const mesh = o as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
         const m = mesh.material;
         if (!m || inside?.materials.includes(m)) return; // the cassette shares its shapes with others
-        for (const map of [m.map, m.normalMap, m.roughnessMap]) map?.dispose();
+        for (const map of [m.map, m.normalMap, m.roughnessMap, m.aoMap]) map?.dispose();
         m.dispose();
         mesh.geometry?.dispose();
       });
